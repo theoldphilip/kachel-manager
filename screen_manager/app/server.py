@@ -25,6 +25,8 @@ import kachel_bare
 import kachel_board
 import kachel_functions
 import kachel_installer
+import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
+import kachel_notices  # Kachel Manager: doorbell and mail to the chosen devices (F4)
 import kachel_remove
 import kachel_sources
 import calendar_feed
@@ -280,6 +282,7 @@ class HomeAssistant:
         self.kachel_removals = asyncio.Queue()
         # Kachel Manager: a Spezialanzeige's button of a source (esphome/kachel.screen_source, kachel_sources.loop).
         self.kachel_source_events = asyncio.Queue()
+        self.kachel_notice_events = asyncio.Queue()  # Kachel Manager: kachel_notify (kachel_notices.py)
         # ESPHome actions that can answer (`esphome.<node>_screen_message` of firmware 0.2.49+), from Home
         # Assistant's own list; refreshed when a device registers its actions again.
         self.responses = set()
@@ -410,6 +413,8 @@ class HomeAssistant:
                     self.kachel_removals.put_nowait(body)
                 elif event.get('event_type') == kachel_sources.EVENT:  # Kachel Manager
                     self.kachel_source_events.put_nowait(body)
+                elif event.get('event_type') == kachel_notices.EVENT:  # Kachel Manager
+                    self.kachel_notice_events.put_nowait(body)
         raise ConnectionError('Home Assistant connection lost.')
 
     async def subscribe_template(self, template, callback):
@@ -700,6 +705,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=CALL_EVENT)
                     await self.request('subscribe_events', event_type=kachel_remove.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=kachel_sources.EVENT)  # Kachel Manager
+                    await self.request('subscribe_events', event_type=kachel_notices.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
@@ -1102,6 +1108,8 @@ class Manager:
         self.kachel_functions = kachel_functions.Functions(self.path.parent)
         # Kachel Manager: the sources of each Spezialanzeige (kachel_sources.py).
         self.kachel_sources = kachel_sources.Sources(self.path.parent)
+        # Kachel Manager: which notices each Kachel device gets (kachel_notices.py, F4).
+        self.kachel_notices = kachel_notices.Choices(self.path.parent)
         self.page_capabilities = CapabilityCache(self.path.parent / 'page-capabilities.json')
         self._compiled_records, self._compiled_layouts = None, {}
         self._compiled_store_stamp = object()
@@ -5014,6 +5022,8 @@ def create_app(manager, development=False):
             screen['kachel'] = kachel_board.info(manager, screen)
             # Kachel Manager: "special" for a Spezialanzeige (its hello, kachel_sources), which has sources, not pages.
             screen['kachel_kind'] = manager.kachel_sources.kind(screen['id'])
+            # Kachel Manager: whether its kacheld draws the Kachel marks (kachel.ICONS), from its hello (F3).
+            screen['kachel_icons'] = kachel.ICONS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
             # A screen with 4 MB of flash that still has ESPHome's partition table (app 0.4.82): the editor says to update
             # it in Tessera, which moves the table; ESPHome Device Builder's update does not fit its slot.
             screen['update_in_tessera'] = update_in_tessera(screen)
@@ -6400,6 +6410,8 @@ def create_app(manager, development=False):
     kachel_functions.routes(app, manager)
     kachel_sources.routes(app, manager)  # Kachel Manager: a Spezialanzeige's sources
     kachel_installer.routes(app)  # Kachel Manager: the first install from the browser (read-only trial for now)
+    kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)
+    kachel_notices.routes(app, manager)  # Kachel Manager: which notices each device gets (F4)
     app.router.add_get('/', index)
     app.router.add_get('/api/inventory', inventory)
     app.router.add_get('/api/capabilities', capabilities)
@@ -6506,7 +6518,7 @@ async def main():
             esp = [manager.updates.run(), manager.pairing_loop(), manager.video_loop()] if kachel.ESP_SCREENS else []
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), *esp,
                                  manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
-                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager),
+                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_notices.loop(manager),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
             await cameras.cleanup()

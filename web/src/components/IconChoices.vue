@@ -12,6 +12,10 @@ import type { Tile } from "../types";
 import { useInventoryStore } from "../stores/inventory";
 import { useInspectorStore } from "../stores/inspector";
 import { useScreenIconsStore } from "../stores/screenIcons";
+// Kachel Manager: the Kachel marks for a device that draws them (kachel/marks.ts, F3).
+import MarkIcon from "../kachel/MarkIcon.vue";
+import { MARKS, MARK_LABELS } from "../kachel/marks";
+import { useScreenStore } from "../stores/screen";
 
 const inv = useInventoryStore();
 const insp = useInspectorStore();
@@ -20,6 +24,9 @@ const screenIcons = useScreenIconsStore();
 const props = defineProps<{ selected: string; automatic: string; autoLabel: string; allowNone?: boolean; tile?: Tile }>();
 const emit = defineEmits<{ (e: "pick", name: string): void }>();
 const query = ref("");
+const scr = useScreenStore();
+const marks = computed(() => !scr.currentScreen?.kachel_icons ? [] : Object.keys(MARKS)
+  .filter((name) => !query.value.trim() || `${name} ${MARK_LABELS[name]} kachel`.toLowerCase().includes(query.value.trim().toLowerCase())));
 function show(name: string | null) {
   if (!props.tile?.id) return;
   if (name && name !== props.selected) insp.optionPreview = { tileId: props.tile.id, key: "icon", value: name };
@@ -44,6 +51,13 @@ const groups = computed(() => iconGroupsMatching([
       <span class="mdi"></span><span>{{ t("editor.icon.none_text_only") }}</span>
     </button>
     <div class="icon-list">
+      <section v-if="marks.length" data-group="kachel">
+        <small>{{ t("editor.icon.kachel") }}</small>
+        <div class="icon-grid">
+          <button v-for="name in marks" :key="name" type="button" class="icon-choice" :title="MARK_LABELS[name]" :aria-label="t('editor.icon.aria', { name: MARK_LABELS[name] })"
+            :data-mark="name" :aria-pressed="selected === name ? 'true' : 'false'" @pointerenter="show(name)" @click="pick(name)"><span class="mdi"><MarkIcon :name="name" /></span></button>
+        </div>
+      </section>
       <section v-for="group in groups" :key="group.label">
         <small>{{ group.label }}</small>
         <div class="icon-grid">
@@ -51,7 +65,7 @@ const groups = computed(() => iconGroupsMatching([
             :aria-pressed="selected === icon.name ? 'true' : 'false'" @pointerenter="show(icon.name)" @click="pick(icon.name)"><span class="mdi">{{ glyph(icon.cp) }}</span></button>
         </div>
       </section>
-      <p v-if="!groups.length" class="hint">{{ t("editor.icon.none_found") }}</p>
+      <p v-if="!groups.length && !marks.length" class="hint">{{ t("editor.icon.none_found") }}</p>
     </div>
   </div>
 </template>

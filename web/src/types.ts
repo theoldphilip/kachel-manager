@@ -305,6 +305,8 @@ export type Screen = {
   kachel_kind?: string;
   // Kachel Manager: a Kachel device that reports no inbox yet (kachel_bare.py): Device and Log only, no session.
   kachel_bare?: boolean;
+  // Kachel Manager: its kacheld draws the Kachel marks (kachel.ICONS, hello word kachel_icons, F3).
+  kachel_icons?: boolean;
   layout: Layout; update?: UpdateInfo; settings?: SettingsView; delivery?: string; status?: string;
   screensaver?: ScreensaverView;
   page_document?: PageDocument | PendingMigration | null;

@@ -3158,7 +3158,8 @@
       "aria": "Symbol: {name}",
       "none_found": "Kein Symbol gefunden.",
       "own": "Symbole dieses Bildschirms",
-      "more": "Mehr Symbole"
+      "more": "Mehr Symbole",
+      "kachel": "Kachel"
     },
     "inspect": {
       "title": "Aktuelle Daten",
@@ -5167,6 +5168,36 @@
       "write": {
         "title": "Installieren",
         "later": "Kommt im nächsten Schritt, sobald der Probelauf an einem echten Gerät geklappt hat."
+      }
+    },
+    "kachel_health": {
+      "title": "Gesundheit",
+      "uptime": "Läuft seit",
+      "offline": "gerade nicht verbunden",
+      "outages_label": "Ausfälle",
+      "restarts_label": "Neustarts (7 Tage)",
+      "battery": "Akku",
+      "wifi": "WLAN",
+      "version": "Version",
+      "no_history": "keine Historie in Home Assistant",
+      "no_outages": "keine in {days} Tagen",
+      "outages": "{count} in {days} Tagen, zusammen {time}",
+      "quiet": "Testversion: seit {time} ohne Ausfall. Ab {hours} h bereit für stable.",
+      "ready": "Testversion: seit {hours} h ohne Ausfall – bereit für stable (nur ein Vorschlag, freigeben musst du selbst).",
+      "test_unknown": "Testversion: wie lange ohne Ausfall, ist gerade nicht bekannt.",
+      "d": "T",
+      "h": "h",
+      "min": "min",
+      "rejoins": "WLAN-Neuanmeldungen seit Start"
+    },
+    "kachel_notices": {
+      "title": "Hinweise",
+      "note": "Klingel und Post schickt Home Assistant als ein Ereignis (kachel_notify) an den Kachel Manager. Er gibt sie an die Geräte weiter, bei denen sie hier eingeschaltet sind. Wie das Gerät sie zeigt, entscheidet das Gerät.",
+      "kinds": {
+        "doorbell": "Klingel",
+        "mailbox": "Post",
+        "parcel": "Paket",
+        "other": "Andere Hinweise"
       }
     }
   }

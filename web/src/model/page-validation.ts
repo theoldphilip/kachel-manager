@@ -2,6 +2,7 @@
  * shared conformance fixtures keep the two document boundaries aligned.
  */
 // Kachel Manager: the confirm guard on every switchable tile, added to the catalogue before any check (src/kachel/confirm.ts).
+import { isMark } from "../kachel/marks";  // Kachel Manager
 import "../kachel/confirm";
 import { t } from '../i18n';
 import { isWideSize } from './sizes';
@@ -35,7 +36,8 @@ const METER_FIELDS = ['meterStyle', 'meterMin', 'meterMax', 'meterSegments', 'me
 const entity = (value: any, domains: string[]) => typeof value === 'string' && value.length <= 120 &&
   matches(/^[a-z0-9_]+\.[a-z0-9_]+$/, value) && domains.includes(value.split('.')[0]);
 // Any icon's name: which ones a screen can draw is its own (docs/ICONS.md), and the add-on checks the name.
-const icon = (value: any, none = false) => value === 'auto' || (none && value === 'none') || rules.icons.includes(value) || (typeof value === 'string' && /^[a-z0-9-]{1,80}$/.test(value));
+const icon = (value: any, none = false) => value === 'auto' || (none && value === 'none') || rules.icons.includes(value) || (typeof value === 'string' && /^[a-z0-9-]{1,80}$/.test(value))
+  || isMark(value);  // Kachel Manager: the Kachel marks (kachel/marks.ts)
 // A plugin tile's options in their kept shape (the add-on's core.plugin_options): at most 24, each a short text, a
 // number, true/false, a pick {value, label}, or a list of up to 16 texts or picks (plugin API 0.12), together at most
 // PLUGIN_OPTIONS_BYTES of JSON. Whether a value fits its option is the plugin's manifest's.

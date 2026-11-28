@@ -33,6 +33,11 @@ TESSERA_SITE = False
 # routes or loops (core.plugins_enabled). The code stays for merges from Tessera; its tests run with plugins_on_module()
 # from tests/kachel_esp.py. A Kachel format of its own may come later.
 TESSERA_PLUGINS = False
+# The Kachel marks (F3, 2026-11-28): kacheld draws them wherever an icon stands, chosen as text with the prefix (fire-app:
+# `"icon": "kachel:mark"`, no codepoint, they are not in the font). Offered in the editor only to a device whose hello says
+# ICONS_FEATURE (an older kacheld draws nothing or the warning triangle). The same paths as the Kachel integration's icon set.
+ICONS = ('kachel:mark', 'kachel:duo', 'kachel:tablet')
+ICONS_FEATURE = 'kachel_icons'
 ISSUES = 'https://github.com/theoldphilip/kachel-manager/issues'
 SITE_PATHS = ('/api/reports', '/api/plugins/counting')
 SITE_SCREEN_PATHS = ('/report', '/feedback')

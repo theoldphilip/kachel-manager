@@ -174,6 +174,21 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.
+- **Gesundheit und Dauertest** (28.11., F1/F2 von zentrale, Philip „baue alle features ein“): `kachel_health.py`, Karte „Gesundheit“
+  unter den Geräte-Einstellungen (`web/src/kachel/HealthCard.vue`, `health.ts`). Läuft seit („Last boot“), Ausfälle/Neustarts der letzten
+  7 Tage aus der HA-Historie (`state_changes` von „Last boot“, sonst der Inbox; nur lesend, je Gerät höchstens einmal pro Minute), Akku,
+  WLAN, Version/Kanal. Testversion (Kanal `dev` oder `-b`): „seit X ohne Ausfall“, ab `READY_HOURS` (24) „bereit für stable“ – nur ein
+  Hinweis. Route `/api/screens/{inbox}/kachel/health`. Tests `tests/test_kachel_health.py`, `web/tests/kachel-health.spec.ts`.
+- **Hinweise an ausgewählte Geräte** (28.11., F4, Philip 22:34 „Ja, Auswahl im KM“): `kachel_notices.py`. Ereignis `kachel_notify`
+  (kind/tag doorbell|mailbox|parcel, sonst other; title, message, icon, camera, seconds, chime) → je Kachel-Gerät (mit Inbox oder
+  `kachel_bare`), dessen Auswahl die Art enthält, `<domain>.<node>_notify` bzw. mit Kamera `_notify_picture` und einer kurzlebigen
+  Adresse von `kachel.camera_link` (Integration 0.8.0; ohne sie nur Text). Auswahl je Tablet-Gerät in `/data/kachel_notices.json`,
+  anfangs leer. Karte „Hinweise“ (`web/src/kachel/NoticesCard.vue`). HA-Automationen bleiben (Umstellung mit G3). Tests
+  `tests/test_kachel_notices.py`, `web/tests/kachel-notices.spec.ts`.
+- **Kachel-Zeichen auf Kacheln** (28.11., F3, mit `fire-app`): `kachel.ICONS` (`kachel:mark|duo|tablet`) gelten als Icon-Namen
+  (`tile_icons.known`) und gehen als Text statt Codepoint ans Gerät (`tile_icons.carried`). Angeboten nur, wenn das hello das Wort
+  `kachel_icons` trägt (`screen['kachel_icons']`); Editor `web/src/kachel/marks.ts`, `MarkIcon.vue`, Gruppe in `IconChoices.vue`.
+  Die Vorschau-Kachel (Tesseras Renderer) zeichnet das Zeichen nicht, sie zeigt das automatische Symbol. Test `web/tests/kachel-marks.spec.ts`.
 - **Kopplung:** `ha_pairing` (nur `handler == 'esphome'`) läuft nur mit `ESP_SCREENS`; Kachel-Geräte nimmt HA selbst auf,
   darum braucht `_kachel._tcp` hier nichts. „Aktionen erlauben“ geht unter beiden Plattformen (gleiches Feld, gleiche Repair-ID).
 - Eigene Änderungen möglichst in eigenen Dateien (`kachel*.py`, später `web/src/kachel/`) und kleinen, mit

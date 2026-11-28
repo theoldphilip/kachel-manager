@@ -2707,7 +2707,8 @@
       "aria": "Icon: {name}",
       "none_found": "No icon found.",
       "own": "Icons of this screen",
-      "more": "More icons"
+      "more": "More icons",
+      "kachel": "Kachel"
     },
     "inspect": {
       "title": "Current data",
@@ -5167,6 +5168,36 @@
       "write": {
         "title": "Install",
         "later": "Comes in the next step, once the trial worked on a real device."
+      }
+    },
+    "kachel_health": {
+      "title": "Health",
+      "uptime": "Running for",
+      "offline": "not connected right now",
+      "outages_label": "Outages",
+      "restarts_label": "Restarts (7 days)",
+      "battery": "Battery",
+      "wifi": "Wi-Fi",
+      "version": "Version",
+      "no_history": "no history in Home Assistant",
+      "no_outages": "none in {days} days",
+      "outages": "{count} in {days} days, {time} in all",
+      "quiet": "Test version: {time} without an outage. Ready for stable from {hours} h.",
+      "ready": "Test version: {hours} h without an outage – ready for stable (only a suggestion, you release it yourself).",
+      "test_unknown": "Test version: how long without an outage is not known right now.",
+      "d": "d",
+      "h": "h",
+      "min": "min",
+      "rejoins": "Wi-Fi rejoins since start"
+    },
+    "kachel_notices": {
+      "title": "Notices",
+      "note": "Home Assistant sends the doorbell and mail as one event (kachel_notify) to the Kachel Manager. It hands them on to the devices that have them switched on here. How a device shows them is up to the device.",
+      "kinds": {
+        "doorbell": "Doorbell",
+        "mailbox": "Mail",
+        "parcel": "Parcel",
+        "other": "Other notices"
       }
     }
   }

@@ -111,6 +111,18 @@ class TesseraPlugins(unittest.TestCase):
         self.assertIn('if core.plugins_enabled() else []))', source)
 
 
+class KachelMarks(unittest.TestCase):
+    """The Kachel marks (F3): a tile, section or header may choose them, and they travel as their name, not a codepoint."""
+    def test_known_and_carried_as_text(self):
+        import core
+        import tile_icons
+        for name in kachel.ICONS:
+            self.assertTrue(tile_icons.known(name))
+            self.assertEqual(tile_icons.carried(name), name)
+        self.assertFalse(tile_icons.known('kachel:other'))
+        self.assertEqual(core.tile_icon({'entity': 'light.x', 'options': {'icon': 'kachel:mark'}}, {}), 'kachel:mark')
+
+
 class MessageNode(unittest.TestCase):
     """The safety net for a device whose "Device name" is not its ESPHome node (the Fire, 2026-11-19)."""
     PARENT = {'id': 'p', 'connections': [['mac', '98:cc:f3:22:3c:b8']], 'via_device_id': None}

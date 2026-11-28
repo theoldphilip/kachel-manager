@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from i18n import t
+import kachel  # Kachel Manager
 
 # (group, ((MDI name, codepoint, label), ...)) in picker order. The labels in English, as the Claude skill writes them; the
 # editor's picker gets them in its language (editor(), app 0.2.90).
@@ -449,7 +450,7 @@ def mdi():
 
 def known(name):
     """Whether this is the name of a Material Design icon: what a tile may have chosen, on any screen."""
-    return isinstance(name, str) and (name in GLYPHS or name in mdi())
+    return isinstance(name, str) and (name in GLYPHS or name in mdi() or name in kachel.ICONS)  # Kachel Manager: the marks
 
 def room():
     """How many icons of its own a screen with room for them may have."""
@@ -473,6 +474,8 @@ class carrying:
 
 def carried(name):
     """Codepoint of an icon the screen being served can draw, else None."""
+    if name in kachel.ICONS:  # Kachel Manager: a Kachel mark travels as its name (kachel.ICONS)
+        return name
     return (GLYPHS.get(name) or own_icons().get(name)) if isinstance(name, str) else None
 
 # Mirrors runtime_tiles::icon_for() so the editor mockup shows what the screen draws.

@@ -8,6 +8,9 @@ import { glyph } from "../model/topbar";
 import Icon from "./ui/Icon.vue";
 import PropRow from "./ui/PropRow.vue";
 import IconChoices from "./IconChoices.vue";
+// Kachel Manager: a chosen Kachel mark is drawn from its path, it is not in the font (kachel/marks.ts, F3).
+import MarkIcon from "../kachel/MarkIcon.vue";
+import { MARK_LABELS, isMark } from "../kachel/marks";
 import type { Tile } from "../types";
 import { useEntitiesStore } from "../stores/entities";
 import { useInspectorStore } from "../stores/inspector";
@@ -22,13 +25,13 @@ const chosen = computed(() => entities.iconNamed(props.selected));
 // No automatic icon (a page's own icon in the Dock, whose default is the page's picture) draws no glyph: an empty
 // codepoint would throw and take the whole row with it.
 const currentGlyph = computed(() => { const cp = props.selected === "none" ? "" : chosen.value?.cp || props.automatic; return cp ? glyph(cp) : ""; });
-const currentText = computed(() => (props.selected === "none" ? t("editor.icon.none") : chosen.value?.label || props.autoLabel));
+const currentText = computed(() => (props.selected === "none" ? t("editor.icon.none") : isMark(props.selected) ? MARK_LABELS[props.selected] : chosen.value?.label || props.autoLabel));
 </script>
 
 <template>
   <PropRow :label="t('editor.icon.label')" icon="tablet-dashboard">
     <button type="button" class="choice-field" :aria-expanded="insp.iconPickerOpen ? 'true' : 'false'" :data-state="insp.iconPickerOpen ? 'open' : 'closed'" @click="insp.iconPickerOpen = !insp.iconPickerOpen">
-      <span class="choice-glyph mdi" aria-hidden="true">{{ currentGlyph }}</span>
+      <span class="choice-glyph mdi" aria-hidden="true"><MarkIcon v-if="isMark(selected)" :name="selected" /><template v-else>{{ currentGlyph }}</template></span>
       <span class="choice-text">{{ currentText }}</span>
       <Icon :name="aside ? 'chevron-right' : insp.iconPickerOpen ? 'chevron-up' : 'chevron-down'" />
     </button>

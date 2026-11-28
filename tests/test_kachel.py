@@ -95,6 +95,22 @@ class TesseraSite(unittest.TestCase):
             self.assertFalse(likes.view()['usable'])
 
 
+class TesseraPlugins(unittest.TestCase):
+    """Tessera's plugins are ESPHome C++ in an ESP32's firmware; a Kachel device runs none (Philip, 2026-11-28): off, the
+    code stays for merges (Tessera's tests turn it on with tests/kachel_esp.py plugins_on_module)."""
+    def test_it_is_off(self):
+        import core
+        self.assertFalse(kachel.TESSERA_PLUGINS)
+        self.assertFalse(core.plugins_enabled())
+
+    def test_no_plugin_routes(self):
+        source = (ROOT / 'screen_manager/app/server.py').read_text(encoding='utf8')
+        # the routes and loops sit behind the one switch, which server.py asks and the editor gets as editor_features.plugins
+        self.assertIn("'plugins': core.plugins_enabled()", source)
+        self.assertIn("if editor_features['plugins']:", source)
+        self.assertIn('if core.plugins_enabled() else []))', source)
+
+
 class MessageNode(unittest.TestCase):
     """The safety net for a device whose "Device name" is not its ESPHome node (the Fire, 2026-11-19)."""
     PARENT = {'id': 'p', 'connections': [['mac', '98:cc:f3:22:3c:b8']], 'via_device_id': None}

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager' / 'app'))
 
 import core  # noqa: E402
+from kachel_esp import plugins_on_module  # noqa: E402  Kachel Manager
 from build_queue import BuildQueue  # noqa: E402
 import page_layout  # noqa: E402
 import plugin_fetch  # noqa: E402
@@ -96,6 +97,9 @@ def manifest(**changes):
     }
     data.update(changes)
     return data
+
+
+setUpModule, tearDownModule = plugins_on_module()  # Kachel Manager: Tessera's plugins on for its tests
 
 
 class Manifest(unittest.TestCase):

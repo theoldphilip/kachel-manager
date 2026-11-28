@@ -28,6 +28,11 @@ ESP_SCREEN_PATHS = ('/update', '/icons/build')
 # Whether this app sends anything to Tessera's website (feedback.API): reports, feedback, plugin likes, ratings and
 # counting. Off (Philip, 2026-11-19): people report a problem on GitHub instead.
 TESSERA_SITE = False
+# Tessera's plugins (docs/PLUGINS.md) are ESPHome C++ built into an ESP32's firmware: a Kachel device runs none of them.
+# Off (Philip, 28.11.): no Plugins page, tab, catalogue, tiles, tap actions or screensaver faces from plugins, no plugin
+# routes or loops (core.plugins_enabled). The code stays for merges from Tessera; its tests run with plugins_on_module()
+# from tests/kachel_esp.py. A Kachel format of its own may come later.
+TESSERA_PLUGINS = False
 ISSUES = 'https://github.com/theoldphilip/kachel-manager/issues'
 SITE_PATHS = ('/api/reports', '/api/plugins/counting')
 SITE_SCREEN_PATHS = ('/report', '/feedback')

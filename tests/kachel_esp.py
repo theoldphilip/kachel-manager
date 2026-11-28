@@ -28,3 +28,13 @@ def site_on_module():
     """
     patcher = mock.patch.object(kachel, 'TESSERA_SITE', True)
     return patcher.start, patcher.stop
+
+
+def plugins_on_module():
+    """Kachel Manager: Tessera's tests of its plugins run with them on, as Tessera ships them; the Kachel Manager ships
+    them off (kachel.TESSERA_PLUGINS, tests/test_kachel.py).
+
+        setUpModule, tearDownModule = plugins_on_module()
+    """
+    patcher = mock.patch.object(kachel, 'TESSERA_PLUGINS', True)
+    return patcher.start, patcher.stop

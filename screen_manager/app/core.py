@@ -144,7 +144,7 @@ def channel():
 def plugins_enabled():
     """Plugins (docs/PLUGINS.md) are on in every app since 0.4.87 (before, in the dev app only). The one switch: false
     takes the Plugins page, its routes and its loops out of the app again."""
-    return True
+    return kachel.TESSERA_PLUGINS  # Kachel Manager: Tessera's plugins are ESP32 firmware, off here (kachel.py)
 
 # The release a screen of the stable app builds from (app 0.4.85): the tag tools/release.py publish makes of this app's
 # own version, so every build of a screen, also one Home Assistant's firmware update or ESPHome Device Builder starts,

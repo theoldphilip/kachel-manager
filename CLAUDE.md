@@ -88,6 +88,10 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   (`feedback.py`, `reports.py`, `plugin_likes.py`) rufen `kachel.site_closed()` vor jeder Verbindung. Probleme meldet
   man auf GitHub (`kachel.ISSUES`, `web/src/kachel/IssueCard.vue`). Tesseras Tests dazu laufen mit
   `site_on_module()` aus `tests/kachel_esp.py`.
+- **Keine Tessera-Plugins** (28.11., Philip): Tesseras Plugins sind ESPHome-C++ und laufen auf keinem Kachel-Gerät.
+  `kachel.TESSERA_PLUGINS = False` → `core.plugins_enabled()` falsch: keine Plugin-Seite/-Reiter/-Katalog/-Kacheln/-Tippaktionen/
+  -Bildschirmschoner-Teile, keine Routen `/api/plugins…`, keine Plugin-Schleifen; der Editor folgt `editor_features.plugins`.
+  Der Code bleibt für Merges; Tesseras Tests schalten sie mit `plugins_on_module()` (`tests/kachel_esp.py`) an. Eigenes Kachel-Format später.
 - **Knotenname** (19.11.): Alle Aktionen eines Geräts heißen `esphome.<node>_…`, `<node>` aus dem Sensor „Device
   name“. Kennt Home Assistant für diesen Namen keine `…_screen_message`, nimmt `kachel.message_node` die eine Aktion,
   die auf die letzten 6 Stellen der MAC des Geräts endet (Sicherheitsnetz, Haken in `server.py`: `screens`, `screen`,

@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import changelog  # noqa: E402
+from kachel_esp import plugins_on_module  # noqa: E402  Kachel Manager
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 
@@ -29,6 +30,8 @@ A new editor.
 - **Slider stays.** Text.
 '''
 
+
+setUpModule, tearDownModule = plugins_on_module()  # Kachel Manager: Tessera's plugins on, as Tessera ships them
 
 class Changelog(unittest.TestCase):
     def test_sections_carry_plain_bullet_lines(self):

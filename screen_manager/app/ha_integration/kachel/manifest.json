@@ -10,6 +10,7 @@
   "dependencies": [
     "assist_pipeline",
     "bluetooth",
+    "camera",
     "ffmpeg",
     "frontend",
     "http",
@@ -28,7 +29,7 @@
     "aioesphomeapi>=46.25.0",
     "bleak-esphome>=4.0.0"
   ],
-  "version": "0.7.0",
+  "version": "0.8.0",
   "zeroconf": [
     {
       "type": "_esphomelib._tcp.local.",

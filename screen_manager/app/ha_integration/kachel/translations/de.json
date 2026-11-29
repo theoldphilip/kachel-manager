@@ -76,6 +76,12 @@
     },
     "repeat_mode_not_supported": {
       "message": "Das Gerät kann nicht mit Modus {repeat_mode} wiederholen"
+    },
+    "camera_link_no_url": {
+      "message": "Home Assistant hat keine Adresse, die ein Gerät erreicht (unter Einstellungen → System → Netzwerk eintragen)."
+    },
+    "camera_link_unknown_camera": {
+      "message": "Eine Kamera {entity_id} gibt es nicht."
     }
   },
   "entity": {
@@ -102,6 +108,22 @@
         "auto": "Automatisch",
         "active": "Aktiv",
         "passive": "Passiv"
+      }
+    }
+  },
+  "services": {
+    "camera_link": {
+      "name": "Kamera-Adresse für ein Kachel-Gerät",
+      "description": "Erzeugt eine kurze, zeitlich begrenzte Adresse für das Bild (und den Stream) einer Kamera, die ein Kachel-Gerät ohne HA-Token abrufen kann, z. B. als Bild von notify_picture.",
+      "fields": {
+        "entity_id": {
+          "name": "Kamera",
+          "description": "Die Kamera, die gezeigt wird."
+        },
+        "seconds": {
+          "name": "Gültig für",
+          "description": "Wie lange die Adresse gilt (5 bis 900 Sekunden)."
+        }
       }
     }
   }

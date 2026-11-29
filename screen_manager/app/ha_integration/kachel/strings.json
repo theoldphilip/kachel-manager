@@ -76,6 +76,12 @@
     },
     "repeat_mode_not_supported": {
       "message": "The device cannot repeat with mode {repeat_mode}"
+    },
+    "camera_link_no_url": {
+      "message": "Home Assistant has no address a device could reach (set one under Settings → System → Network)."
+    },
+    "camera_link_unknown_camera": {
+      "message": "There is no camera {entity_id}."
     }
   },
   "entity": {
@@ -102,6 +108,22 @@
         "auto": "Automatic",
         "active": "Active",
         "passive": "Passive"
+      }
+    }
+  },
+  "services": {
+    "camera_link": {
+      "name": "Camera link for a Kachel device",
+      "description": "Makes a short, time-limited address of a camera's picture (and stream) that a Kachel device can fetch without a Home Assistant token, e.g. as the picture of its notify_picture.",
+      "fields": {
+        "entity_id": {
+          "name": "Camera",
+          "description": "The camera to show."
+        },
+        "seconds": {
+          "name": "Valid for",
+          "description": "How long the address works (5 to 900 seconds)."
+        }
       }
     }
   }

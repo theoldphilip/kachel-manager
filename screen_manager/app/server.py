@@ -787,7 +787,10 @@ class HomeAssistant:
             domain, service = action.split('.', 1)
             data = {'domain': domain, 'service': service, 'service_data': {'message': encode(message)}}
             if not respond:
-                await self.request('call_service', **data)
+                # Kachel Manager: an action that can answer is always asked for its answer, which is dropped here. Asked
+                # without, aioesphomeapi still waits 30 s for an answer the device never sends ("did not answer in time",
+                # fire-app 2026-11-29); ESPHome screens of firmware 0.2.49+ and Kachel devices answer at once.
+                await self.request('call_service', **data, **({'return_response': True} if action in self.responses else {}))
                 return None
             result = await asyncio.wait_for(self.request('call_service', **data, return_response=True), ANSWER_TIMEOUT_SECONDS)
             response = (result or {}).get('response') if isinstance(result, dict) else None

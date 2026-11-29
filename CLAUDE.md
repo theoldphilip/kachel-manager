@@ -189,6 +189,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   (`tile_icons.known`) und gehen als Text statt Codepoint ans Gerät (`tile_icons.carried`). Angeboten nur, wenn das hello das Wort
   `kachel_icons` trägt (`screen['kachel_icons']`); Editor `web/src/kachel/marks.ts`, `MarkIcon.vue`, Gruppe in `IconChoices.vue`.
   Die Vorschau-Kachel (Tesseras Renderer) zeichnet das Zeichen nicht, sie zeigt das automatische Symbol. Test `web/tests/kachel-marks.spec.ts`.
+- **Antwort immer anfragen** (29.11., Befund `fire-app`): `HomeAssistant.send` ruft `screen_message` auch ohne `respond` mit
+  `return_response`, sobald die Aktion antworten kann (`self.responses`), und verwirft die Antwort. Ohne wartet aioesphomeapi 30 s
+  („did not answer in time“), bei Kachel-Geräten wie bei Tessera-ESPs ab 0.2.49. Test `tests/test_kachel_answer.py`.
 - **Kopplung:** `ha_pairing` (nur `handler == 'esphome'`) läuft nur mit `ESP_SCREENS`; Kachel-Geräte nimmt HA selbst auf,
   darum braucht `_kachel._tcp` hier nichts. „Aktionen erlauben“ geht unter beiden Plattformen (gleiches Feld, gleiche Repair-ID).
 - Eigene Änderungen möglichst in eigenen Dateien (`kachel*.py`, später `web/src/kachel/`) und kleinen, mit

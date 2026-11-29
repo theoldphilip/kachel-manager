@@ -137,8 +137,14 @@ async def _execute(data: KachelData, service: UserService, call: ServiceCall) ->
     want_data = supports == SupportsResponseType.ONLY or (
         supports == SupportsResponseType.OPTIONAL and call.return_response
     )
+    # An action with an answer is always asked for it (fire-app 2026-11-29, way b): kacheld (go-esphome-
+    # device) answers only a call with return_response set, while aioesphomeapi waits for an answer to
+    # any call with a call id. Asked with return_response=False, the device did the work and stayed
+    # silent, and the caller waited 30 s for "did not answer in time". So: True, and the data are
+    # dropped below when the caller wanted none; the device's errors still come back.
+    ask_answer = supports in (SupportsResponseType.ONLY, SupportsResponseType.OPTIONAL) or want_data
     try:
-        response = await data.client.execute_service(service, call.data, return_response=want_data)
+        response = await data.client.execute_service(service, call.data, return_response=ask_answer)
     except APIConnectionError as err:
         raise _error(
             "action_call_failed", device_name=name, call_name=service.name, error=str(err)

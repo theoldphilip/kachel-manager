@@ -1,3 +1,8 @@
+## Kachel Manager 0.3.1
+
+- **Keine Wartezeiten mehr bei Nachrichten an die Geräte.** Manche Nachrichten des Kachel Managers, etwa das regelmäßige Lebenszeichen, gingen ohne Antwort-Wunsch an das Gerät. Home Assistant wartete dann jedes Mal 30 Sekunden auf eine Antwort, die nie kam, und schrieb „did not answer in time“ ins Protokoll. Jetzt fragt der Kachel Manager immer nach der Antwort, wenn das Gerät antworten kann.
+- **Kachel-Integration 0.8.1** wird mitgeliefert. Sie fragt bei Geräte-Aktionen ebenfalls immer nach der Antwort. Damit verschwindet die Wartezeit auch bei Aufrufen aus Automationen und den Entwicklerwerkzeugen. Nach dem Update im Kachel Manager unter Einstellungen → Kachel-Integration installieren und Home Assistant neu starten.
+
 ## Kachel Manager 0.3.0
 
 - **Karte „Gesundheit“ je Gerät.** Unter den Geräte-Einstellungen steht jetzt:

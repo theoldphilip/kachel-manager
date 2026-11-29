@@ -1,1 +1,16 @@
-# Empty: a Kachel device's actions come from the device itself (kachel.<node>_<action>, services.py).
+# A Kachel device's own actions come from the device itself (kachel.<node>_<action>, services.py).
+# The integration's own action:
+camera_link:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: camera
+    seconds:
+      default: 120
+      selector:
+        number:
+          min: 5
+          max: 900
+          unit_of_measurement: s

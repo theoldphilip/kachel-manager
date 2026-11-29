@@ -1,3 +1,17 @@
+## Kachel Manager 0.3.0
+
+- **Karte „Gesundheit“ je Gerät.** Unter den Geräte-Einstellungen steht jetzt:
+  - wie lange das Gerät seit dem letzten Start läuft,
+  - wie oft es in den letzten 7 Tagen ausgefallen ist und wie lange zusammen (aus der Historie von Home Assistant),
+  - wie oft es neu gestartet ist,
+  - Akku, WLAN, Version und Update-Kanal,
+  - und, sobald das Gerät sie meldet, die WLAN-Neuanmeldungen.
+- **Dauertest vor stable.** Läuft ein Gerät mit einer Testversion (Kanal dev oder eine Version mit „-b“), zeigt die Karte, wie lange es schon ohne Ausfall läuft. Ab 24 Stunden steht dort „bereit für stable“. Das ist nur ein Hinweis, freigegeben wird nichts von selbst.
+- **Hinweise an ausgewählte Geräte.** Klingel, Post und Paket schickt Home Assistant als ein Ereignis `kachel_notify` an den Kachel Manager. Er gibt sie an die Geräte weiter, bei denen du sie in der neuen Karte „Hinweise“ eingeschaltet hast. Anfangs ist überall alles aus. Mit Kamera bekommen die Geräte ein Bild über die Kachel-Integration, ganz ohne Zugangsschlüssel für Home Assistant.
+- **Kachel-Zeichen auf Kacheln.** In der Icon-Auswahl gibt es die Gruppe „Kachel“ (Zeichen, zweifarbig, Tablet). Sie erscheint bei Geräten, die die Zeichen zeichnen können (ab Kachel OS 1.0.2-b2).
+- **Keine Tessera-Plugins mehr.** Tesseras Plugins sind Firmware für ESP32-Bildschirme und laufen auf Kachel-Geräten nicht. Die Plugin-Seite, der Plugin-Reiter und die Plugin-Kacheln sind darum weg.
+- **Kachel-Integration 0.8.0** wird mitgeliefert. Neu ist das Kamerabild für Geräte ohne Zugang zu Home Assistant (`kachel.camera_link`). Nach dem Update im Kachel Manager unter Einstellungen → Kachel-Integration installieren und Home Assistant neu starten.
+
 ## Kachel Manager 0.2.2
 
 - **Das Kachel-Zeichen in der Seitenleiste.** Der Kachel Manager zeigt in der Home-Assistant-Seitenleiste jetzt das Kachel-Zeichen (`kachel:mark`) statt der vier Quadrate. Das Zeichen kommt aus der Kachel-Integration. Darum: unter Einstellungen → Kachel-Integration die neue Version installieren, Home Assistant neu starten und den Browser neu laden. Bis dahin bleibt das Symbol in der Seitenleiste leer.

@@ -38,6 +38,17 @@ const outages = computed(() => {
   if (!h.outages) return t("editor.kachel_health.no_outages", { days: h.days });
   return t("editor.kachel_health.outages", { count: h.outages, days: h.days, time: span(h.offline) });
 });
+// Kachel light (an Android app) says what it does not report, and only that: once it reports its battery, the battery row
+// shows it and the hint names the Wi-Fi rejoins alone (Frühtest 30.11.: the app shows 62 % on the tablet).
+const appHint = computed(() => {
+  const h = health.value;
+  if (!h?.app) return "";
+  const battery = h.battery === null || h.battery === undefined, rejoins = h.rejoins === null || h.rejoins === undefined;
+  if (battery && rejoins) return t("editor.kachel_light.health");
+  if (rejoins) return t("editor.kachel_light.health_rejoins");
+  if (battery) return t("editor.kachel_light.health_battery");
+  return "";
+});
 const endurance = computed(() => {
   const h = health.value;
   if (!h?.test) return "";
@@ -51,7 +62,7 @@ const endurance = computed(() => {
   <section v-if="health" class="set-card" id="settings-kachel-health">
     <h4><span class="mdi">{{ glyph("F05D1") }}</span>{{ t("editor.kachel_health.title") }}</h4>
     <p v-if="endurance" :class="['kachel-endurance', health.ready ? 'ready' : '']" data-health="endurance">{{ endurance }}</p>
-    <p v-if="health.app" class="hint" data-health="app">{{ t("editor.kachel_light.health") }}</p>
+    <p v-if="appHint" class="hint" data-health="app">{{ appHint }}</p>
     <div class="srow" data-health="uptime"><span class="s-label">{{ t("editor.kachel_health.uptime") }}</span>
       <span class="s-status">{{ health.online ? span(health.uptime) : t("editor.kachel_health.offline") }}</span></div>
     <div class="srow" data-health="outages"><span class="s-label">{{ t("editor.kachel_health.outages_label") }}</span>

@@ -5203,7 +5203,9 @@
     "kachel_light": {
       "update": "Kachel light updates as an app: “Install” makes the app fetch the new version. There is no second slot to fall back to and no update channel; an update is refused below 50 % battery.",
       "health": "Kachel light runs as an app on Android: it reports no battery and no Wi-Fi rejoins to Home Assistant, and Android looks after the Wi-Fi.",
-      "remove": "Kachel light is an app: removing it here leaves the tablet itself on Android. To take Kachel off the tablet, uninstall the app in Android. Reinstalled, it comes back as a new device."
+      "remove": "Kachel light is an app: removing it here leaves the tablet itself on Android. To take Kachel off the tablet, uninstall the app in Android. Reinstalled, it comes back as a new device.",
+      "health_rejoins": "Kachel light runs as an app on Android: Android looks after the Wi-Fi, so there are no Wi-Fi rejoins to count.",
+      "health_battery": "Kachel light runs as an app on Android and does not report its battery to Home Assistant yet."
     }
   }
 }

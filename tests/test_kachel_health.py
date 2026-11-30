@@ -90,6 +90,14 @@ class FromHomeAssistant(unittest.TestCase):
         asyncio.run(kh.health(manager, 'text.fire_kachel_inbox'))
         self.assertEqual(len(manager.ha.asked), 1, 'kept for a minute')
 
+    def test_kachel_light_without_channel(self):
+        manager = self.manager()
+        manager.ha.registry = manager.ha.registry + [{'entity_id': 'sensor.fire_kachel_board', 'device_id': 'sub', 'platform': 'kachel',
+                                                       'original_name': 'Kachel board'}]
+        manager.ha.states = {**manager.ha.states, 'sensor.fire_kachel_board': {'state': 'light'}}
+        out = asyncio.run(kh.health(manager, 'text.fire_kachel_inbox'))
+        self.assertEqual((out['app'], out['channel'], out['test']), (True, None, True), 'a -b version is a test version still')
+
     def test_no_history_is_no_error(self):
         out = asyncio.run(kh.health(self.manager(fail=True), 'text.fire_kachel_inbox'))
         self.assertEqual((out['history'], out['outages'], out['version']), (False, None, '1.0.2-b1'))

@@ -300,7 +300,7 @@ export type Screen = {
   id: string; name: string; ha_name?: string; online: boolean; area?: string; firmware?: string; board?: string;
   virtual?: boolean;
   // Kachel Manager: the Kachel version and the device (screen_manager/app/kachel_board.py), shown in place of firmware and board.
-  kachel?: { version: string | null; board: string | null; device: string | null; battery?: number | null; theme?: string | null } | null;
+  kachel?: { version: string | null; board: string | null; device: string | null; battery?: number | null; theme?: string | null; app?: boolean } | null;
   // Kachel Manager: "special" for a Spezialanzeige (its hello), which has sources instead of pages.
   kachel_kind?: string;
   // Kachel Manager: a Kachel device that reports no inbox yet (kachel_bare.py): Device and Log only, no session.

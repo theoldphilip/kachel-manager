@@ -192,6 +192,11 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
 - **Antwort immer anfragen** (29.11., Befund `fire-app`): `HomeAssistant.send` ruft `screen_message` auch ohne `respond` mit
   `return_response`, sobald die Aktion antworten kann (`self.responses`), und verwirft die Antwort. Ohne wartet aioesphomeapi 30 s
   („did not answer in time“), bei Kachel-Geräten wie bei Tessera-ESPs ab 0.2.49. Test `tests/test_kachel_answer.py`.
+- **Kachel light** (30.11., Paket 3 von `zentrale`, Wünsche `fire-app`): Board `light` = kacheld als Android-App (SM-X130).
+  `kachel_board.DEVICES['light']` = „Kachel light“, `APP_BOARDS`; `info()` trägt dann `app: True` (sonst kein Feld, Fire/Laufband/
+  Wohnzimmer unverändert). `kachel_device.NOT_ON_APP` (Kanal, anderer Slot) fehlen, Abschnitt Updates `app` → Hinweis APK;
+  Gesundheit `app` (Kanal leer, Hinweis Akku/WLAN); Protokoll nur `kacheld`; Entfernen-Hinweis „Tablet bleibt Android“. Texte
+  `editor.kachel_light.*`. Tests in `test_kachel_board/_device/_health`, `web/tests/kachel-light.spec.ts`. Integration 0.8.2 @4d527ae.
 - **Kopplung:** `ha_pairing` (nur `handler == 'esphome'`) läuft nur mit `ESP_SCREENS`; Kachel-Geräte nimmt HA selbst auf,
   darum braucht `_kachel._tcp` hier nichts. „Aktionen erlauben“ geht unter beiden Plattformen (gleiches Feld, gleiche Repair-ID).
 - Eigene Änderungen möglichst in eigenen Dateien (`kachel*.py`, später `web/src/kachel/`) und kleinen, mit

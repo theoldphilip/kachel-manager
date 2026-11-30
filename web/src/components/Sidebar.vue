@@ -204,6 +204,8 @@ const lastLog = () => {
               <li>{{ t(screen.virtual ? "editor.preview.remove" : "editor.sidebar.remove.layout") }}</li>
             </ul>
             <small v-if="screen.online" class="warn">{{ t("editor.sidebar.remove.online") }}</small>
+            <!-- Kachel Manager: Kachel light is an app; the tablet itself stays Android (kachel_board.APP_BOARDS). -->
+            <small v-if="screen.kachel?.app" class="hint" data-remove="app">{{ t("editor.kachel_light.remove") }}</small>
             <div class="screen-actions">
               <button type="button" class="btn mini danger" :disabled="Boolean(scr.removing)" @click="remove(screen)">
                 <span v-if="scr.removing === screen.id" class="spin small"></span>{{ t("editor.sidebar.remove.confirm") }}

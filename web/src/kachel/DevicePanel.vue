@@ -17,11 +17,11 @@ import { useScreenStore } from "../stores/screen";
 
 type Row = {
   key: string; entity: string; label: Texts; available: boolean; writable: boolean;
-  kind: "update" | "select" | "button" | "switch" | "light" | "flag" | "reading" | "outcome" | null;
-  value?: boolean | string | null; options?: string[]; unit?: string;
+  kind: "update" | "select" | "button" | "switch" | "light" | "flag" | "reading" | "outcome" | "number" | "pin" | null;
+  value?: boolean | string | number | null; options?: string[]; unit?: string; only_off?: boolean; locks?: boolean;
   latest?: string | null; at?: string | null; pending?: boolean; installing?: boolean; progress?: number | null; brightness?: number | null;
 };
-type Section = { section: "updates" | "battery" | "screen" | "pages"; rows: Row[]; app?: boolean };
+type Section = { section: "updates" | "battery" | "screen" | "pages" | "android"; rows: Row[]; app?: boolean };
 
 const ui = useUiStore();
 const scr = useScreenStore();
@@ -36,6 +36,7 @@ const titles = computed<Record<Section["section"], string>>(() => ({
   battery: t("editor.screen_settings.kachel_device.battery"),
   screen: t("editor.screen_settings.kachel_device.screen"),
   pages: t("editor.screen_settings.kachel_device.pages"),
+  android: t("editor.screen_settings.kachel_device.android"),
 }));
 
 function listen() {
@@ -70,6 +71,38 @@ async function set(row: Row, value: boolean | number | string) {
     catch { /* The stream brings the values back when the connection returns. */ }
   }
 }
+// Kachel Manager: the one PIN of the settings lock and the Android mode (kachel_device.set_pin). Typed twice, sent once,
+// never shown or kept: the fields are emptied whatever the answer.
+const pinOpen = ref(false);
+const pinNew = ref("");
+const pinAgain = ref("");
+const pinBusy = ref(false);
+const pinOk = computed(() => /^[0-9]{4,8}$/.test(pinNew.value) && pinNew.value === pinAgain.value);
+const pinMismatch = computed(() => pinAgain.value.length >= 4 && pinNew.value !== pinAgain.value);
+watch(() => scr.currentScreen?.id, () => { pinOpen.value = false; pinNew.value = ""; pinAgain.value = ""; });
+async function sendPin(row: Row, pin: string) {
+  const screen = scr.currentScreen;
+  if (!screen) return;
+  if (!pin && !await confirm(t("editor.screen_settings.kachel_device.pin.confirm_clear"), { confirm: t("editor.screen_settings.kachel_device.pin.clear") })) return;
+  pinBusy.value = true;
+  try {
+    const answer = await send<{ ok: boolean; pin_set: boolean | null }>(`${route(screen.id)}/pin`, "POST", { pin });
+    if (typeof answer.pin_set === "boolean") row.value = answer.pin_set;
+    ui.toast(t(pin ? "editor.screen_settings.kachel_device.pin.saved" : "editor.screen_settings.kachel_device.pin.cleared"));
+    pinOpen.value = false;
+  } catch (error: any) { ui.toast(error.message); }
+  finally { pinBusy.value = false; pinNew.value = ""; pinAgain.value = ""; }
+}
+// Android return (0 = never): the usual times, and the tablet's own value when it is another one.
+function returnChoices(row: Row): [string, string][] {
+  const times = [0, 1, 5, 10, 15, 30, 60, 120, 240];
+  const now = typeof row.value === "number" ? Math.round(row.value) : null;
+  if (now !== null && !times.includes(now)) times.push(now);
+  return times.sort((a, b) => a - b).map((m) => [String(m), m === 0 ? t("editor.screen_settings.kachel_device.never")
+    : t("editor.screen_settings.kachel_device.minutes", { value: editorNumber(m) })]);
+}
+const kioskWord = (row: Row) => typeof row.value === "string" && ["kachel", "android", "pause", "off"].includes(row.value)
+  ? t(`editor.screen_settings.kachel_device.kiosk.${row.value}`) : reading(row);
 async function install(row: Row) {
   const name = scr.currentScreen?.name || "";
   const version = row.latest || "";
@@ -99,13 +132,14 @@ watch(() => scr.currentScreen?.id, () => { open.value = null; });
 const opened = computed(() => sections.value.find((s) => s.section === open.value) || null);
 const MENU: Record<Section["section"], { icon: string; tint: string }> = {
   screen: { icon: "F00DF", tint: "amber" }, pages: { icon: "F056E", tint: "blue" },
-  updates: { icon: "F06B0", tint: "teal" }, battery: { icon: "F0084", tint: "green" },
+  updates: { icon: "F06B0", tint: "teal" }, battery: { icon: "F0084", tint: "green" }, android: { icon: "F0032", tint: "green" },
 };
 const about = computed<Record<Section["section"], string>>(() => ({
   screen: t("editor.screen_settings.kachel_device.menu.about.screen"), pages: t("editor.screen_settings.kachel_device.menu.about.pages"),
   updates: t("editor.screen_settings.kachel_device.menu.about.updates"), battery: t("editor.screen_settings.kachel_device.menu.about.battery"),
+  android: t("editor.screen_settings.kachel_device.menu.about.android"),
 }));
-const ORDER: Section["section"][] = ["screen", "pages", "updates", "battery"];
+const ORDER: Section["section"][] = ["screen", "pages", "updates", "battery", "android"];
 const menu = computed(() => ORDER.map((key) => sections.value.find((s) => s.section === key)).filter((s): s is Section => Boolean(s)));
 const rowOf = (section: Section, key: string) => section.rows.find((row) => row.key === key);
 function standing(section: Section) {
@@ -119,6 +153,7 @@ function standing(section: Section) {
     const fw = rowOf(section, "firmware");
     return fw?.pending && fw.latest ? t("editor.screen_settings.kachel_device.menu.offered", { version: fw.latest }) : fw?.value ? t("editor.screen_settings.kachel_device.menu.version", { version: String(fw.value) }) : "";
   }
+  if (section.section === "android") { const kiosk = rowOf(section, "kiosk"); return kiosk?.value ? kioskWord(kiosk) : ""; }
   const level = rowOf(section, "battery_level"), charging = rowOf(section, "battery_charging");
   return level?.value ? `${reading(level)}${charging?.value ? ` Â· ${t("editor.screen_settings.kachel_device.menu.charging")}` : ""}` : "";
 }
@@ -145,7 +180,7 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
       <h5 class="kachel-back-row"><button type="button" class="kachel-back" :aria-label="t('editor.screen_settings.kachel_device.menu.back')" @click="open = null"><span class="mdi">{{ glyph("F004D") }}</span></button>{{ titles[section.section] }}</h5>
       <!-- Kachel Manager: Kachel light updates as an app (kachel_board.APP_BOARDS): a new APK, no slot, no channel. -->
       <p v-if="section.app" class="hint" data-device="app">{{ t("editor.kachel_light.update") }}</p>
-      <div v-for="row in section.rows" :key="row.key" class="srow" :class="{ inactive: !row.available }" :data-setting="row.key"
+      <div v-for="row in section.rows" :key="row.key" class="srow" :class="{ inactive: !row.available, 'kachel-pin-row': row.kind === 'pin' }" :data-setting="row.key"
         :title="row.available ? '' : t('editor.screen_settings.unavailable')">
         <span class="s-label">{{ text(row.label) }}</span>
         <div class="s-control">
@@ -157,6 +192,21 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
               <button type="button" class="btn primary mini" :disabled="!row.available" @click="install(row)">{{ t("editor.screen_settings.kachel_device.install") }}</button>
             </template>
             <span v-else class="s-status">{{ t("editor.screen_settings.kachel_device.up_to_date") }}</span>
+          </template>
+          <!-- Kachel Manager: Android mode is only ended from here (F4): "Back to Kachel" while it is on. -->
+          <template v-else-if="row.kind === 'switch' && row.only_off">
+            <span class="s-status">{{ flag(row.value) }}</span>
+            <button v-if="row.value" type="button" class="btn primary mini" :disabled="!row.available" data-android="back" @click="set(row, false)">
+              {{ t("editor.screen_settings.kachel_device.back_to_kachel") }}</button>
+          </template>
+          <UiSelect v-else-if="row.kind === 'number' && row.key === 'android_minutes'" :id="`kachel-device-${row.key}`"
+            :model-value="row.value === null || row.value === undefined ? '' : String(Math.round(Number(row.value)))" :options="returnChoices(row)"
+            :disabled="!row.available" @update:model-value="(value: string) => set(row, Number(value))" />
+          <template v-else-if="row.kind === 'pin'">
+            <span class="s-status" data-pin="state">{{ row.value === true ? t("editor.screen_settings.kachel_device.pin.set")
+              : row.value === false ? t("editor.screen_settings.kachel_device.pin.not_set") : "â€“" }}</span>
+            <button v-if="!pinOpen" type="button" class="btn quiet mini" data-pin="open" :disabled="!row.available" @click="pinOpen = true">
+              {{ t("editor.screen_settings.kachel_device.pin.change") }}</button>
           </template>
           <button v-else-if="row.kind === 'switch' && row.writable" type="button" class="switch" role="switch" :aria-checked="row.value ? 'true' : 'false'"
             :disabled="!row.available" :aria-label="text(row.label)" @click="set(row, !row.value)"></button>
@@ -180,9 +230,25 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
               :aria-label="text(row.label)" @click="set(row, !row.value)"></button>
           </template>
           <span v-else-if="row.kind === 'outcome'" class="s-status">{{ outcome(row) }}</span>
+          <span v-else-if="row.key === 'kiosk'" class="s-status">{{ kioskWord(row) }}</span>
           <span v-else-if="row.kind === 'flag' || row.kind === 'switch'" class="s-status">{{ flag(row.value) }}</span>
           <span v-else class="s-status">{{ reading(row) }}</span>
         </div>
+        <form v-if="row.kind === 'pin' && pinOpen" class="kachel-pin" data-pin="form" autocomplete="off" @submit.prevent="pinOk && sendPin(row, pinNew)">
+          <p class="hint">{{ t("editor.screen_settings.kachel_device.pin.hint") }}</p>
+          <p v-if="row.locks" class="hint warn" data-pin="locks">{{ t("editor.screen_settings.kachel_device.pin.locks") }}</p>
+          <input v-model="pinNew" class="input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" data-pin="new"
+            :placeholder="t('editor.screen_settings.kachel_device.pin.new')" :aria-label="t('editor.screen_settings.kachel_device.pin.new')" />
+          <input v-model="pinAgain" class="input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" data-pin="again"
+            :placeholder="t('editor.screen_settings.kachel_device.pin.again')" :aria-label="t('editor.screen_settings.kachel_device.pin.again')" />
+          <p v-if="pinMismatch" class="hint warn" data-pin="mismatch">{{ t("editor.screen_settings.kachel_device.pin.mismatch") }}</p>
+          <div class="kachel-pin-bar">
+            <button v-if="row.value === true" type="button" class="btn quiet mini" data-pin="clear" :disabled="pinBusy" @click="sendPin(row, '')">
+              {{ t("editor.screen_settings.kachel_device.pin.clear") }}</button>
+            <button type="button" class="btn quiet mini" @click="pinOpen = false; pinNew = ''; pinAgain = ''">{{ t("editor.screen_settings.kachel_device.pin.cancel") }}</button>
+            <button type="submit" class="btn primary mini" data-pin="apply" :disabled="!pinOk || pinBusy">{{ t("editor.screen_settings.kachel_device.pin.apply") }}</button>
+          </div>
+        </form>
       </div>
     </div>
   </section>
@@ -191,6 +257,9 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
 <style scoped>
 /* The version and its word beside it ("0.0.9 Â· Aktuell") need room between them, as the buttons beside a choice do. */
 .kachel-device .s-status + .s-status, .kachel-device .s-status + .btn { margin-left: 8px; }
+.kachel-pin-row { flex-wrap: wrap; }
+.kachel-pin { display: grid; gap: 8px; flex-basis: 100%; max-width: 360px; margin: 4px 0 0 auto; }
+.kachel-pin-bar { display: flex; gap: 8px; justify-content: flex-end; }
 </style>
 
 <style scoped>

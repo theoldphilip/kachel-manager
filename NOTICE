@@ -73,3 +73,8 @@ atob-lite 2.x (https://github.com/hughsk/atob-lite), a dependency of esptool-js
 libmjolnir (https://github.com/lineageos-infra/libmjolnir), version 0.7.4
   Copyright (c) 2023 Greg Willard. MIT License (as above). The Kachel Manager's installer page (web/src/kachel/odin-readonly.ts)
   uses it to read a Samsung device's partition table over WebUSB.
+
+Tango (ya-webadb, https://github.com/yume-chan/ya-webadb): @yume-chan/adb 2.6.4, @yume-chan/adb-daemon-webusb 2.3.2,
+@yume-chan/adb-credential-web 2.1.0 and their helpers (@yume-chan/stream-extra, struct, async, event, no-data-view)
+  Copyright (c) Simon Chan. MIT License (as above). The Kachel Manager's Kachel light page (web/src/kachel/adb-webusb.ts)
+  uses it to talk adb to an Android tablet over WebUSB.

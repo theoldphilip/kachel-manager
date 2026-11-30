@@ -5206,6 +5206,72 @@
       "remove": "Kachel light is an app: removing it here leaves the tablet itself on Android. To take Kachel off the tablet, uninstall the app in Android. Reinstalled, it comes back as a new device.",
       "health_rejoins": "Kachel light runs as an app on Android: Android looks after the Wi-Fi, so there are no Wi-Fi rejoins to count.",
       "health_battery": "Kachel light runs as an app on Android and does not report its battery to Home Assistant yet."
+    },
+    "kachel_light_setup": {
+      "title": "Set up Kachel light",
+      "card": "Turn an Android tablet into Kachel light over USB at this PC",
+      "intro": "The tablet hangs by USB at this PC. The browser talks adb to it over WebUSB. This stage only reads; nothing on the tablet is changed.",
+      "release": {
+        "title": "Kachel light",
+        "loading": "Fetching the newest version …",
+        "checked": "checked (signature {schemes}, release certificate)",
+        "error": "No checked version: {error}",
+        "signer": "Release certificate:",
+        "refresh": "Check again"
+      },
+      "lists": {
+        "none": "This version brings no package lists yet (assets/kiosk.json).",
+        "summary": "Package lists: {safe} safe, {careful} careful",
+        "safe": "Safe (switched off when setting up):",
+        "careful": "Careful (only with their own tick, off by default):",
+        "dropped": "Not taken (the Kachel Manager never switches these off):"
+      },
+      "prepare": {
+        "title": "Prepare the tablet",
+        "reset": "Reset the tablet to factory settings.",
+        "no_accounts": "First setup without a Google or Samsung account. Otherwise Android does not let Kachel light become device owner.",
+        "debugging": "Turn on developer options (Settings › About › Software information › tap Build number 7×), there USB debugging on.",
+        "power": "Keep the tablet on its charger.",
+        "allow": "When connecting, confirm \"Allow USB debugging?\" on the tablet with \"Always allow from this computer\".",
+        "pc": "No other adb may run on the PC (Android Studio, platform-tools: \"adb kill-server\"). On Windows the tablet needs the WinUSB driver (Google's USB driver); a Samsung driver can hold it."
+      },
+      "check": {
+        "title": "Check the tablet (read only)",
+        "hint": "Connect and read: device, Android, accounts, device owner, Kachel light, kiosk, location, switched-off packages.",
+        "start": "Connect and check the tablet",
+        "busy": "Checking …",
+        "save_log": "Save the log"
+      },
+      "connect": {
+        "no_device": "No tablet chosen. Is it plugged in by USB with USB debugging on?",
+        "busy": "The tablet is held, mostly by an adb on the PC. Run \"adb kill-server\" or close Android Studio, then try again.",
+        "no_usb": "This browser has no WebUSB. Use Chrome or Edge on a PC."
+      },
+      "row": {
+        "device": "Device",
+        "accounts": "Accounts",
+        "owner": "Device owner",
+        "not_installed": "not installed",
+        "newer": "newer version {version} available",
+        "location": "Location",
+        "on": "on",
+        "off": "off",
+        "disabled": "Switched-off packages"
+      },
+      "verdict": {
+        "setup": "This tablet can be set up.",
+        "update": "Kachel light is device owner here already. No setup, only updating.",
+        "none": "This tablet cannot be set up like this:"
+      },
+      "why": {
+        "sdk": "Android is too old (at least SDK {min}).",
+        "owner": "Another app is device owner. Only a factory reset lifts that.",
+        "accounts": "Accounts are signed in on the tablet. Remove them or reset, first setup without an account."
+      },
+      "setup": {
+        "title": "Set up",
+        "later": "Comes in the next step, once checking worked on the real tablet."
+      }
     }
   }
 }

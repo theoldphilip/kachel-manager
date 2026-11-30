@@ -137,6 +137,10 @@ onMounted(entities.loadOverview);
       <button v-if="!inv.espScreens" type="button" class="home-new kachel-join" id="kachel-install-open" @click="router.push('/install')">
         <Icon name="plus" class="home-plus" /><span><b>{{ t("editor.kachel_install.title") }}</b><small>{{ t("editor.kachel_install.card") }}</small></span>
       </button>
+      <!-- Kachel Manager: Kachel light (Android app) set up from this browser over adb (src/kachel/LightSetupView.vue). -->
+      <button v-if="!inv.espScreens" type="button" class="home-new kachel-join" id="kachel-light-open" @click="router.push('/kachel-light')">
+        <Icon name="plus" class="home-plus" /><span><b>{{ t("editor.kachel_light_setup.title") }}</b><small>{{ t("editor.kachel_light_setup.card") }}</small></span>
+      </button>
     </div>
     <!-- Kachel Manager: Tessera's funding request (FundingCard.vue, a mail to Max) is not shown; the support card is ours. -->
     <DonateCard />

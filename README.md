@@ -20,14 +20,26 @@ welcher Seite steht, und stellst das Gerät selbst ein.
 
 ## Welche Geräte gehen?
 
-Kachel läuft auf Android-Geräten, deren **Bootloader sich entsperren lässt**. Das ist die eine harte Bedingung: Bleibt
-der Bootloader gesperrt, startet das Gerät nur das System des Herstellers, und Kachel hat keine Chance.
+Kachel gibt es in zwei Formen:
+
+- **Kachel OS** ersetzt das System des Tablets ganz. Dafür muss sich der **Bootloader entsperren lassen**: Bleibt er
+  gesperrt, startet das Gerät nur das System des Herstellers.
+- **Kachel light** läuft dort, wo das nicht geht, etwa auf Samsung-Tablets mit One UI 8 wie dem Galaxy Tab A11
+  (SM-X130). Kachel ist dann eine Android-App im Kiosk: Sie füllt den ganzen Bildschirm, startet mit dem Tablet und
+  lässt sich nicht einfach verlassen. Seiten, Kacheln und Home Assistant funktionieren wie bei Kachel OS.
+
+**Was bei Kachel light anders ist:** Darunter bleibt Android des Herstellers, mit seinen Updates. Kachel aktualisiert
+sich als App, ohne zweiten Slot zum Zurückfallen und ohne Update-Kanal. Akku und WLAN regelt Android, Home Assistant
+sieht davon weniger. Mit einer PIN kann man vorübergehend zu Android wechseln; nach einer einstellbaren Zeit kehrt das
+Tablet zu Kachel zurück. Zum Einrichten wird das Tablet auf Werkseinstellungen gesetzt, ohne Konto, und einmal per USB
+an einen PC gehängt. Das Einrichten Schritt für Schritt im Kachel Manager ist in Arbeit.
 
 **Läuft heute:**
 
 | Gerät | Prozessor | Stand |
 |---|---|---|
 | Samsung Galaxy Tab A 10.1 (2019, SM-T510) | Exynos 7904 | ✅ läuft im Alltag |
+| Samsung Galaxy Tab A11 (SM-X130) | MediaTek Helio G99 | 🧪 Kachel light, Testversion |
 | Samsung Galaxy A12 (SM-A127F) | Exynos 850 | ✅ läuft im Alltag |
 | Amazon Fire HD 8 Plus (12. Generation) | MediaTek MT8169A | 🛠️ in Arbeit |
 
@@ -40,7 +52,7 @@ der Bootloader gesperrt, startet das Gerät nur das System des Herstellers, und 
 | Andere Samsung-Geräte aus Europa (Exynos oder MediaTek) | Bootloader lässt sich in den Entwickler-Optionen entsperren, Kernel-Quellen sind öffentlich | 🟡 machbar, braucht Anpassung |
 | Google Pixel und Pixel Tablet, Lenovo- und Xiaomi-Tablets | Bootloader meist offiziell entsperrbar, anderer Prozessor | 🟡 machbar, mehr Arbeit |
 | Amazon Fire (andere Modelle) | Bootloader gesperrt, bei einigen MediaTek-Modellen über eine bekannte Lücke entsperrbar | 🟠 nur einzelne Modelle |
-| Samsung aus den USA (Snapdragon), Huawei, Geräte vom Mobilfunkanbieter | Bootloader lässt sich nicht entsperren | 🔴 keine Chance |
+| Samsung aus den USA (Snapdragon), Huawei, Geräte vom Mobilfunkanbieter | Bootloader lässt sich nicht entsperren | 🔴 kein Kachel OS; Kachel light denkbar |
 
 ## Ehrlich gesagt: noch viel Handarbeit
 

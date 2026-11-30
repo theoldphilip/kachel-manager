@@ -154,6 +154,21 @@ class TheDevice(unittest.TestCase):
         found = kachel_device.entities(Manager(ha), Manager(ha).screen('text.wohnzimmer_kachel_inbox'))
         self.assertNotIn('start_page', found)
 
+    def test_kachel_light_has_no_channel_and_no_slot(self):
+        ha = HA()
+        ha.registry += [item('sensor.wohnzimmer_kachel_board', 'Kachel board'), item('sensor.wohnzimmer_other_slot_version', 'Other slot version')]
+        ha.states['sensor.wohnzimmer_kachel_board'] = {'state': 'light'}
+        ha.states['sensor.wohnzimmer_other_slot_version'] = {'state': '0.0.9'}
+        updates = next(s for s in kachel_device.device_for(Manager(ha), 'text.wohnzimmer_kachel_inbox') if s['section'] == 'updates')
+        keys = [row['key'] for row in updates['rows']]
+        self.assertTrue(updates.get('app'))
+        self.assertIn('firmware', keys)
+        self.assertNotIn('update_channel', keys)
+        self.assertNotIn('other_slot_version', keys)
+        plain = next(s for s in kachel_device.device_for(Manager(), 'text.wohnzimmer_kachel_inbox') if s['section'] == 'updates')
+        self.assertNotIn('app', plain)
+        self.assertIn('update_channel', [row['key'] for row in plain['rows']])
+
     def test_an_unknown_screen_is_refused(self):
         with self.assertRaises(ValueError):
             kachel_device.device_for(Manager(), 'text.flur_unknown')

@@ -2,6 +2,8 @@
 import { t } from "../i18n";
 
 export type Health = {
+  // Kachel light (an Android app): no battery or Wi-Fi rejoin readings at all, its channel does nothing.
+  app?: boolean;
   online: boolean; last_boot: number | null; uptime: number | null; history: boolean; days: number; outages: number | null;
   offline: number | null; last_outage: number | null; restarts: number | null; battery: number | null; wifi: number | null; rejoins?: number | null;
   version: string | null; channel: string | null; test: boolean; quiet_hours: number | null; ready_hours: number; ready: boolean;

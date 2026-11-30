@@ -1,7 +1,7 @@
 """Adding a Kachel device.
 
-Found over zeroconf (echod announces itself as an ESPHome device; the manifest takes only the
-boards in SUPPORTED_BOARDS) or added by address. The key works as with Home Assistant's ESPHome
+Found over zeroconf (kacheld announces itself as `_kachel._tcp`, older ones as an ESPHome device; the
+manifest takes only the boards in SUPPORTED_BOARDS: fire8, a12s, light) or added by address. The key works as with Home Assistant's ESPHome
 integration (homeassistant/components/esphome/config_flow.py and manager.py, Apache-2.0, see NOTICE):
 - a device that already has a key: the user enters it;
 - a device in its adoption window (opened on the device's setup page, it then serves the all-zeros

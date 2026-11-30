@@ -13,7 +13,12 @@ DEVICES = {
     'fire8': 'Amazon Fire HD 8 Plus',
     'a12s': 'Samsung Galaxy A12',
     'gta3xl': 'Samsung Galaxy Tab A 10.1',
+    'light': 'Kachel light',
 }
+# Boards on which kacheld runs as an Android app (Kachel light, SM-X130 with its bootloader locked; fire-app, 2026-11-30):
+# updates come as a new APK (no slots, no falling back, no channel), no battery or Wi-Fi rejoin readings, no boot log,
+# a reset clears only kacheld's data, and the tablet itself stays Android.
+APP_BOARDS = {'light'}
 GONE = (None, '', 'unknown', 'unavailable')
 
 
@@ -50,4 +55,5 @@ def info(manager, screen):
     if not version and not board:
         return None
     return {'version': version, 'board': board, 'device': DEVICES.get(board, board) if board else None,
+            **({'app': True} if board in APP_BOARDS else {}),
             'battery': found.get('battery'), 'theme': found.get('theme')}

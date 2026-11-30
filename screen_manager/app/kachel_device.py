@@ -66,6 +66,9 @@ BY_NAME = {(name, domain): key for _, rows in SECTIONS for key, name, domain, _ 
 SHOWN_BY = {'battery_care': 'battery_protection'}
 # The words a reading has no translation of are shown as Home Assistant has them.
 GONE = (None, '', 'unknown', 'unavailable')
+# Rows that mean nothing where kacheld runs as an Android app (kachel_board.APP_BOARDS, Kachel light): the app updates
+# by a new APK, so there is no channel to choose and no other slot to fall back to (fire-app, 2026-11-30).
+NOT_ON_APP = {'update_channel', 'other_slot_version'}
 # What echod's "Update outcome" event says about the last update (internal/feature/firmware).
 OUTCOMES = ('installed', 'rolled_back', 'failed')
 
@@ -148,12 +151,15 @@ def device_for(manager, inbox, language='en'):
         raise ValueError(t('addon.errors.not_paired'))
     found = entities(manager, screen)
     states = getattr(manager.ha, 'states', {}) or {}
+    import kachel_board
+    app = bool((kachel_board.info(manager, screen) or {}).get('app'))
     out = []
     for section, rows in SECTIONS:
         drawn = [_row(key, found[key], states, language, screen.get('online')) for key, _, _, _ in rows
-                 if key in found and SHOWN_BY.get(key) not in found]
+                 if key in found and SHOWN_BY.get(key) not in found and not (app and key in NOT_ON_APP)]
         if drawn:
-            out.append({'section': section, 'rows': drawn})
+            # An app's updates say so (the editor: a new APK, no slot, no falling back).
+            out.append({'section': section, 'rows': drawn, **({'app': True} if app and section == 'updates' else {})})
     return out
 
 

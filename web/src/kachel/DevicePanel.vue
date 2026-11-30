@@ -21,7 +21,7 @@ type Row = {
   value?: boolean | string | null; options?: string[]; unit?: string;
   latest?: string | null; at?: string | null; pending?: boolean; installing?: boolean; progress?: number | null; brightness?: number | null;
 };
-type Section = { section: "updates" | "battery" | "screen" | "pages"; rows: Row[] };
+type Section = { section: "updates" | "battery" | "screen" | "pages"; rows: Row[]; app?: boolean };
 
 const ui = useUiStore();
 const scr = useScreenStore();
@@ -143,6 +143,8 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
     </div>
     <div v-for="section in opened ? [opened] : []" :key="section.section" class="plugin-settings kachel-device" :data-section="section.section">
       <h5 class="kachel-back-row"><button type="button" class="kachel-back" :aria-label="t('editor.screen_settings.kachel_device.menu.back')" @click="open = null"><span class="mdi">{{ glyph("F004D") }}</span></button>{{ titles[section.section] }}</h5>
+      <!-- Kachel Manager: Kachel light updates as an app (kachel_board.APP_BOARDS): a new APK, no slot, no channel. -->
+      <p v-if="section.app" class="hint" data-device="app">{{ t("editor.kachel_light.update") }}</p>
       <div v-for="row in section.rows" :key="row.key" class="srow" :class="{ inactive: !row.available }" :data-setting="row.key"
         :title="row.available ? '' : t('editor.screen_settings.unavailable')">
         <span class="s-label">{{ text(row.label) }}</span>

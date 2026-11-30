@@ -21,6 +21,8 @@ const busy = ref(false);
 const missing = ref(false);
 
 const screen = computed(() => scr.currentScreen);
+// Kachel light runs as an Android app: it has no start log of a firmware of its own (fire-app, 2026-11-30).
+const logSources = computed<Source[]>(() => (screen.value?.kachel?.app ? ["kacheld"] : ["kacheld", "boot"]));
 const route = (id: string) => `screens/${encodeURIComponent(id)}/kachel/log`;
 watch(() => screen.value?.id, () => { tail.value = null; missing.value = false; });
 
@@ -72,7 +74,7 @@ async function download() {
     <p v-if="missing" class="hint warn" data-log="none">{{ t("editor.screen_settings.kachel_log.none") }}</p>
     <div v-else class="kachel-log-bar">
       <div class="seg" role="group" :aria-label="t('editor.screen_settings.kachel_log.title')">
-        <button v-for="one in (['kacheld', 'boot'] as Source[])" :key="one" type="button" :data-source="one"
+        <button v-for="one in logSources" :key="one" type="button" :data-source="one"
           :aria-pressed="tail && source === one ? 'true' : 'false'" :disabled="busy" @click="show(one)">{{ t(`editor.screen_settings.kachel_log.${one}`) }}</button>
       </div>
       <button v-if="tail" type="button" class="btn quiet mini" data-log="refresh" :disabled="busy" @click="show()">{{ t("editor.screen_settings.kachel_log.refresh") }}</button>

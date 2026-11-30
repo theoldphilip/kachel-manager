@@ -156,7 +156,13 @@ async def health(manager, inbox):
                 count = restarts(changes)
         except Exception:   # no history (recorder off, Home Assistant away): shown as unknown, never an error
             rows = count = None
-    out = summary(values, screen.get('online'), rows, count)
+    # Kachel light (kachel_board.APP_BOARDS): its channel does nothing (a test version is one with -b), and it has no
+    # battery or Wi-Fi rejoin readings at all; the card says so instead of leaving them out unexplained.
+    import kachel_board
+    app = bool((kachel_board.info(manager, screen) or {}).get('app'))
+    if app:
+        values = {**values, 'channel': None}
+    out = {**summary(values, screen.get('online'), rows, count), 'app': app}
     _kept[inbox] = (time.monotonic(), out)
     return out
 

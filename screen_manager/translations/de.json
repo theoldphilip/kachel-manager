@@ -5199,6 +5199,11 @@
         "parcel": "Paket",
         "other": "Andere Hinweise"
       }
+    },
+    "kachel_light": {
+      "update": "Kachel light aktualisiert sich als App: „Installieren“ lässt die App die neue Version holen. Es gibt keinen zweiten Slot zum Zurückfallen und keinen Update-Kanal; unter 50 % Akku lehnt das Gerät das Update ab.",
+      "health": "Kachel light läuft als App auf Android: Es meldet Home Assistant keinen Akku und keine WLAN-Neuverbindungen, und das WLAN regelt Android.",
+      "remove": "Kachel light ist eine App: Entfernst du es hier, bleibt das Tablet selbst Android. Um Kachel vom Tablet zu nehmen, deinstalliere die App in Android. Neu installiert, kommt es als neues Gerät wieder."
     }
   }
 }

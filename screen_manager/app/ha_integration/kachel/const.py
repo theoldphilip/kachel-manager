@@ -13,9 +13,10 @@ CONF_DEVICE_NAME: Final = "device_name"
 CONF_BOARD: Final = "board"
 
 # The boards this integration takes: the Kachel base devices, Fire and Laufband ("Basis gleich", Philip
-# 2026-11-19 20:51; Laufband added on his word, 2026-11-19 22:18). The Wohnzimmer (gta3xl) stays with Tessera/ESPHome.
+# 2026-11-19 20:51; Laufband added on his word, 2026-11-19 22:18), and Kachel light (Galaxy Tab A11, the Android app
+# app.kachel.light running kacheld; Paket 3, Philip 2026-11-30). The Wohnzimmer (gta3xl) stays with Tessera/ESPHome.
 # Keep in line with manifest.json "zeroconf".
-SUPPORTED_BOARDS: Final = frozenset({"fire8", "a12s"})
+SUPPORTED_BOARDS: Final = frozenset({"fire8", "a12s", "light"})
 
 CLIENT_INFO: Final = "Home Assistant Kachel"
 

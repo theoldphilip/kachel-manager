@@ -51,6 +51,7 @@ const endurance = computed(() => {
   <section v-if="health" class="set-card" id="settings-kachel-health">
     <h4><span class="mdi">{{ glyph("F05D1") }}</span>{{ t("editor.kachel_health.title") }}</h4>
     <p v-if="endurance" :class="['kachel-endurance', health.ready ? 'ready' : '']" data-health="endurance">{{ endurance }}</p>
+    <p v-if="health.app" class="hint" data-health="app">{{ t("editor.kachel_light.health") }}</p>
     <div class="srow" data-health="uptime"><span class="s-label">{{ t("editor.kachel_health.uptime") }}</span>
       <span class="s-status">{{ health.online ? span(health.uptime) : t("editor.kachel_health.offline") }}</span></div>
     <div class="srow" data-health="outages"><span class="s-label">{{ t("editor.kachel_health.outages_label") }}</span>

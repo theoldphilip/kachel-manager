@@ -1,3 +1,13 @@
+## Kachel Manager 0.3.2
+
+- **Kachel light.** Das neue Board `light` (Kachel als Android-App auf dem Galaxy Tab A11, SM-X130) ist bekannt und heißt „Kachel light“.
+  - **Updates:** Unter Gerät → Updates fehlen Update-Kanal und zweiter Slot. Ein Hinweis erklärt, dass „Installieren“ die App die neue Version holen lässt; unter 50 % Akku lehnt das Gerät ab.
+  - **Gesundheit:** Die Karte sagt, warum Akku und WLAN-Neuverbindungen fehlen (Android regelt das).
+  - **Protokoll:** Es zeigt nur das kacheld-Protokoll; ein Start-Protokoll gibt es bei einer App nicht.
+  - **Entfernen:** Der Hinweis erklärt, dass das Tablet selbst Android bleibt und eine neu installierte App als neues Gerät wiederkommt.
+  - Fire, Laufband und Wohnzimmer bleiben, wie sie sind.
+- **Kachel-Integration 0.8.2:** findet Kachel light über `_kachel._tcp` und `_esphomelib._tcp`.
+
 ## Kachel Manager 0.3.1
 
 - **Keine Wartezeiten mehr bei Nachrichten an die Geräte.** Manche Nachrichten des Kachel Managers, etwa das regelmäßige Lebenszeichen, gingen ohne Antwort-Wunsch an das Gerät. Home Assistant wartete dann jedes Mal 30 Sekunden auf eine Antwort, die nie kam, und schrieb „did not answer in time“ ins Protokoll. Jetzt fragt der Kachel Manager immer nach der Antwort, wenn das Gerät antworten kann.

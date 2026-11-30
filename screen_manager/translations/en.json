@@ -1038,7 +1038,9 @@
         "too_many": "A screen takes at most {most} icons of its own."
       },
       "kachel_device": {
-        "request": "This change is not possible on this tablet."
+        "request": "This change is not possible on this tablet.",
+        "pin_digits": "A PIN is 4 to 8 digits.",
+        "pin_refused": "The device did not take the PIN: {reason}"
       },
       "kachel_log": {
         "none": "This device can't send its log yet.",
@@ -1318,7 +1320,12 @@
         "turn_pages_with": "Turn pages with",
         "update_outcome": "Last update",
         "theme_mode": "Theme",
-        "language": "Language"
+        "language": "Language",
+        "pin_set": "PIN set",
+        "pin": "PIN",
+        "android_mode": "Android mode",
+        "android_minutes": "Back to Kachel after",
+        "kiosk": "Kiosk"
       }
     },
     "alerts": {
@@ -3018,8 +3025,35 @@
             "screen": "Brightness, night, theme, language",
             "pages": "Start page, back to the start page",
             "updates": "Version, channel, install",
-            "battery": "Level, charger, battery care"
+            "battery": "Level, charger, battery care",
+            "android": "Back to Kachel, return time"
           }
+        },
+        "android": "Android",
+        "back_to_kachel": "Back to Kachel",
+        "never": "never",
+        "minutes": "{value} min",
+        "kiosk": {
+          "kachel": "Kachel",
+          "android": "Android",
+          "pause": "paused (adb)",
+          "off": "no kiosk"
+        },
+        "pin": {
+          "set": "set",
+          "not_set": "not set",
+          "change": "Set PIN",
+          "new": "New PIN (4–8 digits)",
+          "again": "PIN again",
+          "mismatch": "The two PINs differ.",
+          "apply": "Set",
+          "clear": "Remove PIN",
+          "cancel": "Cancel",
+          "hint": "One PIN for the settings lock and for \"Switch to Android\" on the tablet. The Kachel Manager does not keep it; the tablet keeps only a hash.",
+          "locks": "On this device a PIN also turns the settings lock on.",
+          "saved": "PIN set on the device.",
+          "cleared": "PIN removed.",
+          "confirm_clear": "Remove the PIN? The settings lock and \"Switch to Android\" then have none."
         }
       },
       "kachel_log": {

@@ -98,7 +98,7 @@ class TheDevice(unittest.TestCase):
 
     def test_every_row_has_its_words(self):
         labels = ENGLISH['addon']['labels']['kachel_device']
-        self.assertEqual(set(labels), set(kachel_device.WANTED))
+        self.assertEqual(set(labels), set(kachel_device.WANTED) | {'pin'})  # 'pin': the PIN row, no entity
         self.assertIn('request', ENGLISH['addon']['errors']['kachel_device'])
 
     def test_the_tablet_s_own_names_and_the_battery_switch_in_place_of_its_reading(self):

@@ -15,6 +15,7 @@ button pressed, the screen on, off or at a brightness. Tested by tests/test_kach
 """
 import asyncio
 import json
+import re
 
 from aiohttp import web
 
@@ -55,10 +56,17 @@ SECTIONS = (
                 ('clock_format', 'Clock format', 'select', True),
                 ('theme_mode', 'Theme mode', 'select', True),
                 ('language', 'Screen language', 'select', True),
-                ('settings_lock', 'Settings lock', 'switch', True))),
+                ('settings_lock', 'Settings lock', 'switch', True),
+                ('pin_set', 'PIN set', 'binary_sensor', False))),
     ('pages', (('start_page', 'Start page', 'select', True),
                ('back_to_start_page', 'Back to start page', 'select', True),
                ('turn_pages_with', 'Turn pages with', 'select', True))),
+    # Kachel light's Android mode (fire-app, basis-light-android, 2026-11-30, Philip F1–F4): the tablet leaves Kachel only
+    # after the PIN on the tablet; from here it can only be brought back (the switch off) and the time set after which it
+    # comes back by itself (0 = never).
+    ('android', (('android_mode', 'Android mode', 'switch', True),
+                 ('android_minutes', 'Android return', 'number', True),
+                 ('kiosk', 'Kiosk', 'sensor', False))),
 )
 WANTED = {key: (domain, writable) for _, rows in SECTIONS for key, _, domain, writable in rows}
 BY_NAME = {(name, domain): key for _, rows in SECTIONS for key, name, domain, _ in rows}
@@ -69,6 +77,13 @@ GONE = (None, '', 'unknown', 'unavailable')
 # Rows that mean nothing where kacheld runs as an Android app (kachel_board.APP_BOARDS, Kachel light): the app updates
 # by a new APK, so there is no channel to choose and no other slot to fall back to (fire-app, 2026-11-30).
 NOT_ON_APP = {'update_channel', 'other_slot_version'}
+# Switches that may only be turned off from here: Android mode (F4: Home Assistant only brings the tablet back).
+ONLY_OFF = {'android_mode'}
+# The one PIN of the settings lock and the Android mode (Philip 2026-11-30: one PIN for both): the device's action
+# `<domain>.<node>_settings_lock_pin` with `pin`, 4 to 8 digits, empty to clear. The device keeps only a hash; this app
+# keeps nothing, logs nothing of it and sends it in that one call only.
+PIN_SUFFIX = '_settings_lock_pin'
+PIN = re.compile(r'^[0-9]{4,8}$')
 # What echod's "Update outcome" event says about the last update (internal/feature/firmware).
 OUTCOMES = ('installed', 'rolled_back', 'failed')
 
@@ -111,9 +126,11 @@ def _row(key, eid, states, language, online):
     domain = eid.split('.')[0]
     value = state.get('state')
     writable = WANTED[key][1]
-    if domain in ('switch', 'select', 'button'):
+    if domain in ('switch', 'select', 'button', 'number'):
         out = entity_settings.row({'key': key}, {key: eid}, states, _label(key, language), None, online)
         out['writable'] = writable
+        if key in ONLY_OFF:
+            out['only_off'] = True
         if domain == 'select':
             # Every choice: a night's start and end come in quarters of an hour, 96 of them (Extras keep 48).
             out['options'] = [o for o in attrs.get('options') or [] if isinstance(o, str)][:200]
@@ -157,10 +174,66 @@ def device_for(manager, inbox, language='en'):
     for section, rows in SECTIONS:
         drawn = [_row(key, found[key], states, language, screen.get('online')) for key, _, _, _ in rows
                  if key in found and SHOWN_BY.get(key) not in found and not (app and key in NOT_ON_APP)]
+        if section == 'screen':
+            pin = pin_row(manager, screen, found, states, language, app)
+            if pin:
+                # The PIN row says whether one is set; the sensor "PIN set" beside it would say it twice.
+                drawn = [row for row in drawn if row['key'] != 'pin_set'] + [pin]
         if drawn:
             # An app's updates say so (the editor: a new APK, no slot, no falling back).
             out.append({'section': section, 'rows': drawn, **({'app': True} if app and section == 'updates' else {})})
     return out
+
+
+def pin_action(manager, screen):
+    """(domain, service) of the device's PIN action, or None when Home Assistant offers none for it."""
+    node = (screen or {}).get('node')
+    if not isinstance(node, str) or not node:
+        return None
+    domain = kachel.domain_of(node)
+    service = node.replace('-', '_') + PIN_SUFFIX
+    offered = (getattr(manager.ha, 'services', None) or {}).get(domain) or {}
+    return (domain, service) if service in offered else None
+
+
+def pin_row(manager, screen, found, states, language, app):
+    """The row "PIN" under the settings lock: never a PIN, only whether one is set. On Kachel light the sensor "PIN set"
+    says it; elsewhere a PIN always turns the lock on, so the lock is the PIN (`locks`: setting one locks the settings)."""
+    if pin_action(manager, screen) is None:
+        return None
+    flag = found.get('pin_set') or (None if app else found.get('settings_lock'))
+    value = (states.get(flag) or {}).get('state') if flag else None
+    return {'key': 'pin', 'entity': None, 'kind': 'pin', 'label': _label('pin', language), 'writable': True,
+            'available': bool(screen.get('online')), 'value': value == 'on' if value not in GONE else None,
+            'locks': not found.get('pin_set')}
+
+
+async def set_pin(manager, inbox, pin):
+    """Give the device its one PIN (4 to 8 digits; empty clears it) through its action. Returns {'ok', 'pin_set'}; the
+    PIN goes into that call and nowhere else, not into an error either."""
+    screen = manager.screen(inbox)
+    if screen is None:
+        raise ValueError(t('addon.errors.not_paired'))
+    if not isinstance(pin, str) or not (pin == '' or PIN.match(pin)):
+        raise ValueError(t('addon.errors.kachel_device.pin_digits'))
+    action = pin_action(manager, screen)
+    if action is None:
+        raise ValueError(t('addon.errors.kachel_device.request'))
+    domain, service = action
+    try:
+        if f'{domain}.{service}' in (getattr(manager.ha, 'responses', None) or set()):
+            answer = await manager.ha.call_answer(domain, service, {'pin': pin})
+            if isinstance(answer, dict) and isinstance(answer.get('response'), dict):
+                answer = answer['response']
+            told = answer.get('pin_set') if isinstance(answer, dict) else None
+            return {'ok': True, 'pin_set': told if isinstance(told, bool) else None}
+        await manager.ha.call_service(domain, service, {'pin': pin})
+        return {'ok': True, 'pin_set': None}
+    except Exception as error:  # noqa: BLE001 - the device's own words ("a PIN is 4 to 8 digits"), never the PIN
+        words = str(error)[:200]
+        if pin:
+            words = words.replace(pin, '…')
+        raise ValueError(t('addon.errors.kachel_device.pin_refused', reason=words or type(error).__name__)) from None
 
 
 async def change(manager, inbox, entity, value):
@@ -172,7 +245,7 @@ async def change(manager, inbox, entity, value):
     refused = t('addon.errors.kachel_device.request')
     found = {eid: key for key, eid in entities(manager, screen).items()}
     key = found.get(entity) if isinstance(entity, str) else None
-    if key is None or not WANTED[key][1]:
+    if key is None or not WANTED[key][1] or (key in ONLY_OFF and value is not False):
         raise ValueError(refused)
     domain = entity.split('.')[0]
     if domain == 'update':
@@ -246,3 +319,11 @@ def routes(app, manager, language_of):
     app.router.add_get('/api/screens/{inbox}/kachel/device', view)
     app.router.add_get('/api/screens/{inbox}/kachel/device/events', events)
     app.router.add_post('/api/screens/{inbox}/kachel/device', act)
+
+    async def pin(request):
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise ValueError(t('addon.errors.kachel_device.request'))
+        return web.json_response(await set_pin(manager, request.match_info['inbox'], data.get('pin')))
+
+    app.router.add_post('/api/screens/{inbox}/kachel/device/pin', pin)

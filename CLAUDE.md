@@ -205,6 +205,12 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Verben (`READ`), Argumente geprüft, keine freie Shell; `adb-webusb.ts` (Tango 2.x, dynamisch geladen) verbindet und führt nur aus, was
   `adb.ts` baut; Schlüssel im Browser (IndexedDB, P1). Liest wie `kiosk.sh status`, `verdict` sagt setup/update/none. Test
   `web/tests/kachel-light-setup.spec.ts` verbietet Schreibbefehle in diesen Dateien. L3/L4 (Einrichten, Rückweg) folgen; Fire nutzt dieselbe Schicht.
+- **Eine PIN, Android-Modus** (30.11., Philip „eine PIN für beides“, F1–F4; fire-app `basis-light-android`): Zeile „PIN“ unter der
+  Einstellungssperre (`kachel_device.pin_row`, nur wenn HA `<node>_settings_lock_pin` anbietet), POST `…/kachel/device/pin` → `set_pin`:
+  4–8 Ziffern oder leer, geht nur in diesen einen Aufruf (mit Antwort `{pin_set}`, wenn die Aktion antwortet = light), nie gespeichert/geloggt,
+  Fehlertext ohne PIN. Light: Zustand aus „PIN set“; sonst ist die Sperre die PIN (`locks`: Setzen sperrt). Abschnitt `android` (light):
+  `android_mode` nur aus (`ONLY_OFF`, „Zurück zu Kachel“), „Android return“ (0 = nie), „Kiosk“. Tests `tests/test_kachel_android_pin.py`,
+  `web/tests/kachel-android-pin.spec.ts`.
 - **Kopplung:** `ha_pairing` (nur `handler == 'esphome'`) läuft nur mit `ESP_SCREENS`; Kachel-Geräte nimmt HA selbst auf,
   darum braucht `_kachel._tcp` hier nichts. „Aktionen erlauben“ geht unter beiden Plattformen (gleiches Feld, gleiche Repair-ID).
 - Eigene Änderungen möglichst in eigenen Dateien (`kachel*.py`, später `web/src/kachel/`) und kleinen, mit

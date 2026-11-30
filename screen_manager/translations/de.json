@@ -1038,7 +1038,9 @@
         "too_many": "Ein Bildschirm fasst höchstens {most} eigene Symbole."
       },
       "kachel_device": {
-        "request": "Diese Änderung ist auf diesem Tablet nicht möglich."
+        "request": "Diese Änderung ist auf diesem Tablet nicht möglich.",
+        "pin_digits": "Eine PIN hat 4 bis 8 Ziffern.",
+        "pin_refused": "Das Gerät hat die PIN nicht angenommen: {reason}"
       },
       "kachel_log": {
         "none": "Dieses Gerät kann noch kein Protokoll schicken.",
@@ -1318,7 +1320,12 @@
         "turn_pages_with": "Blättern mit",
         "update_outcome": "Letztes Update",
         "theme_mode": "Design",
-        "language": "Sprache"
+        "language": "Sprache",
+        "pin_set": "PIN gesetzt",
+        "pin": "PIN",
+        "android_mode": "Android-Modus",
+        "android_minutes": "Zurück zu Kachel nach",
+        "kiosk": "Kiosk"
       }
     },
     "alerts": {
@@ -3469,8 +3476,35 @@
             "screen": "Helligkeit, Nacht, Design, Sprache",
             "pages": "Startseite, zurück zur Startseite",
             "updates": "Version, Kanal, installieren",
-            "battery": "Ladestand, Netzteil, Akkuschutz"
+            "battery": "Ladestand, Netzteil, Akkuschutz",
+            "android": "Zurück zu Kachel, Rückkehrzeit"
           }
+        },
+        "android": "Android",
+        "back_to_kachel": "Zurück zu Kachel",
+        "never": "nie",
+        "minutes": "{value} min",
+        "kiosk": {
+          "kachel": "Kachel",
+          "android": "Android",
+          "pause": "Pause (adb)",
+          "off": "kein Kiosk"
+        },
+        "pin": {
+          "set": "gesetzt",
+          "not_set": "nicht gesetzt",
+          "change": "PIN festlegen",
+          "new": "Neue PIN (4–8 Ziffern)",
+          "again": "PIN wiederholen",
+          "mismatch": "Die beiden PINs sind verschieden.",
+          "apply": "Setzen",
+          "clear": "PIN löschen",
+          "cancel": "Abbrechen",
+          "hint": "Eine PIN für die Einstellungssperre und für „Zu Android wechseln“ am Tablet. Der Kachel Manager speichert sie nicht, das Tablet nur eine Prüfsumme.",
+          "locks": "Auf diesem Gerät schaltet eine PIN auch die Einstellungssperre ein.",
+          "saved": "PIN am Gerät gesetzt.",
+          "cleared": "PIN gelöscht.",
+          "confirm_clear": "PIN löschen? Einstellungssperre und „Zu Android wechseln“ haben dann keine."
         }
       },
       "kachel_log": {

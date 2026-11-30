@@ -197,6 +197,11 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Wohnzimmer unverändert). `kachel_device.NOT_ON_APP` (Kanal, anderer Slot) fehlen, Abschnitt Updates `app` → Hinweis APK;
   Gesundheit `app` (Kanal leer, Hinweis Akku/WLAN); Protokoll nur `kacheld`; Entfernen-Hinweis „Tablet bleibt Android“. Texte
   `editor.kachel_light.*`. Tests in `test_kachel_board/_device/_health`, `web/tests/kachel-light.spec.ts`. Integration 0.8.2 @4d527ae.
+- **Kachel light einrichten** (30.11., Plan von `zentrale`, Philip P1–P5): Seite im KM spricht adb über WebUSB (ersetzt `kiosk.sh`).
+  **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
+  einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das
+  Zertifikat `SIGNER` (fest im Code) trägt. Paketlisten aus `assets/kiosk.json` im geprüften APK, ohne `NEVER`. Zwischenspeicher
+  `/data/kachel_light/` (nur das neueste). Test `tests/test_kachel_light.py`. L2 (Seite, nur lesen) bis L4 folgen; adb-Schlüssel im Browser (P1).
 - **Kopplung:** `ha_pairing` (nur `handler == 'esphome'`) läuft nur mit `ESP_SCREENS`; Kachel-Geräte nimmt HA selbst auf,
   darum braucht `_kachel._tcp` hier nichts. „Aktionen erlauben“ geht unter beiden Plattformen (gleiches Feld, gleiche Repair-ID).
 - Eigene Änderungen möglichst in eigenen Dateien (`kachel*.py`, später `web/src/kachel/`) und kleinen, mit

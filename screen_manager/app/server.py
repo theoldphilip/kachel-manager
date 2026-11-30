@@ -25,6 +25,7 @@ import kachel_bare
 import kachel_board
 import kachel_functions
 import kachel_installer
+import kachel_light
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
 import kachel_notices  # Kachel Manager: doorbell and mail to the chosen devices (F4)
 import kachel_remove
@@ -6413,6 +6414,7 @@ def create_app(manager, development=False):
     kachel_functions.routes(app, manager)
     kachel_sources.routes(app, manager)  # Kachel Manager: a Spezialanzeige's sources
     kachel_installer.routes(app)  # Kachel Manager: the first install from the browser (read-only trial for now)
+    kachel_light.routes(app)  # Kachel Manager: Kachel light set up from the browser, the checked APK (L1)
     kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)
     kachel_notices.routes(app, manager)  # Kachel Manager: which notices each device gets (F4)
     app.router.add_get('/', index)

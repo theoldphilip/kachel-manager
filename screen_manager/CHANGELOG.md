@@ -1,3 +1,8 @@
+## Kachel Manager 0.3.3
+
+- **Kachel light: Die Gesundheit nennt nur, was wirklich fehlt.** Meldet das Tablet seinen Akku, zeigt die Karte den Wert und spricht nur noch davon, dass es keine WLAN-Neuverbindungen gibt (die regelt Android). Vorher hieß es immer, Kachel light melde keinen Akku.
+- Die Kachel-Integration bleibt bei 0.8.2.
+
 ## Kachel Manager 0.3.2
 
 - **Kachel light.** Das neue Board `light` (Kachel als Android-App auf dem Galaxy Tab A11, SM-X130) ist bekannt und heißt „Kachel light“.

@@ -1,3 +1,14 @@
+## Kachel Manager 0.3.4
+
+- **Testversion.** Die neue Seite ist noch nicht am echten Tablet geprüft; der Test mit dem SM-X130 folgt.
+- **Neue Seite „Kachel light einrichten“** (Knopf auf der Übersicht, neben „Kachel OS installieren“). Das Android-Tablet hängt per USB am PC, der Browser (Chrome oder Edge, Home Assistant über HTTPS) spricht über WebUSB per adb mit ihm. In dieser Stufe wird **nur gelesen**:
+  - Gerät, Android-Version, Konten (nur Anzahl und Art), Geräteverwalter, installierte Kachel-light-Version, Kiosk-Zustand, Standort und abgeschaltete Pakete;
+  - danach das Urteil: lässt sich einrichten, braucht nur ein Update, oder warum es nicht geht (Konten, fremder Geräteverwalter, Android zu alt).
+  - Der adb-Schlüssel bleibt im Browser. Am Tablet einmal „USB-Debugging zulassen“ bestätigen.
+  - Einrichten, Pakete abschalten und der Rückweg kommen in den nächsten Schritten.
+- **Geprüftes Kachel-light-APK:** Der Kachel Manager holt die neueste Version selbst von GitHub und gibt sie nur weiter, wenn Prüfsumme und Release-Zertifikat stimmen.
+- Die Kachel-Integration bleibt bei 0.8.2.
+
 ## Kachel Manager 0.3.3
 
 - **Kachel light: Die Gesundheit nennt nur, was wirklich fehlt.** Meldet das Tablet seinen Akku, zeigt die Karte den Wert und spricht nur noch davon, dass es keine WLAN-Neuverbindungen gibt (die regelt Android). Vorher hieß es immer, Kachel light melde keinen Akku.

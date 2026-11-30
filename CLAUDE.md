@@ -201,7 +201,10 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
   einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das
   Zertifikat `SIGNER` (fest im Code) trägt. Paketlisten aus `assets/kiosk.json` im geprüften APK, ohne `NEVER`. Zwischenspeicher
-  `/data/kachel_light/` (nur das neueste). Test `tests/test_kachel_light.py`. L2 (Seite, nur lesen) bis L4 folgen; adb-Schlüssel im Browser (P1).
+  `/data/kachel_light/` (nur das neueste). Test `tests/test_kachel_light.py`. **L2** (nur lesen): `#/kachel-light` (`web/src/kachel/LightSetupView.vue`, Knopf auf der Übersicht). `adb.ts` = Sperrschicht: nur feste
+  Verben (`READ`), Argumente geprüft, keine freie Shell; `adb-webusb.ts` (Tango 2.x, dynamisch geladen) verbindet und führt nur aus, was
+  `adb.ts` baut; Schlüssel im Browser (IndexedDB, P1). Liest wie `kiosk.sh status`, `verdict` sagt setup/update/none. Test
+  `web/tests/kachel-light-setup.spec.ts` verbietet Schreibbefehle in diesen Dateien. L3/L4 (Einrichten, Rückweg) folgen; Fire nutzt dieselbe Schicht.
 - **Kopplung:** `ha_pairing` (nur `handler == 'esphome'`) läuft nur mit `ESP_SCREENS`; Kachel-Geräte nimmt HA selbst auf,
   darum braucht `_kachel._tcp` hier nichts. „Aktionen erlauben“ geht unter beiden Plattformen (gleiches Feld, gleiche Repair-ID).
 - Eigene Änderungen möglichst in eigenen Dateien (`kachel*.py`, später `web/src/kachel/`) und kleinen, mit

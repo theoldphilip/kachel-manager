@@ -5206,6 +5206,72 @@
       "remove": "Kachel light ist eine App: Entfernst du es hier, bleibt das Tablet selbst Android. Um Kachel vom Tablet zu nehmen, deinstalliere die App in Android. Neu installiert, kommt es als neues Gerät wieder.",
       "health_rejoins": "Kachel light läuft als App auf Android: Das WLAN regelt Android, darum gibt es keine WLAN-Neuverbindungen zu zählen.",
       "health_battery": "Kachel light läuft als App auf Android und meldet Home Assistant seinen Akku noch nicht."
+    },
+    "kachel_light_setup": {
+      "title": "Kachel light einrichten",
+      "card": "Ein Android-Tablet per USB an diesem PC zu Kachel light machen",
+      "intro": "Das Tablet hängt per USB an diesem PC. Der Browser spricht über WebUSB per adb mit ihm. In dieser Stufe wird nur gelesen, am Tablet wird nichts geändert.",
+      "release": {
+        "title": "Kachel light",
+        "loading": "Hole die neueste Version …",
+        "checked": "geprüft (Signatur {schemes}, Release-Zertifikat)",
+        "error": "Keine geprüfte Version: {error}",
+        "signer": "Release-Zertifikat:",
+        "refresh": "Neu prüfen"
+      },
+      "lists": {
+        "none": "Diese Version bringt noch keine Paketlisten mit (assets/kiosk.json).",
+        "summary": "Paketlisten: {safe} sicher, {careful} vorsichtig",
+        "safe": "Sicher (werden beim Einrichten abgeschaltet):",
+        "careful": "Vorsichtig (nur mit eigenem Haken, voreingestellt aus):",
+        "dropped": "Nicht übernommen (schaltet der Kachel Manager nie ab):"
+      },
+      "prepare": {
+        "title": "Tablet vorbereiten",
+        "reset": "Tablet auf Werkseinstellungen zurücksetzen.",
+        "no_accounts": "Ersteinrichtung ohne Google- und ohne Samsung-Konto. Android lässt sonst kein Kachel light als Geräteverwalter zu.",
+        "debugging": "Entwickleroptionen einschalten (Einstellungen › Telefoninfo › Softwareinformationen › 7× auf Buildnummer), dort USB-Debugging an.",
+        "power": "Tablet am Netzteil lassen.",
+        "allow": "Beim Verbinden am Tablet „USB-Debugging zulassen?“ mit „Immer von diesem Computer zulassen“ bestätigen.",
+        "pc": "Am PC darf kein anderes adb laufen (Android Studio, platform-tools: „adb kill-server“). Unter Windows braucht das Tablet den WinUSB-Treiber (Googles USB-Treiber); ein Samsung-Treiber kann es belegen."
+      },
+      "check": {
+        "title": "Tablet prüfen (liest nur)",
+        "hint": "Verbinden und lesen: Gerät, Android, Konten, Geräteverwalter, Kachel light, Kiosk, Standort, abgeschaltete Pakete.",
+        "start": "Tablet verbinden und prüfen",
+        "busy": "Prüfe …",
+        "save_log": "Protokoll speichern"
+      },
+      "connect": {
+        "no_device": "Kein Tablet gewählt. Steckt es am USB und ist USB-Debugging an?",
+        "busy": "Das Tablet ist belegt, meist von einem adb am PC. „adb kill-server“ ausführen oder Android Studio schließen, dann noch einmal.",
+        "no_usb": "Dieser Browser kann kein WebUSB. Nimm Chrome oder Edge am PC."
+      },
+      "row": {
+        "device": "Gerät",
+        "accounts": "Konten",
+        "owner": "Geräteverwalter",
+        "not_installed": "nicht installiert",
+        "newer": "neuere Version {version} verfügbar",
+        "location": "Standort",
+        "on": "an",
+        "off": "aus",
+        "disabled": "Abgeschaltete Pakete"
+      },
+      "verdict": {
+        "setup": "Dieses Tablet kann eingerichtet werden.",
+        "update": "Kachel light ist hier schon Geräteverwalter. Einrichten entfällt, nur Aktualisieren.",
+        "none": "So kann dieses Tablet nicht eingerichtet werden:"
+      },
+      "why": {
+        "sdk": "Android ist zu alt (mindestens SDK {min}).",
+        "owner": "Eine andere App ist Geräteverwalter. Nur ein Werksreset hebt das auf.",
+        "accounts": "Auf dem Tablet sind Konten angemeldet. Konten entfernen oder Werksreset, Ersteinrichtung ohne Konto."
+      },
+      "setup": {
+        "title": "Einrichten",
+        "later": "Kommt im nächsten Schritt, sobald das Prüfen am echten Tablet geklappt hat."
+      }
     }
   }
 }

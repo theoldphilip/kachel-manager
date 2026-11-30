@@ -1,3 +1,10 @@
+## Kachel Manager 0.3.5
+
+- **Eine PIN für beides.** Unter „Einstellungssperre“ gibt es die Zeile „PIN“: Sie gilt für die Sperre der Einstellungen am Gerät und bei Kachel light auch für den Wechsel zu Android. Die PIN geht nur an das Gerät; der Kachel Manager speichert sie nicht und schreibt sie in kein Protokoll. Leer lassen hebt sie auf.
+- **Abschnitt „Android“ bei Kachel light:** „Zurück zu Kachel“ (aus dem Android-Modus heraus, nur in diese Richtung), die Rückkehrzeit, nach der das Tablet von selbst zu Kachel zurückkehrt (0 = nie), und der Kiosk-Zustand.
+- **Beschreibung im Add-on-Store:** Kachel light für Geräte ohne entsperrbaren Bootloader, das Samsung Galaxy Tab A11 (SM-X130) steht in der Gerätetabelle.
+- Die Kachel-Integration bleibt bei 0.8.2.
+
 ## Kachel Manager 0.3.4
 
 - **Testversion.** Die neue Seite ist noch nicht am echten Tablet geprüft; der Test mit dem SM-X130 folgt.

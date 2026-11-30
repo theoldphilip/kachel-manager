@@ -28,6 +28,16 @@ describe("Kachel light", () => {
     expect(wrapper.find("[data-health=battery]").exists()).toBe(false);
   });
 
+  it("names only what is missing once the battery comes", async () => {
+    vi.mocked(getJson).mockResolvedValue({ ...HEALTH, app: true, battery: 62 });
+    openScreen(screen(true));
+    const wrapper = mount(HealthCard);
+    await flushPromises();
+    expect(wrapper.find("[data-health=battery]").text()).toContain("62 %");
+    expect(wrapper.find("[data-health=app]").text()).toContain("no Wi-Fi rejoins");
+    expect(wrapper.find("[data-health=app]").text()).not.toContain("battery");
+  });
+
   it("shows only kacheld's log; the Fire keeps both", async () => {
     openScreen(screen(true));
     const light = mount(LogPanel);

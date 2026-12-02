@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.8
+
+- **Testversion.** Für den nächsten Installationsversuch am T510.
+- **Die Antwort des Tablets steht in der Meldung.** Bricht das Schreiben ab, zeigt die Seite die letzte Antwort des Tablets (Art und erste Bytes). So ist erkennbar, ob es ablehnt oder warum es abbricht.
+- **„Zum Teil geschrieben“ statt „Bootloader nicht entsperrt?“.** Bricht ein Bereich mitten in der Übertragung ab, sagt die Seite das so. Sie nennt Samsungs Bildschirm „An error has occurred while updating the device software …“, den das Tablet danach zeigt, und den Weg zurück: Tablet aus, Download-Modus, Seite neu laden, Probelauf, noch einmal installieren. „Bootloader nicht entsperrt?“ erscheint nur noch, wenn das Tablet gleich zu Beginn ablehnt.
+
 ## Kachel Manager 0.3.7
 
 - **Testversion.** Behebt die beiden Abbrüche beim ersten Installieren am T510; am Gerät noch nicht bestätigt.

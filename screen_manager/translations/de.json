@@ -5210,7 +5210,8 @@
         "done": "Fertig.",
         "refused": "Am Gerät wurde nichts geschrieben.",
         "failed": "Das Gerät hat das Schreiben abgelehnt. Bootloader nicht entsperrt? Das Gerät startet so nicht richtig; noch einmal installieren oder den Download-Modus verlassen.",
-        "written": "Schon geschrieben: {parts}."
+        "written": "Schon geschrieben: {parts}.",
+        "reconnect": "Das Gerät hat die Verbindung nicht angenommen. Download-Modus verlassen, neu herstellen, Seite neu laden, Probelauf und dann installieren."
       },
       "prepare": {
         "start": "Dateien laden und prüfen",

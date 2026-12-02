@@ -15,6 +15,8 @@ let pitOf: () => { entryCount: number; entries: any[] } = () => ({ entryCount: 0
 let failOn = "";
 vi.mock("@lineageos-infra/libmjolnir", () => ({
   OdinDevice: class {
+    deviceOptions = { timeout: 1 };
+    transport = { connect: async () => { calls.push("connect"); } };
     constructor() { calls.push("new"); }
     async initialize() { calls.push("initialize"); }
     async beginSession() { calls.push("beginSession"); }
@@ -181,6 +183,7 @@ describe("the install card", () => {
     await vi.waitFor(() => expect(wrapper.find("[data-write=done]").exists()).toBe(true));
     expect(asked).toHaveLength(1);
     expect(calls.filter((c) => c.startsWith("flash"))).toEqual(["flash CACHE 1000", "flash VBMETA 400", "flash BOOT 800"]);
+    expect((navigator as any).usb.requestDevice, "the device of the trial is written to, not chosen again").toHaveBeenCalledTimes(1);
   });
 
   it("writes nothing when the last question is answered no", async () => {

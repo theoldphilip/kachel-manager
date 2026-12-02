@@ -5,7 +5,7 @@
 // uses only: connect, begin a session, read the PIT, write one partition, end the session (with the reboot the profile asks
 // for), close. A new partition table, an erase of userdata, raw sends or another packet size are never called
 // (web/tests/kachel-installer-write.spec.ts reads this file to make sure).
-import { OdinDevice } from "@lineageos-infra/libmjolnir";
+import { openLink } from "./odin-link";
 import { writePlan, type InstallProfile, type WriteStep } from "./installer";
 import type { PitRead } from "./odin-readonly";
 
@@ -22,10 +22,10 @@ export class WriteFailed extends Error {
 /** Write Kachel OS to the device: `files` are the profile's files by name, already checked. Returns the steps written. */
 export async function install(usb: USBDevice, profile: InstallProfile, files: Map<string, Blob>, hooks: Hooks = {}): Promise<WriteStep[]> {
   const log = hooks.log || (() => {});
-  const device = new OdinDevice(usb, { timeout: 15000, logging: false, logger: (_level, ...data) => log(data.map(String).join(" ")) });
+  // After the trial the bootloader takes no second handshake: the connection resumes (odin-link.ts, Heimdall's --resume).
+  const { device } = await openLink(usb, log);
   const done: string[] = [];
   try {
-    await device.initialize();
     await device.beginSession();
     const table = await device.getPitData();
     const pit: PitRead = { entries: table.entryCount, rows: table.entries.map((entry) => ({ name: entry.partitionName,

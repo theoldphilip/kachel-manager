@@ -5210,7 +5210,8 @@
         "done": "Done.",
         "refused": "Nothing was written to the device.",
         "failed": "The device refused the writing. Bootloader not unlocked? The device will not start properly like this; install again or leave the download mode.",
-        "written": "Already written: {parts}."
+        "written": "Already written: {parts}.",
+        "reconnect": "The device did not take the connection. Leave the download mode, enter it again, reload the page, run the trial and install."
       },
       "prepare": {
         "start": "Fetch and check the files",

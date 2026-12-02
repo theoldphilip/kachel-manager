@@ -5,7 +5,7 @@
 // compare it with the profile. Stage 2 (W4, 2026-12-02): after a trial that fitted and every confirmation ticked, Install
 // asks once more, fetches the files, checks their size and sha256 here too, and writes them through odin-write.ts, which
 // reads the table again and writes only what the code allows, in the code's order.
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getJson } from "../api";
 import { askConfirm } from "../composables/useConfirm";
 import { editorLanguage, t } from "../i18n";
@@ -26,6 +26,14 @@ const log = ref<string[]>([]);
 const lang = () => editorLanguage();
 // Stage 2: the PIT of the trial, the confirmations ticked, and the writing itself.
 const trialPit = ref<PitRead | null>(null);
+// The device of the trial: the writing uses this very one, so its connection resumes without a second handshake
+// (odin-link.ts). Unplugged or started anew, the trial no longer counts.
+let trialUsb: USBDevice | null = null;
+function gone(event: Event) {
+  if ((event as USBConnectionEvent).device === trialUsb) { trialUsb = null; trialPit.value = null; result.value = null; }
+}
+onMounted(() => { if ("usb" in navigator) navigator.usb.addEventListener?.("disconnect", gone); });
+onUnmounted(() => { if ("usb" in navigator) navigator.usb.removeEventListener?.("disconnect", gone); });
 const ticked = ref<Record<string, boolean>>({});
 const writing = ref(false);
 const phase = ref<"" | "write" | "done" | "failed" | "refused">("");
@@ -60,6 +68,7 @@ async function trial() {
     const pit = await readPit(usb, (line) => { log.value = [...log.value.slice(-199), line]; });
     result.value = comparePit(profile.value, pit);
     trialPit.value = result.value.ok ? pit : null;
+    trialUsb = result.value.ok ? usb : null;
     prepared.value = null;
   } catch (error: any) {
     trialError.value = error?.name === "NotFoundError" ? t("editor.kachel_install.no_device") : String(error?.message || error);
@@ -99,9 +108,9 @@ async function installNow() {
   writing.value = true; writeError.value = ""; writtenBefore.value = []; log.value = [];
   steps.value = chosenPlan.steps.map((step) => ({ step, state: "waiting" as StepState }));
   try {
-    // The device while the click still counts as the person's (the browser asks for USB only then); the files are here already.
+    // The device of the trial (its connection resumes); only without one the browser is asked again, while the click counts.
     const filters = profile.value.usb.map((u) => ({ vendorId: parseInt(u.vid, 16), productId: parseInt(u.pid, 16) }));
-    const usb = await navigator.usb.requestDevice({ filters });
+    const usb = trialUsb || await navigator.usb.requestDevice({ filters });
     phase.value = "write";
     await install(usb, profile.value, files, {
       log: (line) => { log.value = [...log.value.slice(-199), line]; },
@@ -118,7 +127,7 @@ async function installNow() {
       phase.value = "failed"; writeError.value = `${error.partition}: ${error.message}`;
     } else {
       // Anything before the first partition was written (the connection to the device, the session): nothing was written.
-      phase.value = "refused"; writeError.value = String(error?.message || error);
+      phase.value = "refused"; writeError.value = `${String(error?.message || error)} ${t("editor.kachel_install.write.reconnect")}`;
     }
   } finally { writing.value = false; }
 }

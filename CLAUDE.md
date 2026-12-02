@@ -180,6 +180,10 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   prüfen“ vor dem letzten Klick (`installer.downloadFile`: bis 3 Versuche, Fortsetzung mit HTTP-Range, sonst neu; Größe+sha256),
   „Installieren“ erst danach. Meldungen nach Phase: Ladefehler/Fehler vor der ersten Partition = „nichts geschrieben“; „Bootloader?“
   nur, wenn das Gerät beim Schreiben ablehnt (mit „schon geschrieben“). Datei-Route liefert Range (206, Test `FileRange`).
+  **Ein Handshake je Download-Modus** (0.3.7, T510 02.12.: nach dem Probelauf „unable to receive packet“): `odin-link.ts` macht den
+  Odin-Handshake nur beim ersten Kontakt mit einem USBDevice der Seite, danach `transport.connect` ohne Handshake (wie Heimdall
+  `--resume`); libmjolnir `initialize()` macht ihn sonst immer. Das Schreiben nutzt das Gerät des Probelaufs (`trialUsb`), Abstecken
+  verwirft Probelauf und Gerät. Test `web/tests/kachel-odin-link.spec.ts`.
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.

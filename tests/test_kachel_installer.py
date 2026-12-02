@@ -160,3 +160,26 @@ class Mirror(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FileRange(unittest.IsolatedAsyncioTestCase):
+    """0.3.7: a download that broke half way goes on with an HTTP range (T510 2026-12-02, boot.img over Nabu Casa)."""
+
+    async def test_the_file_route_answers_a_range(self):
+        from aiohttp import web
+        from aiohttp.test_utils import TestClient, TestServer
+        mirror = Mirror()
+        mirror.setUp()
+        try:
+            data = profile()
+            data.pop('min_manager')   # the app's version is not set in a test
+            mirror.publish(data)
+            app = web.Application()
+            ki.routes(app, mirror.folder)
+            async with TestClient(TestServer(app)) as client:
+                whole = await client.get('/api/kachel/installer/dev/file/boot.img')
+                self.assertEqual((whole.status, await whole.read()), (200, BOOT))
+                part = await client.get('/api/kachel/installer/dev/file/boot.img', headers={'Range': 'bytes=300-'})
+                self.assertEqual((part.status, await part.read()), (206, BOOT[300:]))
+        finally:
+            mirror.tearDown()

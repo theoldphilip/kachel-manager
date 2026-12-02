@@ -9,9 +9,9 @@ import { computed, onMounted, ref } from "vue";
 import { getJson } from "../api";
 import { askConfirm } from "../composables/useConfirm";
 import { editorLanguage, t } from "../i18n";
-import { browserCheck, comparePit, fileMatches, say, writePlan, type Channel, type CheckRow, type WriteStep } from "./installer";
+import { browserCheck, comparePit, downloadFile, DownloadFailed, say, writePlan, type Channel, type CheckRow, type WriteStep } from "./installer";
 import { readPit, type PitRead } from "./odin-readonly";
-import { install, NotWritten, type StepState } from "./odin-write";
+import { install, NotWritten, WriteFailed, type StepState } from "./odin-write";
 
 type View = { channels: Channel[]; manager: string | null };
 
@@ -28,9 +28,16 @@ const lang = () => editorLanguage();
 const trialPit = ref<PitRead | null>(null);
 const ticked = ref<Record<string, boolean>>({});
 const writing = ref(false);
-const phase = ref<"" | "download" | "write" | "done" | "failed" | "refused">("");
+const phase = ref<"" | "write" | "done" | "failed" | "refused">("");
 const steps = ref<{ step: WriteStep; state: StepState }[]>([]);
 const writeError = ref("");
+const writtenBefore = ref<string[]>([]);
+// 0.3.7: the files are fetched and checked before the last click (a broken connection never falls into the writing), with
+// up to three attempts each, going on with an HTTP range (installer.downloadFile).
+const prepared = ref<Map<string, Blob> | null>(null);
+const preparing = ref(false);
+const loaded = ref<Record<string, number>>({});
+const prepareError = ref("");
 
 onMounted(async () => {
   try {
@@ -53,37 +60,48 @@ async function trial() {
     const pit = await readPit(usb, (line) => { log.value = [...log.value.slice(-199), line]; });
     result.value = comparePit(profile.value, pit);
     trialPit.value = result.value.ok ? pit : null;
+    prepared.value = null;
   } catch (error: any) {
     trialError.value = error?.name === "NotFoundError" ? t("editor.kachel_install.no_device") : String(error?.message || error);
   } finally { busy.value = false; }
 }
 
-// Install: only after a trial that fitted on this page, with every confirmation of the profile ticked.
+// Install: only after a trial that fitted on this page, the files fetched and checked, and every confirmation ticked.
 const plan = computed(() => (profile.value && trialPit.value ? writePlan(profile.value, trialPit.value) : null));
 const allTicked = computed(() => Boolean(profile.value?.confirm.every((c) => ticked.value[c.id])));
-const canInstall = computed(() => Boolean(plan.value?.ok && allTicked.value && browser.usb && !busy.value && !writing.value && phase.value !== "done"));
+const canPrepare = computed(() => Boolean(plan.value?.ok && !preparing.value && !writing.value && !prepared.value));
+const canInstall = computed(() => Boolean(plan.value?.ok && prepared.value && allTicked.value && browser.usb && !busy.value && !writing.value && phase.value !== "done"));
+const mb = (bytes: number) => (bytes / 1048576).toFixed(1);
+
+async function prepare() {
+  const chosenPlan = plan.value;
+  if (!chosenPlan?.ok || !canPrepare.value) return;
+  preparing.value = true; prepareError.value = ""; loaded.value = {};
+  try {
+    const files = new Map<string, Blob>();
+    for (const step of chosenPlan.steps) {
+      files.set(step.file, await downloadFile(fileUrl(step.file), step, (bytes) => { loaded.value = { ...loaded.value, [step.file]: bytes }; }));
+    }
+    prepared.value = files;
+  } catch (error: any) {
+    prepareError.value = error instanceof DownloadFailed
+      ? t("editor.kachel_install.prepare.failed", { file: error.file, reason: error.reason }) : String(error?.message || error);
+  } finally { preparing.value = false; }
+}
 
 async function installNow() {
   const chosenPlan = plan.value;
-  if (!profile.value || !chosenPlan?.ok || !canInstall.value) return;
+  const files = prepared.value;
+  if (!profile.value || !chosenPlan?.ok || !files || !canInstall.value) return;
   const yes = await askConfirm(t("editor.kachel_install.write.ask", { device: say(profile.value.name, lang()), version: profile.value.version }),
     { confirm: t("editor.kachel_install.write.start"), danger: true });
   if (!yes) return;
-  writing.value = true; writeError.value = ""; log.value = [];
+  writing.value = true; writeError.value = ""; writtenBefore.value = []; log.value = [];
   steps.value = chosenPlan.steps.map((step) => ({ step, state: "waiting" as StepState }));
   try {
-    // The device first, while the click still counts as the person's (the browser asks for USB only then).
+    // The device while the click still counts as the person's (the browser asks for USB only then); the files are here already.
     const filters = profile.value.usb.map((u) => ({ vendorId: parseInt(u.vid, 16), productId: parseInt(u.pid, 16) }));
     const usb = await navigator.usb.requestDevice({ filters });
-    phase.value = "download";
-    const files = new Map<string, Blob>();
-    for (const step of chosenPlan.steps) {
-      const response = await fetch(fileUrl(step.file), { credentials: "same-origin" });
-      if (!response.ok) throw new NotWritten(t("editor.kachel_install.write.file_missing", { file: step.file }));
-      const blob = await response.blob();
-      if (!(await fileMatches(blob, step))) throw new NotWritten(t("editor.kachel_install.write.file_wrong", { file: step.file }));
-      files.set(step.file, blob);
-    }
     phase.value = "write";
     await install(usb, profile.value, files, {
       log: (line) => { log.value = [...log.value.slice(-199), line]; },
@@ -93,7 +111,15 @@ async function installNow() {
   } catch (error: any) {
     if (error?.name === "NotFoundError") { phase.value = ""; writeError.value = t("editor.kachel_install.no_device"); }
     else if (error instanceof NotWritten) { phase.value = "refused"; writeError.value = String(error.message); }
-    else { phase.value = "failed"; writeError.value = String(error?.message || error); }
+    else if (error instanceof WriteFailed && error.done.length) {
+      // The device refused a partition after others were written: only this is a case for "bootloader unlocked?".
+      phase.value = "failed"; writtenBefore.value = error.done; writeError.value = `${error.partition}: ${error.message}`;
+    } else if (error instanceof WriteFailed) {
+      phase.value = "failed"; writeError.value = `${error.partition}: ${error.message}`;
+    } else {
+      // Anything before the first partition was written (the connection to the device, the session): nothing was written.
+      phase.value = "refused"; writeError.value = String(error?.message || error);
+    }
   } finally { writing.value = false; }
 }
 </script>
@@ -169,16 +195,25 @@ async function installNow() {
                 @change="ticked = { ...ticked, [c.id]: ($event.target as HTMLInputElement).checked }" />
               <span>{{ say(c.text, lang()) }}</span>
             </label>
+            <div class="install-prepare" data-write="prepare">
+              <button type="button" class="btn" id="kachel-install-prepare" :disabled="!canPrepare" @click="prepare">
+                {{ preparing ? t("editor.kachel_install.prepare.busy") : prepared ? t("editor.kachel_install.prepare.ready") : t("editor.kachel_install.prepare.start") }}</button>
+              <span v-if="preparing || prepared" class="hint" data-prepare="progress">
+                <template v-for="s in (plan?.ok ? plan.steps : [])" :key="s.file">{{ s.file }} {{ mb(prepared ? s.size : loaded[s.file] || 0) }}/{{ mb(s.size) }} MB · </template>
+              </span>
+              <p v-if="prepareError" class="hint warn" data-prepare="failed">{{ prepareError }}</p>
+            </div>
             <ol v-if="plan?.ok" class="install-plan">
               <li v-for="(s, i) in (steps.length ? steps : plan.steps.map((step) => ({ step, state: 'waiting' })))" :key="i" :data-step="s.step.partition">
                 <span>{{ s.state === "done" ? "✓" : s.state === "writing" ? "…" : "·" }}</span> {{ s.step.partition }} ← {{ s.step.file }} ({{ s.step.size }})
               </li>
             </ol>
             <button type="button" class="btn primary" id="kachel-install-write" :disabled="!canInstall" @click="installNow">
-              {{ writing ? t(phase === "download" ? "editor.kachel_install.write.downloading" : "editor.kachel_install.write.writing") : t("editor.kachel_install.write.start") }}</button>
+              {{ writing ? t("editor.kachel_install.write.writing") : t("editor.kachel_install.write.start") }}</button>
             <p v-if="phase === 'done'" class="hint" data-write="done"><b>{{ t("editor.kachel_install.write.done") }}</b> {{ say(profile.after.text, lang()) }}</p>
             <p v-if="phase === 'refused'" class="hint warn" data-write="refused">{{ t("editor.kachel_install.write.refused") }} {{ writeError }}</p>
-            <p v-if="phase === 'failed'" class="hint warn" data-write="failed">{{ t("editor.kachel_install.write.failed") }} {{ writeError }}</p>
+            <p v-if="phase === 'failed'" class="hint warn" data-write="failed">{{ t("editor.kachel_install.write.failed") }} {{ writeError }}
+              <template v-if="writtenBefore.length"><br />{{ t("editor.kachel_install.write.written", { parts: writtenBefore.join(", ") }) }}</template></p>
             <p v-if="!phase && writeError" class="hint warn">{{ writeError }}</p>
             <div v-if="(phase === 'refused' || phase === 'failed') && profile.leave_mode?.length" class="hint" data-write="leave">
               <b>{{ t("editor.kachel_install.leave") }}</b>
@@ -200,4 +235,5 @@ async function installNow() {
 pre { max-height: 240px; overflow: auto; font-size: 11px; }
 .install-confirm { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .install-plan { margin: 10px 0; padding-left: 18px; font-family: monospace; font-size: 12px; }
+.install-prepare { display: grid; gap: 6px; justify-items: start; margin: 8px 0; }
 </style>

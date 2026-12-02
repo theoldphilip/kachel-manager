@@ -5203,16 +5203,20 @@
         "title": "Install",
         "trial_first": "Run the trial above first. Installing is possible only when the device fits the profile.",
         "not_allowed": "This profile may not be written like this; nothing is installed.",
-        "hint": "Confirm everything below. The browser then writes the files to the device in this order. Before that it reads the partition table again and checks every file.",
+        "hint": "Fetch and check the files first, then confirm everything below. When installing, the browser reads the partition table again and writes in this order.",
         "ask": "Install Kachel OS {version} on {device} now? Everything on the device is erased.",
         "start": "Install Kachel OS",
-        "downloading": "Fetching and checking files …",
         "writing": "Writing …",
-        "file_missing": "The file {file} did not come from the Kachel Manager.",
-        "file_wrong": "The file {file} does not have the size or checksum of the profile.",
         "done": "Done.",
-        "refused": "Nothing was written.",
-        "failed": "Writing stopped. Bootloader not unlocked? The device will not start properly like this; install again or leave the download mode."
+        "refused": "Nothing was written to the device.",
+        "failed": "The device refused the writing. Bootloader not unlocked? The device will not start properly like this; install again or leave the download mode.",
+        "written": "Already written: {parts}."
+      },
+      "prepare": {
+        "start": "Fetch and check the files",
+        "busy": "Fetching …",
+        "ready": "Files checked ✓",
+        "failed": "The file {file} could not be fetched ({reason}). Nothing was written to the device. Try again."
       }
     },
     "kachel_health": {

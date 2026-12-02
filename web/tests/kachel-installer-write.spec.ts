@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fileMatches, sha256Hex, writePlan, type InstallProfile } from "../src/kachel/installer";
+import { DownloadFailed, downloadFile, fileMatches, sha256Hex, writePlan, type InstallProfile } from "../src/kachel/installer";
 import type { PitRead } from "../src/kachel/odin-readonly";
 import { answerDialogs } from "./helpers/dialogs";
 
@@ -170,6 +170,9 @@ describe("the install card", () => {
     await flushPromises();
     const button = () => wrapper.find("#kachel-install-write");
     expect(button().attributes("disabled")).toBeDefined();
+    await wrapper.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
+    expect(calls.length, "fetching the files touches no device").toBe(0);
     await wrapper.find("[data-confirm=unlocked] input").setValue(true);
     expect(button().attributes("disabled")).toBeDefined();
     await wrapper.find("[data-confirm=wipe] input").setValue(true);
@@ -185,6 +188,8 @@ describe("the install card", () => {
     const wrapper = await page();
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
+    await wrapper.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
     await wrapper.find("[data-confirm=unlocked] input").setValue(true);
     await wrapper.find("[data-confirm=wipe] input").setValue(true);
     await wrapper.find("#kachel-install-write").trigger("click");
@@ -192,16 +197,73 @@ describe("the install card", () => {
     expect(calls.length).toBe(0);
   });
 
+  it("says a file that does not arrive is a fetch, not the bootloader, and keeps Install closed", async () => {
+    answerDialogs(true);
+    const wrapper = await page();
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    await wrapper.find("#kachel-install-trial").trigger("click");
+    await flushPromises();
+    await wrapper.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-prepare=failed]").exists()).toBe(true));
+    expect(wrapper.find("[data-prepare=failed]").text()).toContain("Nothing was written");
+    expect(wrapper.find("[data-prepare=failed]").text()).not.toContain("Bootloader");
+    await wrapper.find("[data-confirm=unlocked] input").setValue(true);
+    await wrapper.find("[data-confirm=wipe] input").setValue(true);
+    expect(wrapper.find("#kachel-install-write").attributes("disabled")).toBeDefined();
+    expect(calls.length).toBe(0);
+  });
+
   it("writes nothing when a downloaded file is not the one of the profile", async () => {
     answerDialogs(true);
     const wrapper = await page();
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => bytes(1000, 9) }) as any));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, blob: async () => bytes(1000, 9) }) as any));
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
-    await wrapper.find("[data-confirm=unlocked] input").setValue(true);
-    await wrapper.find("[data-confirm=wipe] input").setValue(true);
-    await wrapper.find("#kachel-install-write").trigger("click");
-    await vi.waitFor(() => expect(wrapper.find("[data-write=refused]").exists()).toBe(true));
+    await wrapper.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-prepare=failed]").exists()).toBe(true));
+    expect(wrapper.find("#kachel-install-write").attributes("disabled")).toBeDefined();
     expect(calls.length).toBe(0);
+  });
+});
+
+describe("fetching a file (downloadFile)", () => {
+  const step = () => ({ file: "boot.img", size: 800, sha256: SUMS.boot });
+  const body = (blob: Blob, status = 200) => ({ ok: status < 300, status, blob: async () => blob }) as any;
+
+  it("goes on with a range where the connection broke", async () => {
+    const half = new Uint8Array(300).fill(3);
+    const rest = bytes(500, 3);
+    let call = 0;
+    const get = vi.fn(async (_url: string, init: any) => {
+      call += 1;
+      if (call === 1) return { ok: true, status: 200, body: { getReader: () => {
+        let sent = false;
+        return { read: async () => { if (sent) throw new TypeError("Failed to fetch"); sent = true;
+          return { done: false, value: half }; } };
+      } } } as any;
+      expect(init.headers.Range).toBe("bytes=300-");
+      return body(rest, 206);
+    });
+    const blob = await downloadFile("x", step(), () => {}, 3, get as any);
+    expect(blob.size).toBe(800);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts again when the server sends the whole file instead of the range", async () => {
+    let call = 0;
+    const get = vi.fn(async () => {
+      call += 1;
+      if (call === 1) throw new TypeError("Failed to fetch");
+      return body(FILES.boot);
+    });
+    expect((await downloadFile("x", step(), () => {}, 3, get as any)).size).toBe(800);
+  });
+
+  it("gives up after three attempts, and on a wrong checksum", async () => {
+    const broken = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+    await expect(downloadFile("x", step(), () => {}, 3, broken as any)).rejects.toBeInstanceOf(DownloadFailed);
+    expect(broken).toHaveBeenCalledTimes(3);
+    const wrong = vi.fn(async () => body(bytes(800, 7)));
+    await expect(downloadFile("x", step(), () => {}, 3, wrong as any)).rejects.toThrow("sha256");
   });
 });

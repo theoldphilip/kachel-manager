@@ -1,3 +1,12 @@
+## Kachel Manager 0.3.6
+
+- **Testversion.** Das Installieren ist noch nicht an einem echten Tablet geprüft; das erste Mal geschieht mit Philip am T510.
+- **„Kachel OS installieren“ kann jetzt installieren** (Samsung-Geräte im Download-Modus, zuerst das Galaxy Tab A 10.1 SM-T510):
+  - Erst nach einem Probelauf, bei dem das Gerät zum Profil gepasst hat, und erst wenn alle Punkte des Profils bestätigt sind (entsperrt, Akku, alles wird gelöscht …). Dann fragt der Kachel Manager ein letztes Mal.
+  - Jede Datei wird vor dem Schreiben im Browser noch einmal auf Größe und Prüfsumme geprüft.
+  - Der Browser liest die Partitionstabelle unmittelbar vor dem Schreiben noch einmal und schreibt nur, was der Kachel Manager selbst erlaubt: beim T510 `CACHE`, dann `VBMETA`, zuletzt `BOOT`. Eine neue Partitionstabelle, das Löschen von Daten oder andere Bereiche gibt es nicht.
+  - Der Fortschritt steht je Bereich da. Danach startet das Tablet neu und richtet sich ein; bricht etwas ab, zeigt die Seite, wie man den Download-Modus verlässt.
+
 ## Kachel Manager 0.3.5
 
 - **Eine PIN für beides.** Unter „Einstellungssperre“ gibt es die Zeile „PIN“: Sie gilt für die Sperre der Einstellungen am Gerät und bei Kachel light auch für den Wechsel zu Android. Die PIN geht nur an das Gerät; der Kachel Manager speichert sie nicht und schreibt sie in kein Protokoll. Leer lassen hebt sie auf.

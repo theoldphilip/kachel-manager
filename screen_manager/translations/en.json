@@ -5167,7 +5167,7 @@
     "kachel_install": {
       "title": "Install Kachel OS",
       "card": "Set up a tablet by USB on this PC (bootloader unlocked)",
-      "intro": "The device hangs by USB at this PC; the browser talks to it over WebUSB. Its bootloader must be unlocked first. This stage only checks, it writes nothing.",
+      "intro": "The device hangs by USB at this PC. The browser talks to it over WebUSB. Its bootloader must be unlocked first. A trial checks that the device fits the profile; installing comes only after it, and after you confirm.",
       "browser": {
         "title": "Browser",
         "insecure": "This page is not open over HTTPS. Without HTTPS the browser gives no WebUSB. Open Home Assistant at its HTTPS address (Nabu Casa, say).",
@@ -5201,7 +5201,18 @@
       "leave": "Leave the download mode:",
       "write": {
         "title": "Install",
-        "later": "Comes in the next step, once the trial worked on a real device."
+        "trial_first": "Run the trial above first. Installing is possible only when the device fits the profile.",
+        "not_allowed": "This profile may not be written like this; nothing is installed.",
+        "hint": "Confirm everything below. The browser then writes the files to the device in this order. Before that it reads the partition table again and checks every file.",
+        "ask": "Install Kachel OS {version} on {device} now? Everything on the device is erased.",
+        "start": "Install Kachel OS",
+        "downloading": "Fetching and checking files …",
+        "writing": "Writing …",
+        "file_missing": "The file {file} did not come from the Kachel Manager.",
+        "file_wrong": "The file {file} does not have the size or checksum of the profile.",
+        "done": "Done.",
+        "refused": "Nothing was written.",
+        "failed": "Writing stopped. Bootloader not unlocked? The device will not start properly like this; install again or leave the download mode."
       }
     },
     "kachel_health": {

@@ -2,12 +2,16 @@
 // Kachel Manager: "Install Kachel OS" (Spur K, format v1 of kachel-installer-tool). The device hangs by USB at this PC;
 // the page checks the browser (HTTPS, WebUSB), shows the device's profile from the add-on (signed, checked against the
 // lists in the code), how to reach the download mode, and runs the read-only trial: connect, read the partition table,
-// compare it with the profile. There is no write in this stage: installing comes once the trial worked on a real device.
+// compare it with the profile. Stage 2 (W4, 2026-12-02): after a trial that fitted and every confirmation ticked, Install
+// asks once more, fetches the files, checks their size and sha256 here too, and writes them through odin-write.ts, which
+// reads the table again and writes only what the code allows, in the code's order.
 import { computed, onMounted, ref } from "vue";
 import { getJson } from "../api";
+import { askConfirm } from "../composables/useConfirm";
 import { editorLanguage, t } from "../i18n";
-import { browserCheck, comparePit, say, type Channel, type CheckRow } from "./installer";
-import { readPit } from "./odin-readonly";
+import { browserCheck, comparePit, fileMatches, say, writePlan, type Channel, type CheckRow, type WriteStep } from "./installer";
+import { readPit, type PitRead } from "./odin-readonly";
+import { install, NotWritten, type StepState } from "./odin-write";
 
 type View = { channels: Channel[]; manager: string | null };
 
@@ -20,6 +24,13 @@ const result = ref<{ ok: boolean; rows: CheckRow[] } | null>(null);
 const trialError = ref("");
 const log = ref<string[]>([]);
 const lang = () => editorLanguage();
+// Stage 2: the PIT of the trial, the confirmations ticked, and the writing itself.
+const trialPit = ref<PitRead | null>(null);
+const ticked = ref<Record<string, boolean>>({});
+const writing = ref(false);
+const phase = ref<"" | "download" | "write" | "done" | "failed" | "refused">("");
+const steps = ref<{ step: WriteStep; state: StepState }[]>([]);
+const writeError = ref("");
 
 onMounted(async () => {
   try {
@@ -41,9 +52,49 @@ async function trial() {
     const usb = await navigator.usb.requestDevice({ filters });
     const pit = await readPit(usb, (line) => { log.value = [...log.value.slice(-199), line]; });
     result.value = comparePit(profile.value, pit);
+    trialPit.value = result.value.ok ? pit : null;
   } catch (error: any) {
     trialError.value = error?.name === "NotFoundError" ? t("editor.kachel_install.no_device") : String(error?.message || error);
   } finally { busy.value = false; }
+}
+
+// Install: only after a trial that fitted on this page, with every confirmation of the profile ticked.
+const plan = computed(() => (profile.value && trialPit.value ? writePlan(profile.value, trialPit.value) : null));
+const allTicked = computed(() => Boolean(profile.value?.confirm.every((c) => ticked.value[c.id])));
+const canInstall = computed(() => Boolean(plan.value?.ok && allTicked.value && browser.usb && !busy.value && !writing.value && phase.value !== "done"));
+
+async function installNow() {
+  const chosenPlan = plan.value;
+  if (!profile.value || !chosenPlan?.ok || !canInstall.value) return;
+  const yes = await askConfirm(t("editor.kachel_install.write.ask", { device: say(profile.value.name, lang()), version: profile.value.version }),
+    { confirm: t("editor.kachel_install.write.start"), danger: true });
+  if (!yes) return;
+  writing.value = true; writeError.value = ""; log.value = [];
+  steps.value = chosenPlan.steps.map((step) => ({ step, state: "waiting" as StepState }));
+  try {
+    // The device first, while the click still counts as the person's (the browser asks for USB only then).
+    const filters = profile.value.usb.map((u) => ({ vendorId: parseInt(u.vid, 16), productId: parseInt(u.pid, 16) }));
+    const usb = await navigator.usb.requestDevice({ filters });
+    phase.value = "download";
+    const files = new Map<string, Blob>();
+    for (const step of chosenPlan.steps) {
+      const response = await fetch(fileUrl(step.file), { credentials: "same-origin" });
+      if (!response.ok) throw new NotWritten(t("editor.kachel_install.write.file_missing", { file: step.file }));
+      const blob = await response.blob();
+      if (!(await fileMatches(blob, step))) throw new NotWritten(t("editor.kachel_install.write.file_wrong", { file: step.file }));
+      files.set(step.file, blob);
+    }
+    phase.value = "write";
+    await install(usb, profile.value, files, {
+      log: (line) => { log.value = [...log.value.slice(-199), line]; },
+      step: (index, state) => { steps.value = steps.value.map((s, i) => (i === index ? { ...s, state } : s)); },
+    });
+    phase.value = "done";
+  } catch (error: any) {
+    if (error?.name === "NotFoundError") { phase.value = ""; writeError.value = t("editor.kachel_install.no_device"); }
+    else if (error instanceof NotWritten) { phase.value = "refused"; writeError.value = String(error.message); }
+    else { phase.value = "failed"; writeError.value = String(error?.message || error); }
+  } finally { writing.value = false; }
 }
 </script>
 
@@ -109,7 +160,31 @@ async function trial() {
 
         <div class="set-card" data-install="write">
           <h4>{{ t("editor.kachel_install.write.title") }}</h4>
-          <p class="hint">{{ t("editor.kachel_install.write.later") }}</p>
+          <p v-if="!trialPit" class="hint" data-write="trial-first">{{ t("editor.kachel_install.write.trial_first") }}</p>
+          <p v-else-if="plan && !plan.ok" class="hint warn" data-write="refused-plan">{{ t("editor.kachel_install.write.not_allowed") }} ({{ plan.why }})</p>
+          <template v-else>
+            <p class="hint">{{ t("editor.kachel_install.write.hint") }}</p>
+            <label v-for="c in profile.confirm" :key="c.id" class="install-confirm" :data-confirm="c.id">
+              <input type="checkbox" :checked="Boolean(ticked[c.id])" :disabled="writing || phase === 'done'"
+                @change="ticked = { ...ticked, [c.id]: ($event.target as HTMLInputElement).checked }" />
+              <span>{{ say(c.text, lang()) }}</span>
+            </label>
+            <ol v-if="plan?.ok" class="install-plan">
+              <li v-for="(s, i) in (steps.length ? steps : plan.steps.map((step) => ({ step, state: 'waiting' })))" :key="i" :data-step="s.step.partition">
+                <span>{{ s.state === "done" ? "✓" : s.state === "writing" ? "…" : "·" }}</span> {{ s.step.partition }} ← {{ s.step.file }} ({{ s.step.size }})
+              </li>
+            </ol>
+            <button type="button" class="btn primary" id="kachel-install-write" :disabled="!canInstall" @click="installNow">
+              {{ writing ? t(phase === "download" ? "editor.kachel_install.write.downloading" : "editor.kachel_install.write.writing") : t("editor.kachel_install.write.start") }}</button>
+            <p v-if="phase === 'done'" class="hint" data-write="done"><b>{{ t("editor.kachel_install.write.done") }}</b> {{ say(profile.after.text, lang()) }}</p>
+            <p v-if="phase === 'refused'" class="hint warn" data-write="refused">{{ t("editor.kachel_install.write.refused") }} {{ writeError }}</p>
+            <p v-if="phase === 'failed'" class="hint warn" data-write="failed">{{ t("editor.kachel_install.write.failed") }} {{ writeError }}</p>
+            <p v-if="!phase && writeError" class="hint warn">{{ writeError }}</p>
+            <div v-if="(phase === 'refused' || phase === 'failed') && profile.leave_mode?.length" class="hint" data-write="leave">
+              <b>{{ t("editor.kachel_install.leave") }}</b>
+              <span v-for="(step, i) in profile.leave_mode" :key="i"> {{ say(step.text, lang()) }}</span>
+            </div>
+          </template>
         </div>
       </template>
     </template>
@@ -123,4 +198,6 @@ async function trial() {
 .install-table { border-collapse: collapse; margin-top: 8px; }
 .install-table th, .install-table td { padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--line); }
 pre { max-height: 240px; overflow: auto; font-size: 11px; }
+.install-confirm { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.install-plan { margin: 10px 0; padding-left: 18px; font-family: monospace; font-size: 12px; }
 </style>

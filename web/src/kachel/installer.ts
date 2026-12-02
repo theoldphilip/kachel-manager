@@ -59,3 +59,62 @@ export function comparePit(profile: InstallProfile, pit: PitRead): { ok: boolean
   }
   return { ok: rows.every((row) => row.ok), rows };
 }
+
+// ---- Stage 2: installing (W4, zentrale 2026-12-02; format v1 "write" in write order, payload first, boot last) ----
+
+/** The order the partitions are written in, per board, here in the code: the profile's `write` must be exactly this order
+ * (of the partitions it names). Payload first, boot last, so a device stopped half way still starts what it had. */
+export const ORDER: Record<string, readonly string[]> = { gta3xl: ["CACHE", "VBMETA", "BOOT"], fire8: ["cache", "boot"], a12s: ["cache", "boot"] };
+
+export type WriteStep = { partition: string; file: string; size: number; sha256: string };
+export type WritePlan = { ok: true; steps: WriteStep[] } | { ok: false; why: string };
+
+/** What is written, in which order, on this device: only when the read PIT is the one the profile means (comparePit), the
+ * protocol is Odin, every partition is allowed by the code (ALLOWED), hit by no never-list, written once, in ORDER, and boot
+ * comes last. Anything else: nothing is written, and `why` says what. The device's PIT is read again in the connection that
+ * writes (odin-write.ts), so this is decided on the device as it is then, not as it was in the trial. */
+export function writePlan(profile: InstallProfile, pit: PitRead): WritePlan {
+  if (profile.protocol !== "odin") return { ok: false, why: `protocol ${profile.protocol}` };
+  const order = ORDER[profile.board];
+  if (!order) return { ok: false, why: `board ${profile.board}` };
+  if (!comparePit(profile, pit).ok) return { ok: false, why: "pit" };
+  const allowed = ALLOWED[profile.board] || [];
+  const names = profile.write.map((item) => item.partition);
+  if (!names.length || new Set(names).size !== names.length) return { ok: false, why: "write list" };
+  for (const name of names) {
+    if (!allowed.includes(name) || neverHit(name) || profile.never.includes(name)) return { ok: false, why: `partition ${name}` };
+  }
+  const expected = order.filter((name) => names.includes(name));
+  if (expected.join(",") !== names.join(",")) return { ok: false, why: `order ${names.join(",")}` };
+  if (names[names.length - 1].toLowerCase() !== "boot") return { ok: false, why: "boot last" };
+  const steps: WriteStep[] = [];
+  for (const item of profile.write) {
+    const file = profile.files[item.file];
+    if (!file || !(file.size > 0) || !/^[0-9a-f]{64}$/.test(file.sha256)) return { ok: false, why: `file ${item.file}` };
+    steps.push({ partition: item.partition, file: item.file, size: file.size, sha256: file.sha256 });
+  }
+  return { ok: true, steps };
+}
+
+/** A file's bytes; FileReader where a Blob has no arrayBuffer (older engines, the test DOM). */
+function bytesOf(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer();
+  return new Promise((done, failed) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result as ArrayBuffer);
+    reader.onerror = () => failed(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+/** sha256 of a file, as hex. */
+export async function sha256Hex(blob: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", await bytesOf(blob));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Whether a downloaded file is exactly the one the profile names: its size and its sha256, checked in the browser too (the
+ * add-on checked them before handing it out). */
+export async function fileMatches(blob: Blob, step: Pick<WriteStep, "size" | "sha256">): Promise<boolean> {
+  return blob.size === step.size && (await sha256Hex(blob)) === step.sha256;
+}

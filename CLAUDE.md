@@ -169,8 +169,13 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `install-profile.json` (+ `.sig`, Base64 Ed25519) aus dem Spiegel `/homeassistant/www/kachel/` (Kanäle `latest/download`, `download/dev`),
   prüft mit `KEYS` (fest im Code), `check` (Format v1, Erlaubt-/Nie-Liste `ALLOWED`/`NEVER`), Dateien erst nach size+sha256; `files.url` relativ zum Profil-Ordner, `..` erlaubt, nach realpath nur innerhalb des Spiegels, kein `/`-Anfang, `\`, NUL, `%`, leere Teile (`relative_url`, Klarstellung 27.11.)
   (`/api/kachel/installer`, `…/{channel}/file/{name}`). Editor: `#/install` (`web/src/kachel/InstallerView.vue`, `installer.ts`
-  `comparePit`), Odin nur in `odin-readonly.ts` über `@lineageos-infra/libmjolnir` 0.7.4 – **nur lesen** (PIT); ein Test verbietet dort
-  jeden Schreibaufruf. Schreiben erst nach dem Probelauf am echten T510. Tests `tests/test_kachel_installer.py`, `web/tests/kachel-installer.spec.ts`.
+  `comparePit`), Odin lesend in `odin-readonly.ts` über `@lineageos-infra/libmjolnir` 0.7.4 (PIT); ein Test verbietet dort
+  jeden Schreibaufruf. Tests `tests/test_kachel_installer.py`, `web/tests/kachel-installer.spec.ts`.
+  **Stufe 2 Schreiben** (02.12., nach W4-Probelauf am neuen T510): nur `odin-write.ts` schreibt – liest die PIT in derselben Verbindung neu,
+  `installer.writePlan` erlaubt nur `ALLOWED`, nie `NEVER`/Profil-`never`, genau `ORDER` (gta3xl CACHE→VBMETA→BOOT, boot zuletzt), Dateien
+  mit Größe+sha256 im Browser (`fileMatches`); nur `flashPartition`, `endSession`, `reboot` (nach `after.reboot`); nie `flashPit`,
+  `eraseUserdata`, rohe Sends (Test liest die Datei). Seite: erst nach passendem Probelauf + allen `confirm` + letzter Frage.
+  Test `web/tests/kachel-installer-write.spec.ts`. Schreiben am Gerät nur auf Philips Wort.
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.

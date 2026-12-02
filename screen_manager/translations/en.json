@@ -5209,9 +5209,12 @@
         "writing": "Writing …",
         "done": "Done.",
         "refused": "Nothing was written to the device.",
-        "failed": "The device refused the writing. Bootloader not unlocked? The device will not start properly like this; install again or leave the download mode.",
+        "failed": "The device refused the writing right at the start. Bootloader not unlocked? Install again or leave the download mode.",
         "written": "Already written: {parts}.",
-        "reconnect": "The device did not take the connection. Leave the download mode, enter it again, reload the page, run the trial and install."
+        "reconnect": "The device did not take the connection. Leave the download mode, enter it again, reload the page, run the trial and install.",
+        "partial": "“{part}” is written only in part; the transfer broke off half way. After leaving the download mode the tablet shows “An error has occurred while updating the device software …” – Samsung's mark for a flash that broke off; it goes once a flash runs through completely. So: switch the tablet off, enter the download mode again (steps above), reload the page, run the trial and install again.",
+        "partial_boot": "BOOT is written only in part. Stay in download mode and install again; after a break the tablet otherwise shows “An error has occurred while updating the device software …”.",
+        "answer": "the device's last answer:"
       },
       "prepare": {
         "start": "Fetch and check the files",

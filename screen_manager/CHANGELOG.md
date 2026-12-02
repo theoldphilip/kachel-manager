@@ -1,3 +1,10 @@
+## Kachel Manager 0.3.7
+
+- **Testversion.** Behebt die beiden Abbrüche beim ersten Installieren am T510; am Gerät noch nicht bestätigt.
+- **Nach dem Probelauf geht das Installieren.** Ein Samsung-Tablet im Download-Modus nimmt die Anmeldung (Odin-Handshake) nur einmal an. Das Installieren setzt jetzt die Verbindung des Probelaufs fort, statt sich neu anzumelden, wie Heimdall es tut. Wird das Tablet abgesteckt oder neu gestartet, verlangt die Seite einen neuen Probelauf.
+- **Dateien vorab laden.** „Dateien laden und prüfen“ ist ein eigener Schritt vor dem Installieren, mit Fortschritt in MB. Bricht die Verbindung ab (etwa über Nabu Casa), versucht der Kachel Manager es bis zu dreimal und macht an der Stelle weiter, an der sie abriss.
+- **Ehrliche Meldungen.** Ein Ladefehler oder ein Fehler vor dem ersten Bereich heißt „Am Gerät wurde nichts geschrieben“. „Bootloader nicht entsperrt?“ erscheint nur noch, wenn das Tablet das Schreiben selbst ablehnt, dann mit der Liste, was schon geschrieben ist.
+
 ## Kachel Manager 0.3.6
 
 - **Testversion.** Das Installieren ist noch nicht an einem echten Tablet geprüft; das erste Mal geschieht mit Philip am T510.

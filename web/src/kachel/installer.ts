@@ -118,3 +118,52 @@ export async function sha256Hex(blob: Blob): Promise<string> {
 export async function fileMatches(blob: Blob, step: Pick<WriteStep, "size" | "sha256">): Promise<boolean> {
   return blob.size === step.size && (await sha256Hex(blob)) === step.sha256;
 }
+
+// ---- 0.3.7: the files are fetched before the last click, again where a connection breaks ----
+
+/** A file could not be fetched (or was not the one of the profile): nothing was written. */
+export class DownloadFailed extends Error {
+  constructor(readonly file: string, readonly reason: string) { super(`${file}: ${reason}`); }
+}
+
+/** Read a response's body into `chunks` as the bytes come, so what arrived stays when the connection breaks; a body
+ * without a stream (older engines, the test DOM) at once. */
+async function readBody(response: Response, chunks: BlobPart[], onBytes: (n: number) => void): Promise<void> {
+  const reader = response.body?.getReader?.();
+  if (!reader) {
+    const blob = await response.blob();
+    chunks.push(blob);
+    onBytes(blob.size);
+    return;
+  }
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    chunks.push(value);
+    onBytes(value.byteLength);
+  }
+}
+
+/** Fetch one file of the profile, up to `attempts` times: a connection that breaks half way (Home Assistant's ingress over
+ * Nabu Casa, T510 2026-12-02: boot.img "Connection lost") goes on from where it stopped with an HTTP range, or from the
+ * start when the server answers the whole file. The result is checked against the profile's size and sha256. */
+export async function downloadFile(url: string, step: Pick<WriteStep, "file" | "size" | "sha256">,
+  onProgress: (loaded: number) => void = () => {}, attempts = 3, get: typeof fetch = (...a) => fetch(...a)): Promise<Blob> {
+  let chunks: BlobPart[] = [];
+  let loaded = 0;
+  let reason = "";
+  for (let attempt = 0; attempt < attempts && loaded < step.size; attempt++) {
+    try {
+      const response = await get(url, { credentials: "same-origin", headers: loaded ? { Range: `bytes=${loaded}-` } : {} });
+      if (loaded && response.status === 200) { chunks = []; loaded = 0; onProgress(0); }   // no range: the whole file again
+      else if (!response.ok) { reason = `HTTP ${response.status}`; continue; }
+      await readBody(response, chunks, (n) => { loaded += n; onProgress(Math.min(loaded, step.size)); });
+    } catch (error: any) {
+      reason = String(error?.message || error);
+    }
+  }
+  const blob = new Blob(chunks);
+  if (blob.size !== step.size) throw new DownloadFailed(step.file, reason || `${blob.size} of ${step.size} bytes`);
+  if (!(await fileMatches(blob, step))) throw new DownloadFailed(step.file, "sha256");
+  return blob;
+}

@@ -5203,16 +5203,20 @@
         "title": "Installieren",
         "trial_first": "Erst den Probelauf oben machen. Installieren geht nur, wenn das Gerät zum Profil passt.",
         "not_allowed": "Dieses Profil darf so nicht geschrieben werden, es wird nichts installiert.",
-        "hint": "Bestätige alles unten. Dann schreibt der Browser die Dateien in dieser Reihenfolge aufs Gerät. Vorher liest er die Partitionstabelle noch einmal und prüft jede Datei.",
+        "hint": "Erst die Dateien laden und prüfen, dann alles unten bestätigen. Beim Installieren liest der Browser die Partitionstabelle noch einmal und schreibt in dieser Reihenfolge.",
         "ask": "Kachel OS {version} jetzt auf {device} installieren? Alles auf dem Gerät wird gelöscht.",
         "start": "Kachel OS installieren",
-        "downloading": "Lade und prüfe Dateien …",
         "writing": "Schreibe …",
-        "file_missing": "Die Datei {file} kam nicht vom Kachel Manager.",
-        "file_wrong": "Die Datei {file} hat nicht die Größe oder Prüfsumme aus dem Profil.",
         "done": "Fertig.",
-        "refused": "Es wurde nichts geschrieben.",
-        "failed": "Das Schreiben ist abgebrochen. Bootloader nicht entsperrt? Das Gerät startet so nicht richtig; noch einmal installieren oder den Download-Modus verlassen."
+        "refused": "Am Gerät wurde nichts geschrieben.",
+        "failed": "Das Gerät hat das Schreiben abgelehnt. Bootloader nicht entsperrt? Das Gerät startet so nicht richtig; noch einmal installieren oder den Download-Modus verlassen.",
+        "written": "Schon geschrieben: {parts}."
+      },
+      "prepare": {
+        "start": "Dateien laden und prüfen",
+        "busy": "Lade …",
+        "ready": "Dateien geprüft ✓",
+        "failed": "Die Datei {file} konnte nicht geladen werden ({reason}). Am Gerät wurde nichts geschrieben. Noch einmal versuchen."
       }
     },
     "kachel_health": {

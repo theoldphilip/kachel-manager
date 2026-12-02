@@ -5167,7 +5167,7 @@
     "kachel_install": {
       "title": "Kachel OS installieren",
       "card": "Ein Tablet per USB an diesem PC einrichten (Bootloader entsperrt)",
-      "intro": "Das Gerät hängt per USB an diesem PC. Der Browser spricht über WebUSB mit ihm. Vorher muss der Bootloader entsperrt sein. In dieser Stufe wird nur geprüft, nichts geschrieben.",
+      "intro": "Das Gerät hängt per USB an diesem PC. Der Browser spricht über WebUSB mit ihm. Vorher muss der Bootloader entsperrt sein. Erst prüft ein Probelauf, ob das Gerät zum Profil passt; installiert wird erst danach und nach deiner Bestätigung.",
       "browser": {
         "title": "Browser",
         "insecure": "Diese Seite ist nicht über HTTPS geöffnet. Ohne HTTPS gibt der Browser kein WebUSB frei. Öffne Home Assistant über seine HTTPS-Adresse (z. B. Nabu Casa).",
@@ -5201,7 +5201,18 @@
       "leave": "Download-Modus verlassen:",
       "write": {
         "title": "Installieren",
-        "later": "Kommt im nächsten Schritt, sobald der Probelauf an einem echten Gerät geklappt hat."
+        "trial_first": "Erst den Probelauf oben machen. Installieren geht nur, wenn das Gerät zum Profil passt.",
+        "not_allowed": "Dieses Profil darf so nicht geschrieben werden, es wird nichts installiert.",
+        "hint": "Bestätige alles unten. Dann schreibt der Browser die Dateien in dieser Reihenfolge aufs Gerät. Vorher liest er die Partitionstabelle noch einmal und prüft jede Datei.",
+        "ask": "Kachel OS {version} jetzt auf {device} installieren? Alles auf dem Gerät wird gelöscht.",
+        "start": "Kachel OS installieren",
+        "downloading": "Lade und prüfe Dateien …",
+        "writing": "Schreibe …",
+        "file_missing": "Die Datei {file} kam nicht vom Kachel Manager.",
+        "file_wrong": "Die Datei {file} hat nicht die Größe oder Prüfsumme aus dem Profil.",
+        "done": "Fertig.",
+        "refused": "Es wurde nichts geschrieben.",
+        "failed": "Das Schreiben ist abgebrochen. Bootloader nicht entsperrt? Das Gerät startet so nicht richtig; noch einmal installieren oder den Download-Modus verlassen."
       }
     },
     "kachel_health": {

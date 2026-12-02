@@ -14,8 +14,9 @@ checked first. Format v1 (~/kachel-installer/STAND.md, "Formate v1 – FESTGELEG
   here in the code; the profile can only make it smaller. No PIT is ever written and no lock command sent (the editor has
   neither in its code).
 
-This step (Spur K, first stage) is the read-only trial: the editor reads the device's PIT and compares it with `match`.
-The files are checked and served already, so the next stage needs no other format; nothing here writes to a device.
+The editor reads the device's PIT and compares it with `match` (the trial), and since stage 2 (W4, 2026-12-02) writes the
+files the profile names through web/src/kachel/odin-write.ts, only in the code's order and lists. This module writes to no
+device itself: it hands out files only after their size and sha256 matched, and the editor checks them once more.
 
 Routes: GET /api/kachel/installer (both channels: the profile as checked, or what is wrong), GET
 /api/kachel/installer/{channel}/file/{name} (a file of the profile, after its size and sha256 matched).

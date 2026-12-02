@@ -184,6 +184,11 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Odin-Handshake nur beim ersten Kontakt mit einem USBDevice der Seite, danach `transport.connect` ohne Handshake (wie Heimdall
   `--resume`); libmjolnir `initialize()` macht ihn sonst immer. Das Schreiben nutzt das Gerät des Probelaufs (`trialUsb`), Abstecken
   verwirft Probelauf und Gerät. Test `web/tests/kachel-odin-link.spec.ts`.
+  **Diagnose** (0.3.8, T510 02.12.: CACHE brach am Ende von Sequenz 2 mit „response types differ“ ab): `odin-link` liest an der
+  USB-Schicht mit (`wire.sent`, `wire.last`, nur lesend; libmjolnir loggt ein Paket vor dessen Bytes); `WriteFailed` trägt `partial`
+  (> 64 KiB der Partition gesendet) und `answer` (`describeAnswer`: Typ + erste Bytes). Seite: „zum Teil geschrieben, BOOT unverändert“
+  bzw. bei BOOT „im Download-Modus bleiben“; „Bootloader?“ nur bei Ablehnung gleich zu Beginn. Nach einem Abbruch zeigt ein Samsung
+  „An error has occurred while updating the device software“ (Merker, weg nach einem vollständigen Flash) – die Meldung nennt den Weg zurück.
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.

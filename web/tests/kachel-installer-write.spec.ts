@@ -13,17 +13,23 @@ import { answerDialogs } from "./helpers/dialogs";
 const calls: string[] = [];
 let pitOf: () => { entryCount: number; entries: any[] } = () => ({ entryCount: 0, entries: [] });
 let failOn = "";
+let failAfter = 0;          // bytes of the failing partition that went out before it failed
+let answerBytes: Uint8Array | null = null;
 vi.mock("@lineageos-infra/libmjolnir", () => ({
   OdinDevice: class {
     deviceOptions = { timeout: 1 };
-    transport = { connect: async () => { calls.push("connect"); } };
+    transport = { connect: async () => { calls.push("connect"); }, send: async (_d: Uint8Array) => {}, receive: async () => new Uint8Array(8) };
     constructor() { calls.push("new"); }
     async initialize() { calls.push("initialize"); }
     async beginSession() { calls.push("beginSession"); }
     async getPitData() { calls.push("getPitData"); return pitOf(); }
     async flashPartition(name: string, blob: Blob) {
       calls.push(`flash ${name} ${blob.size}`);
-      if (name === failOn) throw new Error("FailedToFlash");
+      if (name === failOn) {
+        if (failAfter) await this.transport.send(new Uint8Array(failAfter));
+        if (answerBytes) await this.transport.receive();
+        throw new Error("requested and received response types differ");
+      }
     }
     async endSession(reboot = false) { calls.push(`endSession ${reboot}`); }
     async reboot() { calls.push("reboot"); }
@@ -65,7 +71,7 @@ const devicePit = (rows = ROWS, count = 4) => ({ entryCount: count,
 const files = () => new Map([["cache.img", FILES.cache], ["vbmeta.img", FILES.vbmeta], ["boot.img", FILES.boot]]);
 
 beforeEach(async () => {
-  calls.length = 0; failOn = ""; pitOf = () => devicePit();
+  calls.length = 0; failOn = ""; failAfter = 0; answerBytes = null; pitOf = () => devicePit();
   SUMS = { cache: await sha256Hex(FILES.cache), vbmeta: await sha256Hex(FILES.vbmeta), boot: await sha256Hex(FILES.boot) };
 });
 afterEach(() => { vi.mocked(getJson).mockReset(); vi.mocked(readPit).mockReset(); vi.unstubAllGlobals(); });
@@ -136,6 +142,17 @@ describe("writing to the device (odin-write.ts)", () => {
     expect(calls).not.toContain("reboot");
   });
 
+  it("tells a partition written in part from one refused at the start, with the device's last answer", async () => {
+    failOn = "CACHE"; failAfter = 60 * 1048576;
+    const partial = await install({} as USBDevice, profile(), files()).catch((e) => e);
+    expect(partial).toBeInstanceOf(WriteFailed);
+    expect(partial.partial).toBe(true);
+    calls.length = 0;
+    failOn = "CACHE"; failAfter = 0;
+    const refused = await install({} as USBDevice, profile(), files()).catch((e) => e);
+    expect(refused.partial).toBe(false);
+  });
+
   it("has no call that changes the partition table or erases, and the trial still writes nothing", () => {
     const strip = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8").replace(/\/\/.*$/gm, "");
     const writer = strip("src/kachel/odin-write.ts");
@@ -184,6 +201,25 @@ describe("the install card", () => {
     expect(asked).toHaveLength(1);
     expect(calls.filter((c) => c.startsWith("flash"))).toEqual(["flash CACHE 1000", "flash VBMETA 400", "flash BOOT 800"]);
     expect((navigator as any).usb.requestDevice, "the device of the trial is written to, not chosen again").toHaveBeenCalledTimes(1);
+  });
+
+  it("says CACHE written in part, not the bootloader, when the transfer breaks half way", async () => {
+    answerDialogs(true);
+    failOn = "CACHE"; failAfter = 60 * 1048576; answerBytes = new Uint8Array(8);
+    const wrapper = await page();
+    await wrapper.find("#kachel-install-trial").trigger("click");
+    await flushPromises();
+    await wrapper.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
+    await wrapper.find("[data-confirm=unlocked] input").setValue(true);
+    await wrapper.find("[data-confirm=wipe] input").setValue(true);
+    await wrapper.find("#kachel-install-write").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-write=partial]").exists()).toBe(true));
+    const text = wrapper.find("[data-write=partial]").text();
+    expect(text).toContain("CACHE");
+    expect(text).toContain("type 0");
+    expect(text).not.toContain("Bootloader");
+    expect(wrapper.find("[data-write=failed]").exists()).toBe(false);
   });
 
   it("writes nothing when the last question is answered no", async () => {

@@ -7,7 +7,7 @@ const calls: string[] = [];
 vi.mock("@lineageos-infra/libmjolnir", () => ({
   OdinDevice: class {
     deviceOptions = { timeout: 1 };
-    transport = { connect: async () => { calls.push("connect"); } };
+    transport = { connect: async () => { calls.push("connect"); }, send: async () => {}, receive: async () => new Uint8Array([0xff, 0, 0, 0, 3, 0, 0, 0]) };
     async initialize() { calls.push("handshake"); }
     async beginSession() { calls.push("beginSession"); }
     async getPitData() { calls.push("getPitData"); return { entryCount: 0, entries: [] }; }
@@ -15,7 +15,7 @@ vi.mock("@lineageos-infra/libmjolnir", () => ({
     async close() { calls.push("close"); }
   },
 }));
-import { openLink } from "../src/kachel/odin-link";
+import { describeAnswer, openLink } from "../src/kachel/odin-link";
 import { readPit } from "../src/kachel/odin-readonly";
 
 beforeEach(() => { calls.length = 0; });
@@ -35,5 +35,14 @@ describe("the connection to a device in download mode", () => {
     await readPit({} as USBDevice);
     await readPit({} as USBDevice);
     expect(calls.filter((c) => c === "handshake")).toHaveLength(2);
+  });
+
+  it("reads the wire along: bytes sent and the last answer, described as Odin reads it", async () => {
+    const link = await openLink({} as USBDevice);
+    await link.device.transport.send(new Uint8Array(10), 1);
+    await link.device.transport.receive(8, 1);
+    expect(link.wire.sent).toBe(10);
+    expect(describeAnswer(link.wire.last)).toBe("type 255 (0xff), 8 bytes: ff 00 00 00 03 00 00 00");
+    expect(describeAnswer(null)).toBe("none");
   });
 });

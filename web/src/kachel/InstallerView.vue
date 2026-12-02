@@ -40,6 +40,8 @@ const phase = ref<"" | "write" | "done" | "failed" | "refused">("");
 const steps = ref<{ step: WriteStep; state: StepState }[]>([]);
 const writeError = ref("");
 const writtenBefore = ref<string[]>([]);
+// 0.3.8: a partition written in part (its data had gone out) is no case for "bootloader unlocked?".
+const partial = ref<{ partition: string; boot: boolean } | null>(null);
 // 0.3.7: the files are fetched and checked before the last click (a broken connection never falls into the writing), with
 // up to three attempts each, going on with an HTTP range (installer.downloadFile).
 const prepared = ref<Map<string, Blob> | null>(null);
@@ -105,7 +107,7 @@ async function installNow() {
   const yes = await askConfirm(t("editor.kachel_install.write.ask", { device: say(profile.value.name, lang()), version: profile.value.version }),
     { confirm: t("editor.kachel_install.write.start"), danger: true });
   if (!yes) return;
-  writing.value = true; writeError.value = ""; writtenBefore.value = []; log.value = [];
+  writing.value = true; writeError.value = ""; writtenBefore.value = []; partial.value = null; log.value = [];
   steps.value = chosenPlan.steps.map((step) => ({ step, state: "waiting" as StepState }));
   try {
     // The device of the trial (its connection resumes); only without one the browser is asked again, while the click counts.
@@ -120,11 +122,11 @@ async function installNow() {
   } catch (error: any) {
     if (error?.name === "NotFoundError") { phase.value = ""; writeError.value = t("editor.kachel_install.no_device"); }
     else if (error instanceof NotWritten) { phase.value = "refused"; writeError.value = String(error.message); }
-    else if (error instanceof WriteFailed && error.done.length) {
-      // The device refused a partition after others were written: only this is a case for "bootloader unlocked?".
-      phase.value = "failed"; writtenBefore.value = error.done; writeError.value = `${error.partition}: ${error.message}`;
-    } else if (error instanceof WriteFailed) {
-      phase.value = "failed"; writeError.value = `${error.partition}: ${error.message}`;
+    else if (error instanceof WriteFailed) {
+      // Written in part: its data had gone to the device; only a refusal at the very start is a case for "bootloader unlocked?".
+      phase.value = "failed"; writtenBefore.value = error.done;
+      partial.value = error.partial ? { partition: error.partition, boot: error.partition.toLowerCase() === "boot" } : null;
+      writeError.value = `${error.partition}: ${error.message}${error.answer ? ` – ${t("editor.kachel_install.write.answer")} ${error.answer}` : ""}`;
     } else {
       // Anything before the first partition was written (the connection to the device, the session): nothing was written.
       phase.value = "refused"; writeError.value = `${String(error?.message || error)} ${t("editor.kachel_install.write.reconnect")}`;
@@ -221,7 +223,10 @@ async function installNow() {
               {{ writing ? t("editor.kachel_install.write.writing") : t("editor.kachel_install.write.start") }}</button>
             <p v-if="phase === 'done'" class="hint" data-write="done"><b>{{ t("editor.kachel_install.write.done") }}</b> {{ say(profile.after.text, lang()) }}</p>
             <p v-if="phase === 'refused'" class="hint warn" data-write="refused">{{ t("editor.kachel_install.write.refused") }} {{ writeError }}</p>
-            <p v-if="phase === 'failed'" class="hint warn" data-write="failed">{{ t("editor.kachel_install.write.failed") }} {{ writeError }}
+            <p v-if="phase === 'failed' && partial" class="hint warn" data-write="partial">
+              {{ t(partial.boot ? "editor.kachel_install.write.partial_boot" : "editor.kachel_install.write.partial", { part: partial.partition }) }} {{ writeError }}
+              <template v-if="writtenBefore.length"><br />{{ t("editor.kachel_install.write.written", { parts: writtenBefore.join(", ") }) }}</template></p>
+            <p v-else-if="phase === 'failed'" class="hint warn" data-write="failed">{{ t("editor.kachel_install.write.failed") }} {{ writeError }}
               <template v-if="writtenBefore.length"><br />{{ t("editor.kachel_install.write.written", { parts: writtenBefore.join(", ") }) }}</template></p>
             <p v-if="!phase && writeError" class="hint warn">{{ writeError }}</p>
             <div v-if="(phase === 'refused' || phase === 'failed') && profile.leave_mode?.length" class="hint" data-write="leave">

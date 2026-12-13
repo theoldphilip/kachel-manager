@@ -14,9 +14,11 @@ CONF_BOARD: Final = "board"
 
 # The boards this integration takes: the Kachel base devices, Fire and Laufband ("Basis gleich", Philip
 # 2026-11-19 20:51; Laufband added on his word, 2026-11-19 22:18), and Kachel light (Galaxy Tab A11, the Android app
-# app.kachel.light running kacheld; Paket 3, Philip 2026-11-30). The Wohnzimmer (gta3xl) stays with Tessera/ESPHome.
-# Keep in line with manifest.json "zeroconf".
-SUPPORTED_BOARDS: Final = frozenset({"fire8", "a12s", "light"})
+# app.kachel.light running kacheld; Paket 3, Philip 2026-11-30), and the Wohnzimmer tablet (SM-T510, gta3xl) once it
+# runs the base (kacheld 4.0.0): Philip 2026-12-13, new identity, straight to Kachel instead of ESPHome. The gta3xl is
+# matched on _kachel._tcp only: its 3.3.x (still in slot a as the way back) announces _esphomelib._tcp and stays with
+# ESPHome/Tessera. Keep in line with manifest.json "zeroconf".
+SUPPORTED_BOARDS: Final = frozenset({"fire8", "a12s", "light", "gta3xl"})
 
 CLIENT_INFO: Final = "Home Assistant Kachel"
 

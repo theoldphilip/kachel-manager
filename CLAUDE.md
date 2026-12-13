@@ -240,8 +240,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   vor dem ersten Verbinden), zeichnet der Editor es als sein Board statt als kleinsten Bildschirm: `kachel_board.SHAPES` (fire8, a12s,
   gta3xl), Board aus dem Sensor oder aus dem `model` der HA-Geräteregistrierung (`MODELS`, z. B. „(SM-T510)“; `core.kachel_shape`,
   `kachel_bare` statt fest 1600×720). Geräteeinstellungen: `kachel_device.SECTIONS` passt (gleiche Namen wie 2.6.1); die
-  Wohnzimmer-Zeilen (Kalender, Auto, Haustür) sind am Gerät, keine HA-Entitäten. Annahme durch die Integration braucht `gta3xl` in
-  `SUPPORTED_BOARDS` (`kachel-verbindung-plugin`, danach `tools/kachel_integration_copy.sh`). Installer: Kasten „Samsungs
+  Wohnzimmer-Zeilen (Kalender, Auto, Haustür) sind am Gerät, keine HA-Entitäten. Annahme durch die Integration: 0.8.3 @af0d72a
+  (`kachel-verbindung` Branch `gta3xl`, `gta3xl` in `SUPPORTED_BOARDS`, nur über `_kachel._tcp`) mit `tools/kachel_integration_copy.sh` kopiert. Installer: Kasten „Samsungs
   Wiederherstellung“ nach dem Schreiben (Samsung-USB 04e8 und CACHE im Plan, `installer.samsungRecovery`; Wunsch `wohnzimmer-firmware`),
   Kasten „wieder im Download-Modus“, wenn nach „Fertig“ ein neues Download-Gerät erscheint. Tests `tests/test_kachel_board.py`,
   `web/tests/kachel-installer(-write).spec.ts`.

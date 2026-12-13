@@ -196,6 +196,12 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   End nennt die echten Bytes; Wartezeit je Antwort wie Heimdall (`patience`: 6 × Zeitgrenze + Pausen), Sitzungsende nach dem Schreiben
   120 s. `odin-write.ts` ruft keine Schreibfunktion von libmjolnir mehr (Test liest die Dateien). Tests `web/tests/kachel-odin-heimdall.spec.ts`
   (mit Bootloader-Attrappe `web/tests/helpers/odin-fake.ts`).
+  **Späte leere Transfers** (0.3.10, T510 13.12.: 0.3.9 schrieb alle drei Bereiche, EndSession blieb ohne Antwort): Heimdalls ZLP
+  (100 ms) bricht libusb bei Zeitablauf ab; WebUSB kann einen Transfer nicht abbrechen, libmjolnirs `timeoutPromise` wartet nur nicht
+  mehr – das ZLP kommt später an, nach dem letzten End also vor dem EndSession. `HeimdallSession.dropStray` nimmt ein noch wartendes
+  „after“-ZLP vor dem nächsten Paket zurück (`odin-write` `takeBack`: releaseInterface+claimInterface, sonst transport close+connect),
+  „before“-ZLPs bleiben (gleicher Platz wie bei Heimdall); Protokoll nennt jedes späte ZLP. Seite: `phase` `unconfirmed` (Text
+  `write.unconfirmed`), wenn nur das Sitzungsende fehlt.
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.

@@ -38,7 +38,23 @@ export async function install(usb: USBDevice, profile: InstallProfile, files: Ma
   const log = hooks.log || (() => {});
   // After the trial the bootloader takes no second handshake: the connection resumes (odin-link.ts, Heimdall's --resume).
   const { device, wire } = await openLink(usb, log);
-  const odin = new HeimdallSession(device.transport, log);
+  // Taking back an empty transfer still on its way (0.3.10, odin-heimdall.ts dropStray): WebUSB has no cancel for one transfer,
+  // but releasing the interface aborts the transfers on its endpoints (WebUSB spec, releaseInterface); claiming it again sends
+  // nothing to the device. Only if that does not end it: close the device (aborts every transfer) and connect again, the way
+  // the writing resumes after the trial.
+  const takeBack = [
+    async () => {
+      const claimed = usb.configuration?.interfaces.find((i) => i.claimed);
+      if (!claimed) return;
+      await usb.releaseInterface(claimed.interfaceNumber);
+      await usb.claimInterface(claimed.interfaceNumber);
+    },
+    async () => {
+      await device.transport.close(device.deviceOptions.timeout);
+      await device.transport.connect(device.deviceOptions.timeout);
+    },
+  ];
+  const odin = new HeimdallSession(device.transport, log, undefined, takeBack);
   const done: string[] = [];
   // A failed session ends without the reboot, with Heimdall's own wait; whatever the device says to it changes nothing.
   const giveUp = () => odin.end(false).catch(() => undefined);

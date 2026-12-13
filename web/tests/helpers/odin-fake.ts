@@ -12,11 +12,16 @@ export class FakeBootloader {
   private queue: (Uint8Array | null)[] = [];
   private part = -1;
   answer: (heard: Heard) => Uint8Array | null | undefined = () => undefined;
+  /** The device is busy after this packet: the empty transfer that follows waits until it reads again (or is taken back). */
+  busyAfter: (event: string) => boolean = () => false;
+  private lastEvent = "";
+  private held: { reject: (e: Error) => void; resolve: () => void } | null = null;
 
   constructor(readonly events: string[] = []) {}
 
   private reply(heard: Heard, ...words: number[]) {
     this.events.push(heard.event);
+    this.lastEvent = heard.event;
     const own = this.answer(heard);
     if (own === null) { this.queue.push(null); return; }
     if (own) { this.queue.push(own); return; }
@@ -26,7 +31,25 @@ export class FakeBootloader {
     this.queue.push(bytes);
   }
 
+  /** Abort every transfer on the way (releaseInterface or close): a held empty transfer never reaches the device. */
+  abort() {
+    if (!this.held) return;
+    this.events.push("empty taken back");
+    this.held.reject(new Error("AbortError: transfer cancelled"));
+    this.held = null;
+  }
+
   async send(data: Uint8Array, _timeout: number) {
+    if (!data.byteLength && this.busyAfter(this.lastEvent) && !this.held) {
+      this.lastEvent = "";
+      return new Promise<void>((resolve, reject) => { this.held = { resolve, reject }; });
+    }
+    if (this.held) {
+      // The device reads again: the empty transfer still on its way comes first, out of place.
+      this.events.push(`stray empty before ${data.byteLength ? "packet" : "empty"}`);
+      this.held.resolve();
+      this.held = null;
+    }
     this.wire.push(String(data.byteLength));
     if (!data.byteLength) return;
     if (this.part >= 0 && data.byteLength === this.packetSize) {

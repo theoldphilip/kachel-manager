@@ -33,6 +33,8 @@ export function patience(timeout: number): number {
  * sent last (T510 2026-12-13: the bar full, no red line, no answer within libmjolnir's 15 s). Waiting longer sends nothing more,
  * so the end of a session that wrote waits as long as Heimdall waits for the end of a sequence. */
 export const END_AFTER_WRITE = HEIMDALL.bigSequenceTimeout;
+/** How long an empty transfer is followed before it counts as lost (it is taken back long before). */
+const STRAY_LIMIT = 600000;
 
 // Packet types (ControlPacket.h, ResponsePacket.h) and requests.
 export const SESSION = 0x64, FILE_TRANSFER = 0x66, END_SESSION = 0x67, SEND_FILE_PART = 0x00;
@@ -87,13 +89,55 @@ export class HeimdallSession {
   sequenceLength: number = HEIMDALL.sequenceLength;
   sequenceTimeout: number = HEIMDALL.sequenceTimeout;
 
-  constructor(private pipe: Pipe, private log: (line: string) => void = () => {}, private wait: (ms: number) => Promise<void> = (ms) => timing.sleep(ms)) {}
+  /** An empty transfer sent after a packet that the device had not taken within 100 ms (0.3.10). */
+  private stray: { what: string; settled: () => boolean; done: Promise<void> } | null = null;
+  /** Empty transfers the device did not take within 100 ms, for the log and the tests. */
+  lateEmpty: string[] = [];
+
+  /** `cancel`: ways to take back a transfer still waiting on the way to the device, tried in order (odin-write.ts: release
+   * and claim the interface, then close and connect). */
+  constructor(private pipe: Pipe, private log: (line: string) => void = () => {}, private wait: (ms: number) => Promise<void> = (ms) => timing.sleep(ms),
+    private cancel: (() => Promise<void>)[] = []) {}
+
+  /** Heimdall's empty transfer: libusb_bulk_transfer with 100 ms. When it times out, libusb cancels it (io.c handle_timeout →
+   * libusb_cancel_transfer): the device never gets it. WebUSB cannot cancel one transfer; libmjolnir's timeoutPromise only
+   * stops waiting, the transfer stays queued and reaches the device whenever it reads again. Here it is sent with a long
+   * timeout, so its end can be seen, and given 100 ms like in Heimdall. */
+  private async empty(what: string): Promise<{ what: string; settled: () => boolean; done: Promise<void> }> {
+    let settled = false;
+    const done = this.pipe.send(new Uint8Array(0), STRAY_LIMIT).then(() => { settled = true; }, () => { settled = true; });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([done, new Promise<void>((ready) => { timer = setTimeout(ready, HEIMDALL.emptyTimeout); })]);
+    clearTimeout(timer);
+    if (!settled) { this.lateEmpty.push(what); this.log(`empty transfer ${what}: not taken within ${HEIMDALL.emptyTimeout} ms`); }
+    return { what, settled: () => settled, done };
+  }
+
+  /** An empty transfer after the last packet that is still waiting would reach the device in front of the next packet, in a
+   * place where Heimdall's device never sees one (libusb cancelled it). Take it back first, as libusb does. */
+  private async dropStray() {
+    const stray = this.stray;
+    this.stray = null;
+    if (!stray || stray.settled()) return;
+    this.log(`empty transfer ${stray.what} still waiting: taken back before the next packet, as libusb does`);
+    for (const way of this.cancel) {
+      await way().catch((error) => this.log(`taking back failed: ${String(error?.message || error)}`));
+      await Promise.race([stray.done, new Promise((ready) => setTimeout(ready, 500))]);
+      if (stray.settled()) return;
+    }
+    if (!stray.settled()) this.log(`empty transfer ${stray.what} could not be taken back`);
+  }
 
   /** SendPacket: empty transfers before/after are allowed to fail (Heimdall: "Continuing anyway"). */
-  private async sendPacket(data: Uint8Array, flags = AFTER, timeout: number = HEIMDALL.sendTimeout) {
-    if (flags & BEFORE) await this.pipe.send(new Uint8Array(0), HEIMDALL.emptyTimeout).catch(() => undefined);
+  private async sendPacket(data: Uint8Array, flags = AFTER, timeout: number = HEIMDALL.sendTimeout, name = "packet") {
+    await this.dropStray();
+    // A late empty transfer before a packet still reaches the device in front of it, where Heimdall puts it.
+    if (flags & BEFORE) await this.empty(`before ${name}`);
     await this.pipe.send(data, patience(timeout));
-    if (flags & AFTER) await this.pipe.send(new Uint8Array(0), HEIMDALL.emptyTimeout).catch(() => undefined);
+    if (flags & AFTER) {
+      const after = await this.empty(`after ${name}`);
+      if (!after.settled()) this.stray = after;
+    }
   }
 
   /** ReceivePacket of an 8-byte response: its type must be `type`; returns its second word (result, part index). */
@@ -108,14 +152,14 @@ export class HeimdallSession {
 
   /** BridgeManager::BeginSession: begin, 3 s, then 1 MiB parts if the device can change the part size. */
   async begin() {
-    await this.sendPacket(control(SESSION, BEGIN, 4));
+    await this.sendPacket(control(SESSION, BEGIN, 4), AFTER, undefined, "BeginSession");
     const defaultPacketSize = await this.receive(SESSION);
     await this.wait(HEIMDALL.beginSessionDelay);
     if (defaultPacketSize !== 0) {
       this.sequenceTimeout = HEIMDALL.bigSequenceTimeout;
       this.packetSize = HEIMDALL.bigPacketSize;
       this.sequenceLength = HEIMDALL.bigSequenceLength;
-      await this.sendPacket(control(SESSION, FILE_PART_SIZE, this.packetSize));
+      await this.sendPacket(control(SESSION, FILE_PART_SIZE, this.packetSize), AFTER, undefined, "FilePartSize");
       const result = await this.receive(SESSION);
       if (result !== 0) throw new OdinAnswer(`file part size answer ${result}, expected 0`);
     }
@@ -124,7 +168,7 @@ export class HeimdallSession {
 
   /** FlashAction.cpp sendTotalTransferSize: once, the sum of all files of this session. */
   async totalBytes(total: number) {
-    await this.sendPacket(control(SESSION, TOTAL_BYTES, total % 2 ** 32, Math.floor(total / 2 ** 32)));
+    await this.sendPacket(control(SESSION, TOTAL_BYTES, total % 2 ** 32, Math.floor(total / 2 ** 32)), AFTER, undefined, "TotalBytes");
     const result = await this.receive(SESSION);
     if (result !== 0) throw new OdinAnswer(`total bytes answer ${result}, expected 0`);
     this.log(`total bytes ${total}`);
@@ -132,26 +176,26 @@ export class HeimdallSession {
 
   /** BridgeManager::SendFile. */
   async writeFile(blob: Blob, entry: Entry) {
-    await this.sendPacket(control(FILE_TRANSFER, FLASH));
+    await this.sendPacket(control(FILE_TRANSFER, FLASH), AFTER, undefined, "FileTransfer");
     await this.receive(FILE_TRANSFER);
     const plan = sequences(blob.size, this.packetSize, this.sequenceLength);
     let offset = 0;
     for (const [index, sequence] of plan.entries()) {
       this.log(`sending sequence ${index + 1} of ${plan.length} (${sequence.parts} parts, ${sequence.effective} bytes)`);
-      await this.sendPacket(control(FILE_TRANSFER, PART, sequence.announced));
+      await this.sendPacket(control(FILE_TRANSFER, PART, sequence.announced), AFTER, undefined, `FlashPart ${index + 1}`);
       await this.receive(FILE_TRANSFER);
       for (let part = 0; part < sequence.parts; part++) {
         const data = new Uint8Array(this.packetSize);                           // SendFilePartPacket: zeros, then fread
         data.set(new Uint8Array(await bytesOf(blob.slice(offset, offset + this.packetSize))));
         offset += this.packetSize;
-        await this.sendPacket(data, part === 0 ? NONE : BEFORE);
+        await this.sendPacket(data, part === 0 ? NONE : BEFORE, undefined, `part ${part + 1}`);
         const index = await this.receive(SEND_FILE_PART);
         if (index !== part) throw new OdinAnswer(`expected file part index ${part}, received ${index}`);
       }
       const end = entry.binaryType === MODEM
         ? control(FILE_TRANSFER, END, DESTINATION_MODEM, sequence.effective, 0, entry.deviceType, sequence.last ? 1 : 0)
         : control(FILE_TRANSFER, END, DESTINATION_PHONE, sequence.effective, 0, entry.deviceType, entry.identifier, sequence.last ? 1 : 0);
-      await this.sendPacket(end, BEFORE | AFTER);
+      await this.sendPacket(end, BEFORE | AFTER, undefined, `End ${index + 1}${sequence.last ? " (last)" : ""}`);
       await this.receive(FILE_TRANSFER, patience(this.sequenceTimeout));
     }
   }
@@ -159,11 +203,11 @@ export class HeimdallSession {
   /** BridgeManager::EndSession: end the session, then, if asked, the reboot. `wait`: how long to wait for the end's answer. */
   async end(reboot: boolean, wait: number = patience(HEIMDALL.receiveTimeout)) {
     this.log("ending session");
-    await this.sendPacket(control(END_SESSION, END_SESSION_REQUEST));
+    await this.sendPacket(control(END_SESSION, END_SESSION_REQUEST), AFTER, undefined, "EndSession");
     await this.receive(END_SESSION, wait);
     if (reboot) {
       this.log("rebooting device");
-      await this.sendPacket(control(END_SESSION, REBOOT));
+      await this.sendPacket(control(END_SESSION, REBOOT), AFTER, undefined, "Reboot");
       await this.receive(END_SESSION);
     }
   }

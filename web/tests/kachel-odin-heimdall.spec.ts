@@ -115,3 +115,37 @@ describe("one session, the Heimdall way", () => {
     await expect(second.writeFile(lazyFile(MiB), CACHE)).rejects.toThrow("expected file part index 0, received 3");
   });
 });
+
+describe("empty transfers the device does not take in time (0.3.10)", () => {
+  it("lets a late one before a packet go in front of it, where Heimdall puts it", async () => {
+    const boot = new FakeBootloader();
+    const odin = new HeimdallSession(boot);
+    await odin.begin();
+    boot.busyAfter = (event) => event === "part 0";
+    await odin.writeFile(lazyFile(2 * MiB), CACHE);
+    // The empty transfer before part 2 waits for the device and reaches it right before part 2: its place in Heimdall too.
+    expect(odin.lateEmpty).toEqual(["before part 2"]);
+    expect(boot.events).toContain("stray empty before packet");
+  });
+
+  it("without a way to take it back, says so in the log and goes on", async () => {
+    const boot = new FakeBootloader();
+    const lines: string[] = [];
+    const odin = new HeimdallSession(boot, (l) => lines.push(l));
+    await odin.begin();
+    boot.busyAfter = (event) => event.startsWith("end ") && event.endsWith("last 1");
+    await odin.writeFile(lazyFile(MiB), CACHE);
+    await odin.end(false);
+    expect(lines).toContain("empty transfer after End 1 (last) could not be taken back");
+    expect(boot.events.slice(-2)).toEqual(["stray empty before packet", "end session"]);
+  });
+
+  it("does nothing when every empty transfer is taken at once", async () => {
+    const boot = new FakeBootloader();
+    const odin = new HeimdallSession(boot, () => {}, undefined, [async () => { throw new Error("must not be called"); }]);
+    await odin.begin();
+    await odin.writeFile(lazyFile(3 * MiB), CACHE);
+    await odin.end(true);
+    expect(odin.lateEmpty).toEqual([]);
+  });
+});

@@ -20,7 +20,7 @@ vi.mock("@lineageos-infra/libmjolnir", () => ({
   OdinDevice: class {
     deviceOptions = { timeout: 1 };
     transport = { connect: async () => { calls.push("connect"); }, send: (d: Uint8Array, t: number) => boot.send(d, t),
-      receive: (n: number, t: number) => boot.receive(n, t) };
+      receive: (n: number, t: number) => boot.receive(n, t), close: async () => { calls.push("transport close"); boot.abort(); } };
     constructor() { calls.push("new"); }
     async initialize() { calls.push("initialize"); }
     async beginSession() { calls.push("beginSession!"); }
@@ -173,6 +173,29 @@ describe("writing to the device (odin-write.ts)", () => {
     expect(boot.waits.at(-1), "the end after writing waits as long as Heimdall waits for a sequence").toBe(120000);
   });
 
+  it("takes back an empty transfer the busy device did not take, before the end of the session (0.3.10)", async () => {
+    // T510 2026-12-13: after the last End the bootloader finishes its work and reads nothing for a while; Heimdall's empty
+    // transfer is cancelled by libusb after 100 ms, WebUSB's would reach the device in front of EndSession.
+    boot.busyAfter = (event) => event === "end 800 id 5 last 1";
+    const lines: string[] = [];
+    await install({} as USBDevice, profile(), files(), { log: (line) => lines.push(line) });
+    const i = calls.indexOf("end 800 id 5 last 1");
+    expect(calls.slice(i, i + 5)).toEqual(["end 800 id 5 last 1", "transport close", "empty taken back", "connect", "end session"]);
+    expect(calls.some((c) => c.startsWith("stray empty"))).toBe(false);
+    expect(lines.filter((l) => l.startsWith("empty transfer"))).toEqual(["empty transfer after End 1 (last): not taken within 100 ms",
+      "empty transfer after End 1 (last) still waiting: taken back before the next packet, as libusb does"]);
+  });
+
+  it("takes it back by releasing and claiming the interface when that ends it", async () => {
+    boot.busyAfter = (event) => event === "end 800 id 5 last 1";
+    const usb = { configuration: { interfaces: [{ interfaceNumber: 1, claimed: true }] },
+      releaseInterface: vi.fn(async () => { calls.push("release"); boot.abort(); }), claimInterface: vi.fn(async () => { calls.push("claim"); }) };
+    await install(usb as unknown as USBDevice, profile(), files());
+    const i = calls.indexOf("end 800 id 5 last 1");
+    expect(calls.slice(i, i + 5)).toEqual(["end 800 id 5 last 1", "release", "empty taken back", "claim", "end session"]);
+    expect(calls).not.toContain("transport close");
+  });
+
   it("has no call that changes the partition table or erases, and the trial still writes nothing", () => {
     const strip = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8").replace(/\/\/.*$/gm, "");
     const writer = strip("src/kachel/odin-write.ts");
@@ -248,6 +271,26 @@ describe("the install card", () => {
     expect(text).toContain("0xffffffff");
     expect(text).not.toContain("Bootloader");
     expect(wrapper.find("[data-write=failed]").exists()).toBe(false);
+  });
+
+  it("says every partition is written, not a refusal at the start, when only the end of the session is not confirmed", async () => {
+    answerDialogs(true);
+    boot.answer = ({ event }) => (event === "end session" ? null : undefined);
+    const wrapper = await page();
+    await wrapper.find("#kachel-install-trial").trigger("click");
+    await flushPromises();
+    await wrapper.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
+    await wrapper.find("[data-confirm=unlocked] input").setValue(true);
+    await wrapper.find("[data-confirm=wipe] input").setValue(true);
+    await wrapper.find("#kachel-install-write").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-write=unconfirmed]").exists()).toBe(true));
+    const text = wrapper.find("[data-write=unconfirmed]").text();
+    expect(text).toContain("CACHE, VBMETA, BOOT");
+    expect(text).not.toContain("right at the start");
+    expect(text).not.toContain("Bootloader not unlocked");
+    expect(wrapper.find("[data-write=failed]").exists()).toBe(false);
+    expect(wrapper.find("[data-write=partial]").exists()).toBe(false);
   });
 
   it("writes nothing when the last question is answered no", async () => {

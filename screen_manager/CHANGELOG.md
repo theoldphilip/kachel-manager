@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.10
+
+- **Testversion.** Für den nächsten Installationsversuch am T510; am Gerät noch nicht bestätigt.
+- **Leere USB-Pakete wie Heimdall.** Heimdall schickt nach manchen Paketen ein leeres Paket. Nimmt das Tablet es nicht innerhalb von 100 ms an, verwirft Heimdall es. Im Browser blieb es bisher unterwegs und kam später beim Tablet an, nach dem Ende von `BOOT` also direkt vor dem Sitzungsende. Der Kachel Manager nimmt so ein Paket jetzt zurück, bevor er das nächste schickt, und schreibt das ins Protokoll.
+- **Richtige Meldung, wenn nur das Sitzungsende fehlt.** Sind alle Bereiche geschrieben und bestätigt und bleibt nur die Bestätigung des Sitzungsendes aus, sagt die Seite genau das. Sie meldet nicht mehr „gleich zu Beginn abgelehnt“ oder „Bootloader nicht entsperrt?“.
+
 ## Kachel Manager 0.3.9
 
 - **Testversion.** Für den nächsten Installationsversuch am T510 mit `cache-sparse16.img`; am Gerät noch nicht bestätigt.

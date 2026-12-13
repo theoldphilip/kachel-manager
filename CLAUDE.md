@@ -173,7 +173,7 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   jeden Schreibaufruf. Tests `tests/test_kachel_installer.py`, `web/tests/kachel-installer.spec.ts`.
   **Stufe 2 Schreiben** (02.12., nach W4-Probelauf am neuen T510): nur `odin-write.ts` schreibt – liest die PIT in derselben Verbindung neu,
   `installer.writePlan` erlaubt nur `ALLOWED`, nie `NEVER`/Profil-`never`, genau `ORDER` (gta3xl CACHE→VBMETA→BOOT, boot zuletzt), Dateien
-  mit Größe+sha256 im Browser (`fileMatches`); nur `flashPartition`, `endSession`, `reboot` (nach `after.reboot`); nie `flashPit`,
+  mit Größe+sha256 im Browser (`fileMatches`); seit 0.3.9 nur der Heimdall-Ablauf (unten), keine Schreibfunktion von libmjolnir; nie `flashPit`,
   `eraseUserdata`, rohe Sends (Test liest die Datei). Seite: erst nach passendem Probelauf + allen `confirm` + letzter Frage.
   Test `web/tests/kachel-installer-write.spec.ts`. Schreiben am Gerät nur auf Philips Wort.
   **Laden vorab** (0.3.7, T510-Abbruch 02.12.: boot.img über Nabu-Casa-Ingress „Connection lost“): eigener Schritt „Dateien laden und
@@ -189,6 +189,13 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   (> 64 KiB der Partition gesendet) und `answer` (`describeAnswer`: Typ + erste Bytes). Seite: „zum Teil geschrieben, BOOT unverändert“
   bzw. bei BOOT „im Download-Modus bleiben“; „Bootloader?“ nur bei Ablehnung gleich zu Beginn. Nach einem Abbruch zeigt ein Samsung
   „An error has occurred while updating the device software“ (Merker, weg nach einem vollständigen Flash) – die Meldung nennt den Weg zurück.
+  **Heimdall-Ablauf** (0.3.9, T510 13.12.: Heimdall 2.0.2 schrieb `cache-sparse16.img`, libmjolnir bestätigte das Ende der letzten Sequenz und
+  wartete dann 15 s vergeblich auf das Sitzungsende): `odin-heimdall.ts` baut Heimdalls Pakete byteweise nach (BridgeManager.cpp
+  BeginSession/SendFile/EndSession, FlashAction.cpp) und schickt sie über libmjolnirs Transport. Eine Sitzung: Begin, TotalBytes einmal
+  (Summe aller Dateien), PIT lesen (libmjolnir), alle Dateien, **ein** EndSession, dann Reboot. FlashPart kündigt die aufgefüllten Teile an,
+  End nennt die echten Bytes; Wartezeit je Antwort wie Heimdall (`patience`: 6 × Zeitgrenze + Pausen), Sitzungsende nach dem Schreiben
+  120 s. `odin-write.ts` ruft keine Schreibfunktion von libmjolnir mehr (Test liest die Dateien). Tests `web/tests/kachel-odin-heimdall.spec.ts`
+  (mit Bootloader-Attrappe `web/tests/helpers/odin-fake.ts`).
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.

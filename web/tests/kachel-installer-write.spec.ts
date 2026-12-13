@@ -8,31 +8,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DownloadFailed, downloadFile, fileMatches, sha256Hex, writePlan, type InstallProfile } from "../src/kachel/installer";
 import type { PitRead } from "../src/kachel/odin-readonly";
 import { answerDialogs } from "./helpers/dialogs";
+import { FakeBootloader } from "./helpers/odin-fake";
+import { timing } from "../src/kachel/odin-heimdall";
 
-// The Odin library, as a recorder: every call it gets, in order.
+// The Odin library: connection, PIT read and close are recorded; the writing goes over its transport to a fake bootloader
+// (tests/helpers/odin-fake.ts), which writes down what it understood. Any of libmjolnir's own writing calls would show with "!".
 const calls: string[] = [];
 let pitOf: () => { entryCount: number; entries: any[] } = () => ({ entryCount: 0, entries: [] });
-let failOn = "";
-let failAfter = 0;          // bytes of the failing partition that went out before it failed
-let answerBytes: Uint8Array | null = null;
+let boot = new FakeBootloader(calls);
 vi.mock("@lineageos-infra/libmjolnir", () => ({
   OdinDevice: class {
     deviceOptions = { timeout: 1 };
-    transport = { connect: async () => { calls.push("connect"); }, send: async (_d: Uint8Array) => {}, receive: async () => new Uint8Array(8) };
+    transport = { connect: async () => { calls.push("connect"); }, send: (d: Uint8Array, t: number) => boot.send(d, t),
+      receive: (n: number, t: number) => boot.receive(n, t) };
     constructor() { calls.push("new"); }
     async initialize() { calls.push("initialize"); }
-    async beginSession() { calls.push("beginSession"); }
+    async beginSession() { calls.push("beginSession!"); }
     async getPitData() { calls.push("getPitData"); return pitOf(); }
-    async flashPartition(name: string, blob: Blob) {
-      calls.push(`flash ${name} ${blob.size}`);
-      if (name === failOn) {
-        if (failAfter) await this.transport.send(new Uint8Array(failAfter));
-        if (answerBytes) await this.transport.receive();
-        throw new Error("requested and received response types differ");
-      }
-    }
-    async endSession(reboot = false) { calls.push(`endSession ${reboot}`); }
-    async reboot() { calls.push("reboot"); }
+    async flashPartition() { calls.push("flashPartition!"); }
+    async endSession() { calls.push("endSession!"); }
+    async reboot() { calls.push("reboot!"); }
     async close() { calls.push("close"); }
     async flashPit() { calls.push("flashPit!"); }
     async eraseUserdata() { calls.push("eraseUserdata!"); }
@@ -42,7 +37,7 @@ vi.mock("../src/api", () => ({ api: vi.fn(), getJson: vi.fn(), send: vi.fn() }))
 vi.mock("../src/kachel/odin-readonly", () => ({ readPit: vi.fn() }));
 import { getJson } from "../src/api";
 import { readPit } from "../src/kachel/odin-readonly";
-import { install, NotWritten, WriteFailed } from "../src/kachel/odin-write";
+import { install, NotWritten, SESSION_END, WriteFailed } from "../src/kachel/odin-write";
 import InstallerView from "../src/kachel/InstallerView.vue";
 
 const bytes = (n: number, fill: number) => new Blob([new Uint8Array(n).fill(fill)]);
@@ -67,11 +62,19 @@ const ROWS = [{ name: "BOOT", identifier: 5, blocks: 65536, start: 0 }, { name: 
   { name: "CACHE", identifier: 9, blocks: 311296, start: 0 }, { name: "RECOVERY", identifier: 6, blocks: 92160, start: 0 }];
 const PIT: PitRead = { entries: 4, rows: ROWS };
 const devicePit = (rows = ROWS, count = 4) => ({ entryCount: count,
-  entries: rows.map((r) => ({ partitionName: r.name, identifier: r.identifier, blockCount: r.blocks, blockSizeOrOffset: r.start })) });
+  entries: rows.map((r) => ({ partitionName: r.name, identifier: r.identifier, blockCount: r.blocks, blockSizeOrOffset: r.start,
+    binaryType: 0, deviceType: 2 })) });
+// What the bootloader got as whole files: the end of a file's last sequence, by partition (identifiers of ROWS).
+const NAMES: Record<string, string> = { 9: "CACHE", 7: "VBMETA", 5: "BOOT", 6: "RECOVERY" };
+const flashed = () => calls.filter((c) => / last 1$/.test(c)).map((c) => { const [, bytes, , id] = c.split(" "); return `flash ${NAMES[id]} ${bytes}`; });
+// The fake answers the opening of the file transfer with type -1 (a refusal at the start), or the end of a file with it.
+const refuse = (what: "file" | "end", id?: number) => { boot.answer = ({ event, words }) =>
+  (what === "file" ? event === "file" && flashed().length === ({ 9: 0, 7: 1, 5: 2 } as any)[id!] : event.startsWith("end ") && words[6] === id)
+    ? new Uint8Array(8).fill(0xff) : undefined; };
 const files = () => new Map([["cache.img", FILES.cache], ["vbmeta.img", FILES.vbmeta], ["boot.img", FILES.boot]]);
 
 beforeEach(async () => {
-  calls.length = 0; failOn = ""; failAfter = 0; answerBytes = null; pitOf = () => devicePit();
+  calls.length = 0; pitOf = () => devicePit(); boot = new FakeBootloader(calls); timing.sleep = async () => {};
   SUMS = { cache: await sha256Hex(FILES.cache), vbmeta: await sha256Hex(FILES.vbmeta), boot: await sha256Hex(FILES.boot) };
 });
 afterEach(() => { vi.mocked(getJson).mockReset(); vi.mocked(readPit).mockReset(); vi.unstubAllGlobals(); });
@@ -116,49 +119,74 @@ describe("writing to the device (odin-write.ts)", () => {
   it("reads the table again, writes in order and starts the device", async () => {
     const written = await install({} as USBDevice, profile(), files());
     expect(written.map((s) => s.partition)).toEqual(["CACHE", "VBMETA", "BOOT"]);
-    expect(calls).toEqual(["new", "initialize", "beginSession", "getPitData", "flash CACHE 1000", "flash VBMETA 400", "flash BOOT 800", "reboot", "close"]);
+    // Heimdall's order (FlashAction.cpp): begin, 1 MiB parts, the total of all files once, the PIT, every file in the same
+    // session, one end of the session, then the reboot.
+    expect(calls).toEqual(["new", "initialize", "begin", "part size 1048576", "total 2200", "getPitData",
+      "file", "sequence 1048576", "part 0", "end 1000 id 9 last 1",
+      "file", "sequence 1048576", "part 0", "end 400 id 7 last 1",
+      "file", "sequence 1048576", "part 0", "end 800 id 5 last 1", "end session", "reboot", "close"]);
   });
 
   it("writes nothing when the table read now does not fit", async () => {
     pitOf = () => devicePit(ROWS.filter((r) => r.name !== "VBMETA"), 3);
     await expect(install({} as USBDevice, profile(), files())).rejects.toBeInstanceOf(NotWritten);
-    expect(calls.some((c) => c.startsWith("flash"))).toBe(false);
+    expect(calls.some((c) => c === "file")).toBe(false);
     expect(calls).toContain("close");
   });
 
   it("writes nothing when a file is missing or of another size", async () => {
     const short = files(); short.set("cache.img", bytes(999, 1));
     await expect(install({} as USBDevice, profile(), short)).rejects.toBeInstanceOf(NotWritten);
-    expect(calls.some((c) => c.startsWith("flash"))).toBe(false);
+    expect(calls.some((c) => c === "file")).toBe(false);
   });
 
   it("stops at a partition the device refuses, says which were written, and does not start the device", async () => {
-    failOn = "VBMETA";
+    refuse("file", 7);
     const error = await install({} as USBDevice, profile(), files()).catch((e) => e);
     expect(error).toBeInstanceOf(WriteFailed);
     expect(error.partition).toBe("VBMETA");
     expect(error.done).toEqual(["CACHE"]);
-    expect(calls).not.toContain("flash BOOT 800");
+    expect(flashed()).toEqual(["flash CACHE 1000"]);
     expect(calls).not.toContain("reboot");
+    expect(calls.slice(-2), "the session ends without the reboot").toEqual(["end session", "close"]);
   });
 
   it("tells a partition written in part from one refused at the start, with the device's last answer", async () => {
-    failOn = "CACHE"; failAfter = 60 * 1048576;
+    refuse("end", 9);
     const partial = await install({} as USBDevice, profile(), files()).catch((e) => e);
     expect(partial).toBeInstanceOf(WriteFailed);
     expect(partial.partial).toBe(true);
-    calls.length = 0;
-    failOn = "CACHE"; failAfter = 0;
+    expect(partial.answer).toContain("0xffffffff");
+    calls.length = 0; boot = new FakeBootloader(calls);
+    refuse("file", 9);
     const refused = await install({} as USBDevice, profile(), files()).catch((e) => e);
     expect(refused.partial).toBe(false);
+  });
+
+  it("says every partition was written when only the end of the session is not confirmed", async () => {
+    boot.answer = ({ event }) => (event === "end session" ? null : undefined);
+    const error = await install({} as USBDevice, profile(), files()).catch((e) => e);
+    expect(error).toBeInstanceOf(WriteFailed);
+    expect(error.partition).toBe(SESSION_END);
+    expect(error.done).toEqual(["CACHE", "VBMETA", "BOOT"]);
+    expect(error.partial).toBe(false);
+    expect(boot.waits.at(-1), "the end after writing waits as long as Heimdall waits for a sequence").toBe(120000);
   });
 
   it("has no call that changes the partition table or erases, and the trial still writes nothing", () => {
     const strip = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8").replace(/\/\/.*$/gm, "");
     const writer = strip("src/kachel/odin-write.ts");
-    for (const call of ["flashPit", "eraseUserdata", "sendFile", "sendLz4File", "setFlashPacketSize", "sendPacket", "_sendFileSequence"]) {
+    for (const call of ["flashPit", "eraseUserdata", "flashPartition", "sendFile", "sendLz4File", "setFlashPacketSize", "sendPacket",
+      "_sendFileSequence", "beginSession", "endSession", "reboot(", "transport.send"]) {
       expect(writer.includes(call), call).toBe(false);
     }
+    // The packets of the Heimdall way: sessions, file transfers, the end of a session. No PIT packets (0x65), no erase (7),
+    // no T-Flash (8), no device type (1).
+    const heimdall = strip("src/kachel/odin-heimdall.ts");
+    const built = [...heimdall.matchAll(/control\(([A-Z_]+), ([A-Z_]+)/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(new Set(built)).toEqual(new Set(["SESSION BEGIN", "SESSION FILE_PART_SIZE", "SESSION TOTAL_BYTES", "FILE_TRANSFER FLASH",
+      "FILE_TRANSFER PART", "FILE_TRANSFER END", "END_SESSION END_SESSION_REQUEST", "END_SESSION REBOOT"]));
+    expect(heimdall.includes("0x65")).toBe(false);
     const reader = strip("src/kachel/odin-readonly.ts");
     for (const call of ["flashPartition", "flashPit", "reboot(", "endSession(true"]) expect(reader.includes(call), call).toBe(false);
     expect(readFileSync(resolve(process.cwd(), "src/kachel/InstallerView.vue"), "utf8").includes("libmjolnir")).toBe(false);
@@ -199,13 +227,13 @@ describe("the install card", () => {
     await button().trigger("click");
     await vi.waitFor(() => expect(wrapper.find("[data-write=done]").exists()).toBe(true));
     expect(asked).toHaveLength(1);
-    expect(calls.filter((c) => c.startsWith("flash"))).toEqual(["flash CACHE 1000", "flash VBMETA 400", "flash BOOT 800"]);
+    expect(flashed()).toEqual(["flash CACHE 1000", "flash VBMETA 400", "flash BOOT 800"]);
     expect((navigator as any).usb.requestDevice, "the device of the trial is written to, not chosen again").toHaveBeenCalledTimes(1);
   });
 
   it("says CACHE written in part, not the bootloader, when the transfer breaks half way", async () => {
     answerDialogs(true);
-    failOn = "CACHE"; failAfter = 60 * 1048576; answerBytes = new Uint8Array(8);
+    refuse("end", 9);
     const wrapper = await page();
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
@@ -217,7 +245,7 @@ describe("the install card", () => {
     await vi.waitFor(() => expect(wrapper.find("[data-write=partial]").exists()).toBe(true));
     const text = wrapper.find("[data-write=partial]").text();
     expect(text).toContain("CACHE");
-    expect(text).toContain("type 0");
+    expect(text).toContain("0xffffffff");
     expect(text).not.toContain("Bootloader");
     expect(wrapper.find("[data-write=failed]").exists()).toBe(false);
   });

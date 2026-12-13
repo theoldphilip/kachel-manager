@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.9
+
+- **Testversion.** Für den nächsten Installationsversuch am T510 mit `cache-sparse16.img`; am Gerät noch nicht bestätigt.
+- **Schreiben wie Heimdall.** Heimdall 2.0.2 hat dieselbe Datei am 13.12. ohne Fehler auf CACHE geschrieben. Der Kachel Manager schreibt jetzt genauso: eine Sitzung für alle Dateien, die Gesamtgröße einmal vorab, die letzte Sequenz mit ihren aufgefüllten Teilen angekündigt und die Sitzung erst nach `BOOT` beendet. Er wartet so lange auf das Tablet wie Heimdall, auf das Ende der Sitzung nach dem Schreiben bis zu 2 Minuten.
+- **Ehrliche Meldung am Schluss.** Bestätigt das Tablet nur das Ende der Sitzung nicht, nennt die Seite alle geschriebenen Bereiche.
+
 ## Kachel Manager 0.3.8
 
 - **Testversion.** Für den nächsten Installationsversuch am T510.

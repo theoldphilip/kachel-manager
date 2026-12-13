@@ -11,7 +11,7 @@ import { askConfirm } from "../composables/useConfirm";
 import { editorLanguage, t } from "../i18n";
 import { browserCheck, comparePit, downloadFile, DownloadFailed, say, writePlan, type Channel, type CheckRow, type WriteStep } from "./installer";
 import { readPit, type PitRead } from "./odin-readonly";
-import { install, NotWritten, WriteFailed, type StepState } from "./odin-write";
+import { install, NotWritten, SESSION_END, WriteFailed, type StepState } from "./odin-write";
 
 type View = { channels: Channel[]; manager: string | null };
 
@@ -36,7 +36,7 @@ onMounted(() => { if ("usb" in navigator) navigator.usb.addEventListener?.("disc
 onUnmounted(() => { if ("usb" in navigator) navigator.usb.removeEventListener?.("disconnect", gone); });
 const ticked = ref<Record<string, boolean>>({});
 const writing = ref(false);
-const phase = ref<"" | "write" | "done" | "failed" | "refused">("");
+const phase = ref<"" | "write" | "done" | "failed" | "refused" | "unconfirmed">("");
 const steps = ref<{ step: WriteStep; state: StepState }[]>([]);
 const writeError = ref("");
 const writtenBefore = ref<string[]>([]);
@@ -122,7 +122,11 @@ async function installNow() {
   } catch (error: any) {
     if (error?.name === "NotFoundError") { phase.value = ""; writeError.value = t("editor.kachel_install.no_device"); }
     else if (error instanceof NotWritten) { phase.value = "refused"; writeError.value = String(error.message); }
-    else if (error instanceof WriteFailed) {
+    else if (error instanceof WriteFailed && error.partition === SESSION_END) {
+      // Every partition went through and each was confirmed; only the end of the session got no answer (T510 2026-12-13, 0.3.9).
+      phase.value = "unconfirmed"; writtenBefore.value = error.done;
+      writeError.value = `${error.message}${error.answer ? ` – ${t("editor.kachel_install.write.answer")} ${error.answer}` : ""}`;
+    } else if (error instanceof WriteFailed) {
       // Written in part: its data had gone to the device; only a refusal at the very start is a case for "bootloader unlocked?".
       phase.value = "failed"; writtenBefore.value = error.done;
       partial.value = error.partial ? { partition: error.partition, boot: error.partition.toLowerCase() === "boot" } : null;
@@ -226,10 +230,12 @@ async function installNow() {
             <p v-if="phase === 'failed' && partial" class="hint warn" data-write="partial">
               {{ t(partial.boot ? "editor.kachel_install.write.partial_boot" : "editor.kachel_install.write.partial", { part: partial.partition }) }} {{ writeError }}
               <template v-if="writtenBefore.length"><br />{{ t("editor.kachel_install.write.written", { parts: writtenBefore.join(", ") }) }}</template></p>
+            <p v-else-if="phase === 'unconfirmed'" class="hint warn" data-write="unconfirmed">
+              {{ t("editor.kachel_install.write.unconfirmed", { parts: writtenBefore.join(", ") }) }} {{ writeError }}</p>
             <p v-else-if="phase === 'failed'" class="hint warn" data-write="failed">{{ t("editor.kachel_install.write.failed") }} {{ writeError }}
               <template v-if="writtenBefore.length"><br />{{ t("editor.kachel_install.write.written", { parts: writtenBefore.join(", ") }) }}</template></p>
             <p v-if="!phase && writeError" class="hint warn">{{ writeError }}</p>
-            <div v-if="(phase === 'refused' || phase === 'failed') && profile.leave_mode?.length" class="hint" data-write="leave">
+            <div v-if="(phase === 'refused' || phase === 'failed' || phase === 'unconfirmed') && profile.leave_mode?.length" class="hint" data-write="leave">
               <b>{{ t("editor.kachel_install.leave") }}</b>
               <span v-for="(step, i) in profile.leave_mode" :key="i"> {{ say(step.text, lang()) }}</span>
             </div>

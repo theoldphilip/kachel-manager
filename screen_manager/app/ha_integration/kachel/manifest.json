@@ -29,7 +29,7 @@
     "aioesphomeapi>=46.25.0",
     "bleak-esphome>=4.0.0"
   ],
-  "version": "0.8.2",
+  "version": "0.8.3",
   "zeroconf": [
     {
       "type": "_esphomelib._tcp.local.",
@@ -65,6 +65,12 @@
       "type": "_kachel._tcp.local.",
       "properties": {
         "board": "light"
+      }
+    },
+    {
+      "type": "_kachel._tcp.local.",
+      "properties": {
+        "board": "gta3xl"
       }
     }
   ]

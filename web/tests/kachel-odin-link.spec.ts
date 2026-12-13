@@ -45,4 +45,13 @@ describe("the connection to a device in download mode", () => {
     expect(describeAnswer(link.wire.last)).toBe("type 255 (0xff), 8 bytes: ff 00 00 00 03 00 00 00");
     expect(describeAnswer(null)).toBe("none");
   });
+
+  it("says in the log whether it shook hands afresh or resumed (0.3.11)", async () => {
+    const usb = {} as USBDevice;
+    const lines: string[] = [];
+    await openLink(usb, (l) => lines.push(l));
+    await openLink(usb, (l) => lines.push(l));
+    expect(lines).toEqual(["fresh handshake: ODIN → LOKE", "fresh handshake: done",
+      "resume: connected without a new handshake (a session already ran in this download mode)"]);
+  });
 });

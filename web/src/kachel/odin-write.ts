@@ -36,8 +36,9 @@ export function totalBytes(profile: InstallProfile): number {
 /** Write Kachel OS to the device: `files` are the profile's files by name, already checked. Returns the steps written. */
 export async function install(usb: USBDevice, profile: InstallProfile, files: Map<string, Blob>, hooks: Hooks = {}): Promise<WriteStep[]> {
   const log = hooks.log || (() => {});
-  // After the trial the bootloader takes no second handshake: the connection resumes (odin-link.ts, Heimdall's --resume).
-  const { device, wire } = await openLink(usb, log);
+  // On the trial's device the connection resumes (odin-link.ts, Heimdall's --resume); on a device chosen anew it shakes hands.
+  const { device, wire, resumed } = await openLink(usb, log);
+  log(resumed ? "connection: resume after the trial (no new handshake)" : "connection: fresh handshake, first session of this download mode");
   // Taking back an empty transfer still on its way (0.3.10, odin-heimdall.ts dropStray): WebUSB has no cancel for one transfer,
   // but releasing the interface aborts the transfers on its endpoints (WebUSB spec, releaseInterface); claiming it again sends
   // nothing to the device. Only if that does not end it: close the device (aborts every transfer) and connect again, the way

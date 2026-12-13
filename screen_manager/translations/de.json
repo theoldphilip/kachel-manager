@@ -5204,6 +5204,7 @@
         "trial_first": "Erst den Probelauf oben machen. Installieren geht nur, wenn das Gerät zum Profil passt.",
         "not_allowed": "Dieses Profil darf so nicht geschrieben werden, es wird nichts installiert.",
         "hint": "Erst die Dateien laden und prüfen, dann alles unten bestätigen. Beim Installieren liest der Browser die Partitionstabelle noch einmal und schreibt in dieser Reihenfolge.",
+        "fresh": "Das Tablet war getrennt (Download-Modus neu betreten): Beim Installieren wählt der Browser es neu aus und verbindet sich frisch mit Handshake, ohne Sitzung davor. Die Partitionstabelle wird dabei noch einmal gelesen und geprüft.",
         "ask": "Kachel OS {version} jetzt auf {device} installieren? Alles auf dem Gerät wird gelöscht.",
         "start": "Kachel OS installieren",
         "writing": "Schreibe …",

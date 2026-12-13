@@ -97,7 +97,7 @@ export function writePlan(profile: InstallProfile, pit: PitRead): WritePlan {
 }
 
 /** A file's bytes; FileReader where a Blob has no arrayBuffer (older engines, the test DOM). */
-function bytesOf(blob: Blob): Promise<ArrayBuffer> {
+export function bytesOf(blob: Blob): Promise<ArrayBuffer> {
   if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer();
   return new Promise((done, failed) => {
     const reader = new FileReader();

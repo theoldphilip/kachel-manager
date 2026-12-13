@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.12
+
+- **Testversion.** Für den nächsten Installationsversuch am T510; am Gerät noch nicht bestätigt.
+- **Nie mehr im Download-Modus des Probelaufs schreiben.** Nach dem Probelauf bleibt „Installieren“ gesperrt, bis das Tablet den Download-Modus verlassen und neu betreten hat. Die Seite zeigt die Schritte dazu und den Stand („noch verbunden“, „getrennt“, „neu verbunden – bereit“). Sie verlässt sich dabei nicht auf eine Meldung des Browsers, sondern sieht jede Sekunde nach, welche Geräte verbunden sind.
+- **Das Schreiben meldet sich immer frisch an.** Ein Tablet, mit dem die Seite schon eine Sitzung hatte, bekommt nichts. Nimmt das Tablet die frische Anmeldung nicht an, wird ebenfalls nichts geschrieben, und die Seite sagt, was zu tun ist.
+
 ## Kachel Manager 0.3.11
 
 - **Testversion.** Für den nächsten Installationsversuch am T510; am Gerät noch nicht bestätigt.

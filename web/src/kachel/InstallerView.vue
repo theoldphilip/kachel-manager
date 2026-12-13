@@ -11,7 +11,8 @@ import { askConfirm } from "../composables/useConfirm";
 import { editorLanguage, t } from "../i18n";
 import { browserCheck, comparePit, downloadFile, DownloadFailed, say, writePlan, type Channel, type CheckRow, type WriteStep } from "./installer";
 import { readPit, type PitRead } from "./odin-readonly";
-import { install, NotWritten, SESSION_END, WriteFailed, type StepState } from "./odin-write";
+import { install, NeedsFreshMode, NotWritten, SESSION_END, WriteFailed, type StepState } from "./odin-write";
+import { hadSession } from "./odin-link";
 
 type View = { channels: Channel[]; manager: string | null };
 
@@ -26,22 +27,41 @@ const log = ref<string[]>([]);
 const lang = () => editorLanguage();
 // Stage 2: the PIT of the trial, the confirmations ticked, and the writing itself.
 const trialPit = ref<PitRead | null>(null);
-// The device of the trial: while it stays plugged in, the writing uses this very one and its connection resumes without a
-// second handshake (odin-link.ts). 0.3.11 (T510 2026-12-13: after the trial's session the bootloader never confirmed the end
-// of the writing session; Heimdall wrote in a fresh download mode): unplugged or started anew, only the device is forgotten,
-// the trial's result stays. Installing then asks for the device in the click and shakes hands afresh, so the writing session
-// is the first one of this download mode, as with Heimdall. The writing reads the PIT again in its own session and checks it
-// with writePlan, so a trial from before cannot let anything through.
+// 0.3.12 (T510 2026-12-13): the writing never shares a download mode with the trial. The trial's device must leave download
+// mode and enter it again before Install opens: the page watches it (navigator.usb.getDevices every second, and the
+// disconnect event) and shows where it stands. Install then takes a device the page never had a session with (one it sees,
+// or the browser's chooser in the click), and odin-write.ts shakes hands itself – a bootloader that already had a session
+// does not answer, so nothing is written in the trial's download mode even if the browser missed the unplugging. The trial's
+// result stays; the writing reads the PIT again in its own session and checks it with writePlan.
 let trialUsb: USBDevice | null = null;
-const freshDevice = ref(false);
-function gone(event: Event) {
-  if ((event as USBConnectionEvent).device === trialUsb) { trialUsb = null; freshDevice.value = true; }
+// "here": the trial's device is still connected; "away": it left, no new one seen yet; "back": a new device of the profile.
+const modeState = ref<"" | "here" | "away" | "back">("");
+let freshUsb: USBDevice | null = null;
+const filtersOf = () => (profile.value?.usb || []).map((u) => ({ vendorId: parseInt(u.vid, 16), productId: parseInt(u.pid, 16) }));
+const fitsProfile = (d: USBDevice) => filtersOf().some((f) => f.vendorId === d.vendorId && f.productId === d.productId);
+async function watchMode() {
+  if (!trialPit.value) { modeState.value = ""; return; }
+  const seen: USBDevice[] | null = typeof navigator.usb?.getDevices === "function" ? await navigator.usb.getDevices().catch(() => null) : null;
+  const list = seen || [];
+  // The browser lists the devices this page may use that are connected now: the trial's device missing means it left.
+  if (trialUsb && seen && !seen.includes(trialUsb)) trialUsb = null;
+  freshUsb = list.find((d) => d !== trialUsb && fitsProfile(d) && !hadSession(d)) || null;
+  modeState.value = trialUsb ? "here" : freshUsb ? "back" : "away";
 }
+function gone(event: Event) {
+  if ((event as USBConnectionEvent).device === trialUsb) trialUsb = null;
+  void watchMode();
+}
+let watcher: ReturnType<typeof setInterval> | undefined;
+onMounted(() => { watcher = setInterval(() => { if (trialPit.value && !writing.value) void watchMode(); }, 1000); });
+onUnmounted(() => { clearInterval(watcher); });
+onMounted(() => { if ("usb" in navigator) navigator.usb.addEventListener?.("connect", gone); });
+onUnmounted(() => { if ("usb" in navigator) navigator.usb.removeEventListener?.("connect", gone); });
 onMounted(() => { if ("usb" in navigator) navigator.usb.addEventListener?.("disconnect", gone); });
 onUnmounted(() => { if ("usb" in navigator) navigator.usb.removeEventListener?.("disconnect", gone); });
 const ticked = ref<Record<string, boolean>>({});
 const writing = ref(false);
-const phase = ref<"" | "write" | "done" | "failed" | "refused" | "unconfirmed">("");
+const phase = ref<"" | "write" | "done" | "failed" | "refused" | "unconfirmed" | "fresh">("");
 const steps = ref<{ step: WriteStep; state: StepState }[]>([]);
 const writeError = ref("");
 const writtenBefore = ref<string[]>([]);
@@ -76,7 +96,7 @@ async function trial() {
     result.value = comparePit(profile.value, pit);
     trialPit.value = result.value.ok ? pit : null;
     trialUsb = result.value.ok ? usb : null;
-    freshDevice.value = false;
+    await watchMode();
     prepared.value = null;
   } catch (error: any) {
     trialError.value = error?.name === "NotFoundError" ? t("editor.kachel_install.no_device") : String(error?.message || error);
@@ -87,7 +107,8 @@ async function trial() {
 const plan = computed(() => (profile.value && trialPit.value ? writePlan(profile.value, trialPit.value) : null));
 const allTicked = computed(() => Boolean(profile.value?.confirm.every((c) => ticked.value[c.id])));
 const canPrepare = computed(() => Boolean(plan.value?.ok && !preparing.value && !writing.value && !prepared.value));
-const canInstall = computed(() => Boolean(plan.value?.ok && prepared.value && allTicked.value && browser.usb && !busy.value && !writing.value && phase.value !== "done"));
+const canInstall = computed(() => Boolean(plan.value?.ok && prepared.value && allTicked.value && browser.usb && !busy.value && !writing.value
+  && phase.value !== "done" && (modeState.value === "away" || modeState.value === "back")));
 const mb = (bytes: number) => (bytes / 1048576).toFixed(1);
 
 async function prepare() {
@@ -116,9 +137,10 @@ async function installNow() {
   writing.value = true; writeError.value = ""; writtenBefore.value = []; partial.value = null; log.value = [];
   steps.value = chosenPlan.steps.map((step) => ({ step, state: "waiting" as StepState }));
   try {
-    // The device of the trial (its connection resumes); only without one the browser is asked again, while the click counts.
-    const filters = profile.value.usb.map((u) => ({ vendorId: parseInt(u.vid, 16), productId: parseInt(u.pid, 16) }));
-    const usb = trialUsb || await navigator.usb.requestDevice({ filters });
+    // Never the trial's device: a new one the page sees, or the browser's chooser while the click counts.
+    await watchMode();
+    if (modeState.value === "here") throw new NeedsFreshMode("same download mode as the trial");
+    const usb = freshUsb || await navigator.usb.requestDevice({ filters: filtersOf() });
     phase.value = "write";
     await install(usb, profile.value, files, {
       log: (line) => { log.value = [...log.value.slice(-199), line]; },
@@ -127,6 +149,7 @@ async function installNow() {
     phase.value = "done";
   } catch (error: any) {
     if (error?.name === "NotFoundError") { phase.value = ""; writeError.value = t("editor.kachel_install.no_device"); }
+    else if (error instanceof NeedsFreshMode) { phase.value = "fresh"; writeError.value = String(error.message); void watchMode(); }
     else if (error instanceof NotWritten) { phase.value = "refused"; writeError.value = String(error.message); }
     else if (error instanceof WriteFailed && error.partition === SESSION_END) {
       // Every partition went through and each was confirmed; only the end of the session got no answer (T510 2026-12-13, 0.3.9).
@@ -211,7 +234,12 @@ async function installNow() {
           <p v-else-if="plan && !plan.ok" class="hint warn" data-write="refused-plan">{{ t("editor.kachel_install.write.not_allowed") }} ({{ plan.why }})</p>
           <template v-else>
             <p class="hint">{{ t("editor.kachel_install.write.hint") }}</p>
-            <p v-if="freshDevice" class="hint" data-write="fresh">{{ t("editor.kachel_install.write.fresh") }}</p>
+            <div class="hint" :class="{ warn: modeState === 'here' }" :data-mode="modeState" data-write="mode">
+              <b>{{ t(`editor.kachel_install.write.mode.${modeState || "here"}`) }}</b>
+              <ol v-if="modeState === 'here' || modeState === 'away'" class="install-steps">
+                <li v-for="(step, i) in [...(profile.leave_mode || []), ...(profile.mode_entry || [])]" :key="i">{{ say(step.text, lang()) }}</li>
+              </ol>
+            </div>
             <label v-for="c in profile.confirm" :key="c.id" class="install-confirm" :data-confirm="c.id">
               <input type="checkbox" :checked="Boolean(ticked[c.id])" :disabled="writing || phase === 'done'"
                 @change="ticked = { ...ticked, [c.id]: ($event.target as HTMLInputElement).checked }" />
@@ -233,6 +261,7 @@ async function installNow() {
             <button type="button" class="btn primary" id="kachel-install-write" :disabled="!canInstall" @click="installNow">
               {{ writing ? t("editor.kachel_install.write.writing") : t("editor.kachel_install.write.start") }}</button>
             <p v-if="phase === 'done'" class="hint" data-write="done"><b>{{ t("editor.kachel_install.write.done") }}</b> {{ say(profile.after.text, lang()) }}</p>
+            <p v-if="phase === 'fresh'" class="hint warn" data-write="fresh">{{ t("editor.kachel_install.write.fresh") }} ({{ writeError }})</p>
             <p v-if="phase === 'refused'" class="hint warn" data-write="refused">{{ t("editor.kachel_install.write.refused") }} {{ writeError }}</p>
             <p v-if="phase === 'failed' && partial" class="hint warn" data-write="partial">
               {{ t(partial.boot ? "editor.kachel_install.write.partial_boot" : "editor.kachel_install.write.partial", { part: partial.partition }) }} {{ writeError }}

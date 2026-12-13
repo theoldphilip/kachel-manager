@@ -16,13 +16,14 @@ import { timing } from "../src/kachel/odin-heimdall";
 const calls: string[] = [];
 let pitOf: () => { entryCount: number; entries: any[] } = () => ({ entryCount: 0, entries: [] });
 let boot = new FakeBootloader(calls);
+let initializeFails = false;
 vi.mock("@lineageos-infra/libmjolnir", () => ({
   OdinDevice: class {
     deviceOptions = { timeout: 1 };
     transport = { connect: async () => { calls.push("connect"); }, send: (d: Uint8Array, t: number) => boot.send(d, t),
       receive: (n: number, t: number) => boot.receive(n, t), close: async () => { calls.push("transport close"); boot.abort(); } };
     constructor() { calls.push("new"); }
-    async initialize() { calls.push("initialize"); }
+    async initialize() { calls.push("initialize"); if (initializeFails) throw new Error("[device] unable to receive packet from device"); }
     async beginSession() { calls.push("beginSession!"); }
     async getPitData() { calls.push("getPitData"); return pitOf(); }
     async flashPartition() { calls.push("flashPartition!"); }
@@ -37,7 +38,8 @@ vi.mock("../src/api", () => ({ api: vi.fn(), getJson: vi.fn(), send: vi.fn() }))
 vi.mock("../src/kachel/odin-readonly", () => ({ readPit: vi.fn() }));
 import { getJson } from "../src/api";
 import { readPit } from "../src/kachel/odin-readonly";
-import { install, NotWritten, SESSION_END, WriteFailed } from "../src/kachel/odin-write";
+import { install, NeedsFreshMode, NotWritten, SESSION_END, WriteFailed } from "../src/kachel/odin-write";
+import { openLink } from "../src/kachel/odin-link";
 import InstallerView from "../src/kachel/InstallerView.vue";
 
 const bytes = (n: number, fill: number) => new Blob([new Uint8Array(n).fill(fill)]);
@@ -74,7 +76,7 @@ const refuse = (what: "file" | "end", id?: number) => { boot.answer = ({ event, 
 const files = () => new Map([["cache.img", FILES.cache], ["vbmeta.img", FILES.vbmeta], ["boot.img", FILES.boot]]);
 
 beforeEach(async () => {
-  calls.length = 0; pitOf = () => devicePit(); boot = new FakeBootloader(calls); timing.sleep = async () => {};
+  calls.length = 0; pitOf = () => devicePit(); boot = new FakeBootloader(calls); timing.sleep = async () => {}; initializeFails = false;
   SUMS = { cache: await sha256Hex(FILES.cache), vbmeta: await sha256Hex(FILES.vbmeta), boot: await sha256Hex(FILES.boot) };
 });
 afterEach(() => { vi.mocked(getJson).mockReset(); vi.mocked(readPit).mockReset(); vi.unstubAllGlobals(); });
@@ -125,6 +127,19 @@ describe("writing to the device (odin-write.ts)", () => {
       "file", "sequence 1048576", "part 0", "end 1000 id 9 last 1",
       "file", "sequence 1048576", "part 0", "end 400 id 7 last 1",
       "file", "sequence 1048576", "part 0", "end 800 id 5 last 1", "end session", "reboot", "close"]);
+  });
+
+  it("never resumes: a device this page already had a session with gets nothing, one without a handshake neither (0.3.12)", async () => {
+    const usbDevice = {} as USBDevice;
+    await openLink(usbDevice);
+    calls.length = 0;
+    const same = await install(usbDevice, profile(), files()).catch((e) => e);
+    expect(same).toBeInstanceOf(NeedsFreshMode);
+    expect(calls, "not even a connection").toEqual([]);
+    initializeFails = true;
+    const silent = await install({} as USBDevice, profile(), files()).catch((e) => e);
+    expect(silent).toBeInstanceOf(NeedsFreshMode);
+    expect(calls).toEqual(["new", "initialize", "close"]);
   });
 
   it("writes nothing when the table read now does not fit", async () => {
@@ -217,11 +232,33 @@ describe("writing to the device (odin-write.ts)", () => {
 });
 
 describe("the install card", () => {
+  // The browser's WebUSB, as far as the page uses it: the tablet in a download mode is one USBDevice; leaving and entering
+  // download mode again makes a new one (the browser keeps the permission, so getDevices lists it).
+  let usb: { present: USBDevice[]; listeners: Record<string, ((e: any) => void)[]>; requestDevice: ReturnType<typeof vi.fn>;
+    getDevices: () => Promise<USBDevice[]>; addEventListener: (k: string, f: any) => void; removeEventListener: () => void };
+  const tablet = () => ({ vendorId: 0x04e8, productId: 0x685d, id: Math.random() }) as unknown as USBDevice;
+  function fakeUsb(seeAgain = true) {
+    usb = { present: [], listeners: {}, requestDevice: vi.fn(async () => { const d = usb.present[0] || tablet(); if (!usb.present.length) usb.present.push(d); return d; }),
+      getDevices: async () => [...usb.present], addEventListener: (k, f) => { (usb.listeners[k] ||= []).push(f); }, removeEventListener: () => {} };
+    (usb as any).seeAgain = seeAgain;
+    Object.defineProperty(navigator, "usb", { value: usb, configurable: true });
+  }
+  /** Leave download mode (the device goes) and, unless `stay`, enter it again (a new device). */
+  async function leaveAndEnter(stay = false) {
+    for (const d of usb.present.splice(0)) for (const f of usb.listeners.disconnect || []) f({ device: d });
+    if (!stay) {
+      const d = tablet();
+      if ((usb as any).seeAgain) usb.present.push(d);
+      for (const f of usb.listeners.connect || []) f({ device: d });
+    }
+    await flushPromises();
+  }
+
   async function page() {
     vi.mocked(getJson).mockResolvedValue({ manager: "0.3.6", channels: [{ channel: "stable", present: true, profile: profile(), problems: [] }] });
     vi.mocked(readPit).mockResolvedValue(PIT);
     Object.defineProperty(window, "isSecureContext", { value: true, configurable: true });
-    Object.defineProperty(navigator, "usb", { value: { requestDevice: vi.fn().mockResolvedValue({}) }, configurable: true });
+    fakeUsb();
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       const name = decodeURIComponent(url.split("/").pop()!);
       const blob = name === "cache.img" ? FILES.cache : name === "vbmeta.img" ? FILES.vbmeta : FILES.boot;
@@ -238,6 +275,7 @@ describe("the install card", () => {
     expect(wrapper.find("[data-write=trial-first]").exists()).toBe(true);
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
+    await leaveAndEnter();
     const button = () => wrapper.find("#kachel-install-write");
     expect(button().attributes("disabled")).toBeDefined();
     await wrapper.find("#kachel-install-prepare").trigger("click");
@@ -251,7 +289,8 @@ describe("the install card", () => {
     await vi.waitFor(() => expect(wrapper.find("[data-write=done]").exists()).toBe(true));
     expect(asked).toHaveLength(1);
     expect(flashed()).toEqual(["flash CACHE 1000", "flash VBMETA 400", "flash BOOT 800"]);
-    expect((navigator as any).usb.requestDevice, "the device of the trial is written to, not chosen again").toHaveBeenCalledTimes(1);
+    expect(usb.requestDevice, "the new device the page saw is written to; the browser was asked only for the trial").toHaveBeenCalledTimes(1);
+    expect(calls.slice(0, 3), "a fresh handshake, the writing session the first of this download mode").toEqual(["new", "initialize", "begin"]);
   });
 
   it("says CACHE written in part, not the bootloader, when the transfer breaks half way", async () => {
@@ -260,6 +299,7 @@ describe("the install card", () => {
     const wrapper = await page();
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
+    await leaveAndEnter();
     await wrapper.find("#kachel-install-prepare").trigger("click");
     await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
     await wrapper.find("[data-confirm=unlocked] input").setValue(true);
@@ -279,6 +319,7 @@ describe("the install card", () => {
     const wrapper = await page();
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
+    await leaveAndEnter();
     await wrapper.find("#kachel-install-prepare").trigger("click");
     await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
     await wrapper.find("[data-confirm=unlocked] input").setValue(true);
@@ -293,35 +334,65 @@ describe("the install card", () => {
     expect(wrapper.find("[data-write=partial]").exists()).toBe(false);
   });
 
-  it("keeps the trial when the tablet leaves and enters download mode, and installs on the new device with a fresh handshake (0.3.11)", async () => {
+  async function ready(wrapper: ReturnType<typeof mount>) {
+    await wrapper.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
+    await wrapper.find("[data-confirm=unlocked] input").setValue(true);
+    await wrapper.find("[data-confirm=wipe] input").setValue(true);
+  }
+
+  it("never writes in the trial's download mode: Install stays closed and says how to enter it again (0.3.12)", async () => {
     answerDialogs(true);
     const wrapper = await page();
-    // The browser's USB: the trial's device, then the same tablet in a new download mode (a new USBDevice object).
-    const trialDevice = { name: "trial" } as unknown as USBDevice, freshDevice = { name: "fresh" } as unknown as USBDevice;
-    let onDisconnect: ((e: any) => void) | null = null;
-    const requestDevice = vi.fn().mockResolvedValueOnce(trialDevice).mockResolvedValueOnce(freshDevice);
-    Object.defineProperty(navigator, "usb", { value: { requestDevice, addEventListener: (_: string, f: any) => { onDisconnect = f; },
-      removeEventListener: () => {} }, configurable: true });
-    wrapper.unmount();
-    const page2 = mount(InstallerView);
+    await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
-    await page2.find("#kachel-install-trial").trigger("click");
+    await ready(wrapper);
+    expect(wrapper.find("[data-write=mode]").attributes("data-mode")).toBe("here");
+    expect(wrapper.find("[data-write=mode]").text()).toContain("Leiser und Ein/Aus 7 s halten.");
+    expect(wrapper.find("[data-write=mode]").text()).toContain("Lauter und Leiser halten.");
+    expect(wrapper.find("#kachel-install-write").attributes("disabled")).toBeDefined();
+    await wrapper.find("#kachel-install-write").trigger("click");
     await flushPromises();
-    onDisconnect!({ device: trialDevice });
+    expect(calls, "nothing went to the device").toEqual([]);
+    await leaveAndEnter(true);
+    expect(wrapper.find("[data-write=mode]").attributes("data-mode")).toBe("away");
+    await leaveAndEnter();
+    await vi.waitFor(() => expect(wrapper.find("[data-write=mode]").attributes("data-mode")).toBe("back"));
+    expect(wrapper.find("#kachel-install-write").attributes("disabled")).toBeUndefined();
+    await wrapper.find("#kachel-install-write").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-write=done]").exists()).toBe(true));
+    expect(wrapper.find("pre").text()).toContain("connection: fresh handshake, first session of this download mode");
+  });
+
+  it("sees the device leave without the disconnect event, from the browser's list alone", async () => {
+    answerDialogs(true);
+    const wrapper = await page();
+    await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
-    expect(page2.find("[data-write=trial-first]").exists(), "the trial still counts").toBe(false);
-    expect(page2.find("[data-write=fresh]").exists()).toBe(true);
-    await page2.find("#kachel-install-prepare").trigger("click");
-    await vi.waitFor(() => expect(page2.find("#kachel-install-prepare").text()).toContain("✓"));
-    await page2.find("[data-confirm=unlocked] input").setValue(true);
-    await page2.find("[data-confirm=wipe] input").setValue(true);
-    await page2.find("#kachel-install-write").trigger("click");
-    await vi.waitFor(() => expect(page2.find("[data-write=done]").exists()).toBe(true));
-    expect(requestDevice, "installing chose the tablet anew").toHaveBeenCalledTimes(2);
-    // A fresh handshake and the writing session as the first one: no session ends before it begins.
-    expect(calls.slice(0, 4)).toEqual(["new", "initialize", "begin", "part size 1048576"]);
-    expect(page2.find("pre").text()).toContain("connection: fresh handshake, first session of this download mode");
-    page2.unmount();
+    await ready(wrapper);
+    usb.listeners = {};                                  // no events at all
+    usb.present.splice(0, 1, tablet());                  // the trial's device gone, a new one there
+    await vi.waitFor(() => expect(wrapper.find("[data-write=mode]").attributes("data-mode")).toBe("back"), { timeout: 2500 });
+    await wrapper.find("#kachel-install-write").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-write=done]").exists()).toBe(true));
+  });
+
+  it("asks the browser for the tablet when it does not list the new one, and writes nothing on a tablet without a fresh handshake", async () => {
+    answerDialogs(true);
+    const wrapper = await page();
+    (usb as any).seeAgain = false;
+    await wrapper.find("#kachel-install-trial").trigger("click");
+    await flushPromises();
+    await ready(wrapper);
+    await leaveAndEnter();
+    expect(wrapper.find("[data-write=mode]").attributes("data-mode")).toBe("away");
+    // The chooser gives a device whose bootloader does not answer the handshake (it still is the old download mode).
+    initializeFails = true;
+    await wrapper.find("#kachel-install-write").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-write=fresh]").exists()).toBe(true));
+    expect(usb.requestDevice).toHaveBeenCalledTimes(2);
+    expect(calls.filter((c) => !["new", "initialize", "close"].includes(c)), "nothing but the handshake").toEqual([]);
+    expect(wrapper.find("[data-write=fresh]").text()).toContain("never writes in the download mode of the trial");
   });
 
   it("writes nothing when the last question is answered no", async () => {
@@ -329,6 +400,7 @@ describe("the install card", () => {
     const wrapper = await page();
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
+    await leaveAndEnter();
     await wrapper.find("#kachel-install-prepare").trigger("click");
     await vi.waitFor(() => expect(wrapper.find("#kachel-install-prepare").text()).toContain("✓"));
     await wrapper.find("[data-confirm=unlocked] input").setValue(true);
@@ -344,6 +416,7 @@ describe("the install card", () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
+    await leaveAndEnter();
     await wrapper.find("#kachel-install-prepare").trigger("click");
     await vi.waitFor(() => expect(wrapper.find("[data-prepare=failed]").exists()).toBe(true));
     expect(wrapper.find("[data-prepare=failed]").text()).toContain("Nothing was written");
@@ -360,6 +433,7 @@ describe("the install card", () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, blob: async () => bytes(1000, 9) }) as any));
     await wrapper.find("#kachel-install-trial").trigger("click");
     await flushPromises();
+    await leaveAndEnter();
     await wrapper.find("#kachel-install-prepare").trigger("click");
     await vi.waitFor(() => expect(wrapper.find("[data-prepare=failed]").exists()).toBe(true));
     expect(wrapper.find("#kachel-install-write").attributes("disabled")).toBeDefined();

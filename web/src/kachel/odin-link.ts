@@ -23,8 +23,22 @@ export function describeAnswer(bytes: Uint8Array | null): string {
   return `${type === null ? "" : `type ${type} (0x${type.toString(16)}), `}${bytes.length} bytes: ${hex}`;
 }
 
-/** Open the device: the handshake the first time this page talks to it, a resumed connection after that. */
-export async function openLink(usb: USBDevice, log: (line: string) => void = () => {}): Promise<Link> {
+/** This page already shook hands with this very USBDevice: it is still in the download mode of that session (a device that
+ * left and entered download mode again is a new USBDevice for the browser). */
+export function hadSession(usb: USBDevice): boolean {
+  return shaken.has(usb);
+}
+
+/** The writing found a device of a download mode in which a session already ran (0.3.12): nothing was sent. */
+export class SameDownloadMode extends Error {}
+
+/** Open the device: the handshake the first time this page talks to it, a resumed connection after that. `fresh` (the
+ * writing, 0.3.12): never resume – a device this page already had a session with is refused before anything is sent. */
+export async function openLink(usb: USBDevice, log: (line: string) => void = () => {}, fresh = false): Promise<Link> {
+  if (fresh && shaken.has(usb)) {
+    log("refused: a session already ran in this download mode (no resume for the writing)");
+    throw new SameDownloadMode("a session already ran in this download mode");
+  }
   const device = new OdinDevice(usb, { timeout: 15000, logging: false, logger: (_level, ...data) => log(data.map(String).join(" ")) });
   const wire: Wire = { sent: 0, last: null };
   const transport = device.transport;

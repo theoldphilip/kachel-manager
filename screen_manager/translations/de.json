@@ -5204,7 +5204,12 @@
         "trial_first": "Erst den Probelauf oben machen. Installieren geht nur, wenn das Gerät zum Profil passt.",
         "not_allowed": "Dieses Profil darf so nicht geschrieben werden, es wird nichts installiert.",
         "hint": "Erst die Dateien laden und prüfen, dann alles unten bestätigen. Beim Installieren liest der Browser die Partitionstabelle noch einmal und schreibt in dieser Reihenfolge.",
-        "fresh": "Das Tablet war getrennt (Download-Modus neu betreten): Beim Installieren wählt der Browser es neu aus und verbindet sich frisch mit Handshake, ohne Sitzung davor. Die Partitionstabelle wird dabei noch einmal gelesen und geprüft.",
+        "fresh": "Nichts geschrieben: Der Kachel Manager schreibt nie in denselben Download-Modus wie der Probelauf, und das Tablet hat keine frische Anmeldung angenommen. Download-Modus verlassen und neu betreten (Schritte oben), dann noch einmal „Installieren“.",
+        "mode": {
+          "here": "Vor dem Installieren: Download-Modus jetzt verlassen und neu betreten. „Installieren“ bleibt bis dahin gesperrt.",
+          "away": "Tablet getrennt. Jetzt den Download-Modus neu betreten, dann „Installieren“ (der Browser fragt nach dem Tablet).",
+          "back": "Tablet neu im Download-Modus verbunden – bereit zum Installieren."
+        },
         "ask": "Kachel OS {version} jetzt auf {device} installieren? Alles auf dem Gerät wird gelöscht.",
         "start": "Kachel OS installieren",
         "writing": "Schreibe …",

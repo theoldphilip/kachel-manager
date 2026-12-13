@@ -208,7 +208,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   T510 02.12. – frischer Handshake = frischer Download-Modus). Seite: `modeState` here/away/back aus `navigator.usb.getDevices()` (jede
   Sekunde) + connect/disconnect; „Installieren“ erst bei away/back, nimmt das neue Gerät aus der Liste oder den Browser-Dialog, nie
   `trialUsb`; Schritte aus `leave_mode` + `mode_entry`. Probelauf-Ergebnis bleibt; PIT wird in der Schreibsitzung neu geprüft. Protokoll
-  „fresh handshake …“/„resume …“ (Resume nur noch beim Probelauf).
+  „fresh handshake …“/„resume …“ (Resume nur noch beim Probelauf). **Am T510 bestätigt** (zentrale 14.12.): Probelauf → Download-Modus neu → Installieren mit
+  frischem Handshake, Sitzungsende bestätigt, Tablet startete selbst neu. Ursache der 0.3.9–0.3.11-Fehler war also das Resume (Hypothese B).
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.

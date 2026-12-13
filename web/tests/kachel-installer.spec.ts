@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { comparePit, neverHit, say, type InstallProfile } from "../src/kachel/installer";
+import { comparePit, neverHit, samsungRecovery, say, type InstallProfile } from "../src/kachel/installer";
 import type { PitRead } from "../src/kachel/odin-readonly";
 
 vi.mock("../src/api", () => ({ api: vi.fn(), getJson: vi.fn(), send: vi.fn() }));
@@ -95,5 +95,15 @@ describe("the installer page", () => {
     await flushPromises();
     expect(wrapper.find("[data-browser=insecure]").exists()).toBe(true);
     expect(wrapper.find("[data-profile=none]").exists()).toBe(true);
+  });
+});
+
+describe("the box about Samsung's recovery (wish wohnzimmer-firmware, 2026-12-13)", () => {
+  it("is for a Samsung tablet whose plan writes CACHE, never for another", () => {
+    expect(samsungRecovery(PROFILE, ["CACHE", "VBMETA", "BOOT"])).toBe(true);
+    expect(samsungRecovery({ ...PROFILE, usb: [{ vid: "04E8", pid: "685D" }] }, ["CACHE"])).toBe(true);
+    expect(samsungRecovery(PROFILE, ["BOOT"]), "no CACHE written, no recovery").toBe(false);
+    expect(samsungRecovery({ ...PROFILE, board: "fire8", usb: [{ vid: "0e8d", pid: "0003" }] }, ["cache", "boot"])).toBe(false);
+    expect(samsungRecovery(null, ["CACHE"])).toBe(false);
   });
 });

@@ -5221,7 +5221,12 @@
         "partial": "“{part}” is written only in part; the transfer broke off half way. After leaving the download mode the tablet shows “An error has occurred while updating the device software …” – Samsung's mark for a flash that broke off; it goes once a flash runs through completely. So: switch the tablet off, enter the download mode again (steps above), reload the page, run the trial and install again.",
         "partial_boot": "BOOT is written only in part. Stay in download mode and install again; after a break the tablet otherwise shows “An error has occurred while updating the device software …”.",
         "unconfirmed": "Every partition is written and was confirmed one by one ({parts}). Only the end of the session was not confirmed by the tablet – not a refusal, not the bootloader. Samsung does not count the flash as complete this way: after leaving the download mode the tablet shows “An error has occurred while updating the device software …”.",
-        "answer": "the device's last answer:"
+        "answer": "the device's last answer:",
+        "recovery": {
+          "title": "If Samsung's recovery appears",
+          "text": "After CACHE is written, the tablet usually starts Samsung's recovery once (for example \"Failed to mount /cache\"). Choose \"Reboot system now\" with the volume keys and confirm with the power key. Never choose \"Wipe cache partition\" or \"Wipe data/factory reset\" – that deletes Kachel again."
+        },
+        "again": "The tablet is back in download mode instead of starting Kachel. Leave download mode; if Samsung's recovery appears then, choose \"Reboot system now\" (see above)."
       },
       "prepare": {
         "start": "Fetch and check the files",

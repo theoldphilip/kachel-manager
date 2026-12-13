@@ -18,6 +18,8 @@ import kachel
 import kachel_board
 import kachel_device
 
+# The grid of a bare entry whose board has no fixed shape (the Laufband's, 0.1.14).
+LAUFBAND = {'width': 1600, 'height': 720, 'columns': 4, 'rows': 2}
 PREFIX = 'kachel:'
 BOARD_SENSOR = 'Kachel board'
 GONE = ('unavailable', 'unknown', None)
@@ -106,10 +108,12 @@ def inventory_entries(manager, screens):
     """The bare entries as the editor's inventory lists screens: a Spezialanzeige without pages, nothing to send."""
     out = []
     for entry in bare(manager, screens):
+        # Its base board's glass (kachel_board.SHAPES: the living room's 1920x1200, Spur W5), else the Laufband's.
+        shape = kachel_board.shape_of_board(kachel_board.board(manager, entry)) or dict(LAUFBAND)
         out.append({**entry, 'firmware': None, 'board': 'unknown', 'package': None,
                     # A grid, though no page goes to it: the editor opens a screen only with one (its document's
                     # layout needs a grid), and without it showed the empty page instead of the tabs (Laufband, 0.1.14).
-                    'shape': {'width': 1600, 'height': 720, 'columns': 4, 'rows': 2}, 'source_grid': {'columns': 4, 'rows': 2},
+                    'shape': shape, 'source_grid': {'columns': shape['columns'], 'rows': shape['rows']},
                     'layout': {'title': entry['name'], 'tiles': []}, 'page_document': None,
                     'page_capability': 'offline', 'page_last_capability': None, 'page_delivery': 'waiting',
                     'delivery': '', 'in_sync': True, 'settings': None, 'screensaver': None, 'update': None,

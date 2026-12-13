@@ -20,6 +20,17 @@ DEVICES = {
 # a reset clears only kacheld's data, and the tablet itself stays Android.
 APP_BOARDS = {'light'}
 GONE = (None, '', 'unknown', 'unavailable')
+# What each base board draws on, as its kacheld reports it in "Screen layout" (echod tessera/board_gta3xl.go screenGrid):
+# the editor's preview while the tablet says nothing, offline or before its first connect (Spur W5, 2026-12-14). What
+# the tablet reports wins (core.shape_of). Kachel light reports its own; an Android tablet's glass is not one size.
+SHAPES = {
+    'fire8': {'width': 1280, 'height': 800, 'columns': 4, 'rows': 3, 'look': 'standard'},
+    'a12s': {'width': 1600, 'height': 720, 'columns': 4, 'rows': 2},
+    'gta3xl': {'width': 1920, 'height': 1200, 'columns': 4, 'rows': 3, 'look': 'standard'},
+}
+# The board in the model Home Assistant keeps for the device even while it is offline (echod layout.Model, e.g.
+# "Galaxy Tab A 10.1 (SM-T510) – Kachel"; the device registry's `model`).
+MODELS = (('SM-T510', 'gta3xl'), ('Fire HD 8', 'fire8'), ('SM-A127F', 'a12s'), ('Kachel light', 'light'))
 
 
 def info(manager, screen):
@@ -57,3 +68,35 @@ def info(manager, screen):
     return {'version': version, 'board': board, 'device': DEVICES.get(board, board) if board else None,
             **({'app': True} if board in APP_BOARDS else {}),
             'battery': found.get('battery'), 'theme': found.get('theme')}
+
+
+def board_of_model(model):
+    """The Kachel board a device registry `model` names, or None."""
+    if not isinstance(model, str):
+        return None
+    return next((board for word, board in MODELS if word in model), None)
+
+
+def board_of_devices(device, devices):
+    """The board of a screen's inbox device from its own model or the tablet's it hangs under (`via_device_id`)."""
+    device = device if isinstance(device, dict) else {}
+    top = devices.get(device.get('via_device_id')) if isinstance(devices, dict) else None
+    return board_of_model(device.get('model')) or board_of_model((top or {}).get('model'))
+
+
+def shape_of_board(board):
+    """A copy of the base board's preview shape, or None for a board without a fixed one."""
+    shape = SHAPES.get(board)
+    return dict(shape) if shape else None
+
+
+def board(manager, screen):
+    """The board of a screen's tablet: its "Kachel board" sensor, else the model Home Assistant keeps for it; None."""
+    found = (info(manager, screen) or {}).get('board')
+    if found:
+        return found
+    ids = kachel_device.devices_of(manager, screen)
+    for device in getattr(manager.ha, 'devices', None) or []:
+        if isinstance(device, dict) and device.get('id') in ids and board_of_model(device.get('model')):
+            return board_of_model(device.get('model'))
+    return None

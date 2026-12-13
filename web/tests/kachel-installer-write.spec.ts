@@ -293,6 +293,28 @@ describe("the install card", () => {
     expect(calls.slice(0, 3), "a fresh handshake, the writing session the first of this download mode").toEqual(["new", "initialize", "begin"]);
   });
 
+  it("shows Samsung's recovery in a box of its own after the writing, and a tablet back in download mode (wish wohnzimmer-firmware)", async () => {
+    answerDialogs(true);
+    const wrapper = await page();
+    await wrapper.find("#kachel-install-trial").trigger("click");
+    await flushPromises();
+    await leaveAndEnter();
+    await ready(wrapper);
+    expect(wrapper.find("[data-write=recovery]").exists(), "not before the writing").toBe(false);
+    await wrapper.find("#kachel-install-write").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-write=done]").exists()).toBe(true));
+    const box = wrapper.find("[data-write=recovery]").text();
+    expect(box).toContain("Reboot system now");
+    expect(box).toContain("Wipe cache partition");
+    expect(box).toContain("Failed to mount /cache");
+    expect(wrapper.find("[data-write=again]").exists(), "the device just written is no new download mode").toBe(false);
+    await leaveAndEnter(true);                           // it restarts
+    expect(wrapper.find("[data-write=again]").exists()).toBe(false);
+    await leaveAndEnter();                               // and comes back in download mode instead of starting
+    await vi.waitFor(() => expect(wrapper.find("[data-write=again]").exists()).toBe(true));
+    expect(wrapper.find("[data-write=again]").text()).toContain("Leiser und Ein/Aus 7 s halten.");
+  });
+
   it("says CACHE written in part, not the bootloader, when the transfer breaks half way", async () => {
     answerDialogs(true);
     refuse("end", 9);
@@ -332,6 +354,7 @@ describe("the install card", () => {
     expect(text).not.toContain("Bootloader not unlocked");
     expect(wrapper.find("[data-write=failed]").exists()).toBe(false);
     expect(wrapper.find("[data-write=partial]").exists()).toBe(false);
+    expect(wrapper.find("[data-write=recovery]").exists(), "every partition went through: the next start meets the recovery too").toBe(true);
   });
 
   async function ready(wrapper: ReturnType<typeof mount>) {

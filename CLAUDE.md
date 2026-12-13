@@ -235,6 +235,16 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Wohnzimmer unverändert). `kachel_device.NOT_ON_APP` (Kanal, anderer Slot) fehlen, Abschnitt Updates `app` → Hinweis APK;
   Gesundheit `app` (Kanal leer, Hinweis Akku/WLAN); Protokoll nur `kacheld`; Entfernen-Hinweis „Tablet bleibt Android“. Texte
   `editor.kachel_light.*`. Tests in `test_kachel_board/_device/_health`, `web/tests/kachel-light.spec.ts`. Integration 0.8.2 @4d527ae.
+- **Wohnzimmer als Basis-Board** (14.12., Spur W5, Basis N5 von `wohnzimmer-app`): Der T510 meldet sich mit echod 4.0.0-b1 als
+  `_kachel._tcp`, Board `gta3xl`, „Screen layout“ `1920x1200 4x3 standard`. Was das Gerät meldet, gilt immer. Meldet es nichts (offline,
+  vor dem ersten Verbinden), zeichnet der Editor es als sein Board statt als kleinsten Bildschirm: `kachel_board.SHAPES` (fire8, a12s,
+  gta3xl), Board aus dem Sensor oder aus dem `model` der HA-Geräteregistrierung (`MODELS`, z. B. „(SM-T510)“; `core.kachel_shape`,
+  `kachel_bare` statt fest 1600×720). Geräteeinstellungen: `kachel_device.SECTIONS` passt (gleiche Namen wie 2.6.1); die
+  Wohnzimmer-Zeilen (Kalender, Auto, Haustür) sind am Gerät, keine HA-Entitäten. Annahme durch die Integration braucht `gta3xl` in
+  `SUPPORTED_BOARDS` (`kachel-verbindung-plugin`, danach `tools/kachel_integration_copy.sh`). Installer: Kasten „Samsungs
+  Wiederherstellung“ nach dem Schreiben (Samsung-USB 04e8 und CACHE im Plan, `installer.samsungRecovery`; Wunsch `wohnzimmer-firmware`),
+  Kasten „wieder im Download-Modus“, wenn nach „Fertig“ ein neues Download-Gerät erscheint. Tests `tests/test_kachel_board.py`,
+  `web/tests/kachel-installer(-write).spec.ts`.
 - **Kachel light einrichten** (30.11., Plan von `zentrale`, Philip P1–P5): Seite im KM spricht adb über WebUSB (ersetzt `kiosk.sh`).
   **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
   einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das

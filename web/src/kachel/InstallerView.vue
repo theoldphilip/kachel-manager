@@ -9,7 +9,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getJson } from "../api";
 import { askConfirm } from "../composables/useConfirm";
 import { editorLanguage, t } from "../i18n";
-import { browserCheck, comparePit, downloadFile, DownloadFailed, say, writePlan, type Channel, type CheckRow, type WriteStep } from "./installer";
+import { browserCheck, comparePit, downloadFile, DownloadFailed, samsungRecovery, say, writePlan, type Channel, type CheckRow, type WriteStep } from "./installer";
 import { readPit, type PitRead } from "./odin-readonly";
 import { install, NeedsFreshMode, NotWritten, SESSION_END, WriteFailed, type StepState } from "./odin-write";
 import { hadSession } from "./odin-link";
@@ -110,6 +110,9 @@ const canPrepare = computed(() => Boolean(plan.value?.ok && !preparing.value && 
 const canInstall = computed(() => Boolean(plan.value?.ok && prepared.value && allTicked.value && browser.usb && !busy.value && !writing.value
   && phase.value !== "done" && (modeState.value === "away" || modeState.value === "back")));
 const mb = (bytes: number) => (bytes / 1048576).toFixed(1);
+// Samsung's recovery after CACHE: once every partition went through (done, or only the session end unanswered).
+const recovery = computed(() => (phase.value === "done" || phase.value === "unconfirmed")
+  && samsungRecovery(profile.value, (plan.value?.ok ? plan.value.steps : []).map((step) => step.partition)));
 
 async function prepare() {
   const chosenPlan = plan.value;
@@ -147,6 +150,8 @@ async function installNow() {
       step: (index, state) => { steps.value = steps.value.map((s, i) => (i === index ? { ...s, state } : s)); },
     });
     phase.value = "done";
+    // The written device had its session: from now on only a new one in download mode is "back" (the box "again").
+    await watchMode();
   } catch (error: any) {
     if (error?.name === "NotFoundError") { phase.value = ""; writeError.value = t("editor.kachel_install.no_device"); }
     else if (error instanceof NeedsFreshMode) { phase.value = "fresh"; writeError.value = String(error.message); void watchMode(); }
@@ -261,6 +266,16 @@ async function installNow() {
             <button type="button" class="btn primary" id="kachel-install-write" :disabled="!canInstall" @click="installNow">
               {{ writing ? t("editor.kachel_install.write.writing") : t("editor.kachel_install.write.start") }}</button>
             <p v-if="phase === 'done'" class="hint" data-write="done"><b>{{ t("editor.kachel_install.write.done") }}</b> {{ say(profile.after.text, lang()) }}</p>
+            <!-- Wish of wohnzimmer-firmware (2026-12-13): Samsung starts its recovery once after CACHE; a box of its own, not only
+                 the profile's text. While the page still watches: the tablet back in download mode instead of starting. -->
+            <div v-if="recovery" class="install-recovery" data-write="recovery">
+              <b>{{ t("editor.kachel_install.write.recovery.title") }}</b>
+              <p>{{ t("editor.kachel_install.write.recovery.text") }}</p>
+            </div>
+            <div v-if="phase === 'done' && modeState === 'back'" class="hint warn" data-write="again">
+              <b>{{ t("editor.kachel_install.write.again") }}</b>
+              <span v-for="(step, i) in profile.leave_mode || []" :key="i"> {{ say(step.text, lang()) }}</span>
+            </div>
             <p v-if="phase === 'fresh'" class="hint warn" data-write="fresh">{{ t("editor.kachel_install.write.fresh") }} ({{ writeError }})</p>
             <p v-if="phase === 'refused'" class="hint warn" data-write="refused">{{ t("editor.kachel_install.write.refused") }} {{ writeError }}</p>
             <p v-if="phase === 'failed' && partial" class="hint warn" data-write="partial">
@@ -291,5 +306,7 @@ async function installNow() {
 pre { max-height: 240px; overflow: auto; font-size: 11px; }
 .install-confirm { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .install-plan { margin: 10px 0; padding-left: 18px; font-family: monospace; font-size: 12px; }
+.install-recovery { border: 2px solid #E0A030; border-radius: 10px; padding: 10px 14px; background: rgba(224, 160, 48, 0.08); }
+.install-recovery p { margin: 6px 0 0; }
 .install-prepare { display: grid; gap: 6px; justify-items: start; margin: 8px 0; }
 </style>

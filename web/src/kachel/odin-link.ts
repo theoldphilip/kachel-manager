@@ -34,10 +34,12 @@ export async function openLink(usb: USBDevice, log: (line: string) => void = () 
   try {
     if (shaken.has(usb)) {
       await device.transport.connect(device.deviceOptions.timeout);
-      log("resume: connected without a new handshake");
+      log("resume: connected without a new handshake (a session already ran in this download mode)");
       return { device, resumed: true, wire };
     }
+    log("fresh handshake: ODIN → LOKE");
     await device.initialize();
+    log("fresh handshake: done");
   } catch (error) {
     // Let go of the device, so the next attempt can claim it.
     await device.close().catch(() => undefined);

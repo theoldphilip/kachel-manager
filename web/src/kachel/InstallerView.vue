@@ -26,11 +26,16 @@ const log = ref<string[]>([]);
 const lang = () => editorLanguage();
 // Stage 2: the PIT of the trial, the confirmations ticked, and the writing itself.
 const trialPit = ref<PitRead | null>(null);
-// The device of the trial: the writing uses this very one, so its connection resumes without a second handshake
-// (odin-link.ts). Unplugged or started anew, the trial no longer counts.
+// The device of the trial: while it stays plugged in, the writing uses this very one and its connection resumes without a
+// second handshake (odin-link.ts). 0.3.11 (T510 2026-12-13: after the trial's session the bootloader never confirmed the end
+// of the writing session; Heimdall wrote in a fresh download mode): unplugged or started anew, only the device is forgotten,
+// the trial's result stays. Installing then asks for the device in the click and shakes hands afresh, so the writing session
+// is the first one of this download mode, as with Heimdall. The writing reads the PIT again in its own session and checks it
+// with writePlan, so a trial from before cannot let anything through.
 let trialUsb: USBDevice | null = null;
+const freshDevice = ref(false);
 function gone(event: Event) {
-  if ((event as USBConnectionEvent).device === trialUsb) { trialUsb = null; trialPit.value = null; result.value = null; }
+  if ((event as USBConnectionEvent).device === trialUsb) { trialUsb = null; freshDevice.value = true; }
 }
 onMounted(() => { if ("usb" in navigator) navigator.usb.addEventListener?.("disconnect", gone); });
 onUnmounted(() => { if ("usb" in navigator) navigator.usb.removeEventListener?.("disconnect", gone); });
@@ -71,6 +76,7 @@ async function trial() {
     result.value = comparePit(profile.value, pit);
     trialPit.value = result.value.ok ? pit : null;
     trialUsb = result.value.ok ? usb : null;
+    freshDevice.value = false;
     prepared.value = null;
   } catch (error: any) {
     trialError.value = error?.name === "NotFoundError" ? t("editor.kachel_install.no_device") : String(error?.message || error);
@@ -205,6 +211,7 @@ async function installNow() {
           <p v-else-if="plan && !plan.ok" class="hint warn" data-write="refused-plan">{{ t("editor.kachel_install.write.not_allowed") }} ({{ plan.why }})</p>
           <template v-else>
             <p class="hint">{{ t("editor.kachel_install.write.hint") }}</p>
+            <p v-if="freshDevice" class="hint" data-write="fresh">{{ t("editor.kachel_install.write.fresh") }}</p>
             <label v-for="c in profile.confirm" :key="c.id" class="install-confirm" :data-confirm="c.id">
               <input type="checkbox" :checked="Boolean(ticked[c.id])" :disabled="writing || phase === 'done'"
                 @change="ticked = { ...ticked, [c.id]: ($event.target as HTMLInputElement).checked }" />

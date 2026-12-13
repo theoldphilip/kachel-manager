@@ -293,6 +293,37 @@ describe("the install card", () => {
     expect(wrapper.find("[data-write=partial]").exists()).toBe(false);
   });
 
+  it("keeps the trial when the tablet leaves and enters download mode, and installs on the new device with a fresh handshake (0.3.11)", async () => {
+    answerDialogs(true);
+    const wrapper = await page();
+    // The browser's USB: the trial's device, then the same tablet in a new download mode (a new USBDevice object).
+    const trialDevice = { name: "trial" } as unknown as USBDevice, freshDevice = { name: "fresh" } as unknown as USBDevice;
+    let onDisconnect: ((e: any) => void) | null = null;
+    const requestDevice = vi.fn().mockResolvedValueOnce(trialDevice).mockResolvedValueOnce(freshDevice);
+    Object.defineProperty(navigator, "usb", { value: { requestDevice, addEventListener: (_: string, f: any) => { onDisconnect = f; },
+      removeEventListener: () => {} }, configurable: true });
+    wrapper.unmount();
+    const page2 = mount(InstallerView);
+    await flushPromises();
+    await page2.find("#kachel-install-trial").trigger("click");
+    await flushPromises();
+    onDisconnect!({ device: trialDevice });
+    await flushPromises();
+    expect(page2.find("[data-write=trial-first]").exists(), "the trial still counts").toBe(false);
+    expect(page2.find("[data-write=fresh]").exists()).toBe(true);
+    await page2.find("#kachel-install-prepare").trigger("click");
+    await vi.waitFor(() => expect(page2.find("#kachel-install-prepare").text()).toContain("✓"));
+    await page2.find("[data-confirm=unlocked] input").setValue(true);
+    await page2.find("[data-confirm=wipe] input").setValue(true);
+    await page2.find("#kachel-install-write").trigger("click");
+    await vi.waitFor(() => expect(page2.find("[data-write=done]").exists()).toBe(true));
+    expect(requestDevice, "installing chose the tablet anew").toHaveBeenCalledTimes(2);
+    // A fresh handshake and the writing session as the first one: no session ends before it begins.
+    expect(calls.slice(0, 4)).toEqual(["new", "initialize", "begin", "part size 1048576"]);
+    expect(page2.find("pre").text()).toContain("connection: fresh handshake, first session of this download mode");
+    page2.unmount();
+  });
+
   it("writes nothing when the last question is answered no", async () => {
     answerDialogs(false);
     const wrapper = await page();

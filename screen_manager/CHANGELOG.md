@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.11
+
+- **Testversion.** Für den nächsten Installationsversuch am T510; am Gerät noch nicht bestätigt.
+- **Installieren in einem frischen Download-Modus.** Wird das Tablet nach dem Probelauf getrennt, also der Download-Modus verlassen und neu betreten, bleibt das Ergebnis des Probelaufs gültig. „Kachel OS installieren“ wählt das Tablet dann neu aus und meldet sich frisch an (Handshake). So ist die Schreibsitzung die erste in diesem Download-Modus, genau wie bei Heimdall. Die Partitionstabelle wird dabei noch einmal gelesen und geprüft.
+- **Das Protokoll zeigt die Verbindungsart.** Es nennt „fresh handshake“ (frische Anmeldung) oder „resume“ (Fortsetzung nach dem Probelauf).
+
 ## Kachel Manager 0.3.10
 
 - **Testversion.** Für den nächsten Installationsversuch am T510; am Gerät noch nicht bestätigt.

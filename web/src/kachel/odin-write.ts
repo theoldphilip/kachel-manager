@@ -7,7 +7,7 @@
 // the files one after another in the same session, end the session once (with the reboot the profile asks for). Of the Odin
 // library only the connection (odin-link.ts), the PIT read and close are used. A new partition table, an erase of userdata
 // or libmjolnir's own writing are never called (web/tests/kachel-installer-write.spec.ts reads this file to make sure).
-import { describeAnswer, openLink } from "./odin-link";
+import { describeAnswer, openLink, SameDownloadMode } from "./odin-link";
 import { END_AFTER_WRITE, HeimdallSession } from "./odin-heimdall";
 import { writePlan, type InstallProfile, type WriteStep } from "./installer";
 import type { PitRead } from "./odin-readonly";
@@ -17,6 +17,9 @@ export type Hooks = { log?: (line: string) => void; step?: (index: number, state
 
 /** The plan was refused on the device as it is now: nothing was written. */
 export class NotWritten extends Error {}
+/** 0.3.12: the writing needs a download mode of its own – the trial's (or any earlier session's) device, or one that does not
+ * answer the handshake, gets nothing. Leave download mode, enter it again, install. */
+export class NeedsFreshMode extends NotWritten {}
 /** A partition could not be written; `done` partitions before it were. `partial`: data of this partition had gone to the
  * device (more than the opening packets), so it is written in part, not refused at the start. `answer`: the device's last
  * answer as Odin reads it (describeAnswer). */
@@ -36,9 +39,19 @@ export function totalBytes(profile: InstallProfile): number {
 /** Write Kachel OS to the device: `files` are the profile's files by name, already checked. Returns the steps written. */
 export async function install(usb: USBDevice, profile: InstallProfile, files: Map<string, Blob>, hooks: Hooks = {}): Promise<WriteStep[]> {
   const log = hooks.log || (() => {});
-  // On the trial's device the connection resumes (odin-link.ts, Heimdall's --resume); on a device chosen anew it shakes hands.
-  const { device, wire, resumed } = await openLink(usb, log);
-  log(resumed ? "connection: resume after the trial (no new handshake)" : "connection: fresh handshake, first session of this download mode");
+  // 0.3.12: never resume (T510 2026-12-13: after the trial's session the bootloader never confirmed the end of the writing
+  // session; Heimdall wrote in a fresh download mode). The writing shakes hands itself: a device this page already had a session
+  // with is refused before anything is sent, and a bootloader that already had one does not answer the handshake (T510
+  // 2026-12-02) – so a fresh handshake proves a fresh download mode, whatever the browser reports about unplugging.
+  let link;
+  try {
+    link = await openLink(usb, log, true);
+  } catch (error: any) {
+    if (error instanceof SameDownloadMode) throw new NeedsFreshMode("same download mode as the trial");
+    throw new NeedsFreshMode(`no handshake (${String(error?.message || error)})`);
+  }
+  const { device, wire } = link;
+  log("connection: fresh handshake, first session of this download mode");
   // Taking back an empty transfer still on its way (0.3.10, odin-heimdall.ts dropStray): WebUSB has no cancel for one transfer,
   // but releasing the interface aborts the transfers on its endpoints (WebUSB spec, releaseInterface); claiming it again sends
   // nothing to the device. Only if that does not end it: close the device (aborts every transfer) and connect again, the way

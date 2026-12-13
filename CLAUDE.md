@@ -182,8 +182,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   nur, wenn das Gerät beim Schreiben ablehnt (mit „schon geschrieben“). Datei-Route liefert Range (206, Test `FileRange`).
   **Ein Handshake je Download-Modus** (0.3.7, T510 02.12.: nach dem Probelauf „unable to receive packet“): `odin-link.ts` macht den
   Odin-Handshake nur beim ersten Kontakt mit einem USBDevice der Seite, danach `transport.connect` ohne Handshake (wie Heimdall
-  `--resume`); libmjolnir `initialize()` macht ihn sonst immer. Das Schreiben nutzt das Gerät des Probelaufs (`trialUsb`); Abstecken
-  verwirft seit 0.3.11 nur das Gerät, nicht das Probelauf-Ergebnis (siehe unten). Test `web/tests/kachel-odin-link.spec.ts`.
+  `--resume`); libmjolnir `initialize()` macht ihn sonst immer. Seit 0.3.12 schreibt die Seite nie auf dem Gerät des Probelaufs, sondern
+  nur nach neu betretenem Download-Modus mit frischem Handshake (siehe unten). Test `web/tests/kachel-odin-link.spec.ts`.
   **Diagnose** (0.3.8, T510 02.12.: CACHE brach am Ende von Sequenz 2 mit „response types differ“ ab): `odin-link` liest an der
   USB-Schicht mit (`wire.sent`, `wire.last`, nur lesend; libmjolnir loggt ein Paket vor dessen Bytes); `WriteFailed` trägt `partial`
   (> 64 KiB der Partition gesendet) und `answer` (`describeAnswer`: Typ + erste Bytes). Seite: „zum Teil geschrieben, BOOT unverändert“
@@ -202,10 +202,13 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   „after“-ZLP vor dem nächsten Paket zurück (`odin-write` `takeBack`: releaseInterface+claimInterface, sonst transport close+connect),
   „before“-ZLPs bleiben (gleicher Platz wie bei Heimdall); Protokoll nennt jedes späte ZLP. Seite: `phase` `unconfirmed` (Text
   `write.unconfirmed`), wenn nur das Sitzungsende fehlt.
-  **Frischer Handshake** (0.3.11, T510 13.12.: 0.3.10 ohne späte leere Pakete, EndSession wieder ohne Antwort → Verdacht: Sitzung des
-  Probelaufs + Resume im selben Download-Modus; Heimdall schrieb im frischen): `gone()` vergisst beim Abstecken nur `trialUsb`, `trialPit`
-  bleibt (`freshDevice`, Hinweis `write.fresh`); „Installieren“ fragt das Gerät im Klick neu ab → neues USBDevice → `openLink` Handshake,
-  Schreibsitzung ist die erste im Download-Modus. Protokoll: „fresh handshake …“ bzw. „resume …“ (`odin-link`, `odin-write`).
+  **Nie Resume beim Schreiben** (0.3.12, T510 13.12.: mit 0.3.11 lief das Schreiben trotzdem per Resume – Abstecken nicht erkannt bzw. nicht
+  abgewartet): `odin-write` öffnet mit `openLink(usb, log, true)`: Gerät mit Sitzung auf dieser Seite (`hadSession`) → `NeedsFreshMode`,
+  nichts gesendet; Handshake ohne Antwort → `NeedsFreshMode` (der Bootloader nimmt im selben Download-Modus keinen zweiten Handshake an,
+  T510 02.12. – frischer Handshake = frischer Download-Modus). Seite: `modeState` here/away/back aus `navigator.usb.getDevices()` (jede
+  Sekunde) + connect/disconnect; „Installieren“ erst bei away/back, nimmt das neue Gerät aus der Liste oder den Browser-Dialog, nie
+  `trialUsb`; Schritte aus `leave_mode` + `mode_entry`. Probelauf-Ergebnis bleibt; PIT wird in der Schreibsitzung neu geprüft. Protokoll
+  „fresh handshake …“/„resume …“ (Resume nur noch beim Probelauf).
 - **Symbol in der Seitenleiste** (28.11., Philip: Entwurf A): `panel_icon: kachel:mark`. HA zeichnet nur `mdi:` oder ein per Frontend-Modul
   angemeldetes Icon-Set (`window.customIcons`); das Modul `kachel-icons.js` liefert die Kachel-Integration ab 0.7.0 (`icons.py`). Die Pfade
   macht `tools/kachel_sidebar_icon.py` (Entwürfe und Vorschau in `design/seitenleiste/`). Ohne geladene Integration bleibt das Symbol leer.

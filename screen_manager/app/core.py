@@ -2998,6 +2998,13 @@ def screen_items(registry):
     """The ESPHome entities that describe a screen; the subset `discover_screens` needs."""
     return [item for item in registry if kachel.ours(item) and item.get('original_name') in SCREEN_ENTITY_NAMES]
 
+def kachel_shape(device, device_map):
+    """Kachel Manager: a Kachel tablet that reports no shape (offline) is drawn as its base board, known from the model
+    Home Assistant keeps for it (kachel_board.SHAPES; Spur W5, the living room's gta3xl); None for anything else."""
+    import kachel_board
+    return kachel_board.shape_of_board(kachel_board.board_of_devices(device, device_map))
+
+
 def discover_screens(registry, states, devices, areas):
     """Paired screens: every enabled ESPHome inbox with the diagnostics of its device."""
     device_map = {d['id']: d for d in devices}
@@ -3050,7 +3057,7 @@ def discover_screens(registry, states, devices, areas):
                         # What the screen says it looks like (firmware 0.2.80): the canvas and the cells of a
                         # page. The editor draws its mockup from this instead of guessing from the board.
                         # (`layout` is taken: that is the screen's tiles.)
-                        'shape': parse_shape(shapes.get(item.get('device_id'))),
+                        'shape': parse_shape(shapes.get(item.get('device_id'))) or kachel_shape(device, device_map),
                         # What this screen can do with its backlight, in its own words (firmware 0.2.99).
                         'features': features.get(item.get('device_id')),
                         'flash': flash.get(item.get('device_id')),

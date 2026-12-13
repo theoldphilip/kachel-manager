@@ -5221,7 +5221,12 @@
         "partial": "„{part}“ ist nur zum Teil geschrieben, die Übertragung brach mittendrin ab. Nach dem Verlassen des Download-Modus zeigt das Tablet „An error has occurred while updating the device software …“ – Samsungs Merker für einen abgebrochenen Flash; er geht weg, sobald ein Flash vollständig durchläuft. Darum: Tablet ausschalten, wieder in den Download-Modus (Schritte oben), Seite neu laden, Probelauf und noch einmal installieren.",
         "partial_boot": "BOOT ist nur zum Teil geschrieben. Im Download-Modus bleiben und noch einmal installieren; nach einem Abbruch zeigt das Tablet sonst „An error has occurred while updating the device software …“.",
         "unconfirmed": "Alle Bereiche sind geschrieben und einzeln bestätigt ({parts}). Nur das Ende der Sitzung hat das Tablet nicht bestätigt – keine Ablehnung, kein Bootloader-Problem. Samsung verbucht den Flash so nicht als vollständig: Nach dem Verlassen des Download-Modus zeigt das Tablet „An error has occurred while updating the device software …“.",
-        "answer": "letzte Antwort des Geräts:"
+        "answer": "letzte Antwort des Geräts:",
+        "recovery": {
+          "title": "Wenn Samsungs Wiederherstellung erscheint",
+          "text": "Nach dem Schreiben von CACHE startet das Tablet meist einmal in Samsungs Wiederherstellung (z. B. „Failed to mount /cache“). Dort mit den Lautstärketasten „Reboot system now“ wählen und mit der Ein/Aus-Taste bestätigen. Nie „Wipe cache partition“ oder „Wipe data/factory reset“ wählen – das löscht Kachel wieder."
+        },
+        "again": "Das Tablet ist wieder im Download-Modus statt Kachel zu starten. Download-Modus verlassen; erscheint dann Samsungs Wiederherstellung, „Reboot system now“ wählen (siehe oben)."
       },
       "prepare": {
         "start": "Dateien laden und prüfen",

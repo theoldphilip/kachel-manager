@@ -21,6 +21,14 @@ export const NEVER = ["bootloader", "param", "efs", "persistent", "steady", "rpm
   "kb", "dkb", "metadata", "misc", "recovery"] as const;
 export const neverHit = (name: string) => NEVER.some((word) => name.toLowerCase().includes(word));
 
+/** Whether the page shows the box about Samsung's own recovery after the writing (wish of wohnzimmer-firmware, 2026-12-13):
+ * a Samsung tablet (USB vendor 04e8, written over Odin) whose plan writes CACHE starts Samsung's recovery once after it
+ * ("Failed to mount /cache"). There only "Reboot system now" is right; "Wipe cache" would delete Kachel. */
+export function samsungRecovery(profile: InstallProfile | null | undefined, partitions: readonly string[]): boolean {
+  if (!profile || !(profile.usb || []).some((u) => String(u.vid).toLowerCase() === "04e8")) return false;
+  return partitions.some((name) => name.toLowerCase() === "cache");
+}
+
 /** A text of the profile in the editor's language: a plain string is German, else {de, en}. */
 export function say(text: Text | undefined, language: string): string {
   if (!text) return "";

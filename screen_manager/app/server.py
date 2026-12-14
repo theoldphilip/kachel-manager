@@ -1108,6 +1108,7 @@ class Manager:
         # last: the last full send; pinged: the last keepalive ping.
         self.sent, self.status, self.last, self.pinged = {}, {}, {}, {}
         self.page_senders = {}
+        self.held = set()  # Kachel Manager: screens without pages whose inbox showed the session held for them
         # Kachel Manager: what is set up for each Kachel device (kachel_functions.py).
         self.kachel_functions = kachel_functions.Functions(self.path.parent)
         # Kachel Manager: the sources of each Spezialanzeige (kachel_sources.py).
@@ -1522,6 +1523,23 @@ class Manager:
         sender.device_marker = {**(previous or {}), **marker}
         return sender
 
+    def fresh_again(self, inbox, screen, sender):
+        """Kachel Manager: a screen without pages that says it is fresh (restarted, updated) while a session is still held
+        for it gets a new hello: True when the session was dropped. With pages the ping finds it; without, the session of
+        the release before was kept for good (T510 b3 -> b4 in 0.12 s, 2026-12-14: no functions, no pages). Only after its
+        inbox showed the session (its word changed since): never a loop of hellos on a screen whose word stays."""
+        if sender is None or sender.protocol is None:
+            return False
+        if screen.get('status') not in RESEND_STATES:
+            self.held.add(inbox)
+            return False
+        if inbox not in self.held:
+            return False
+        self.held.discard(inbox)
+        LOG.info('%s says "%s" while a session was held; greeting it again', screen.get('name') or inbox, screen.get('status'))
+        sender.disconnected()
+        return True
+
     async def probe_pages(self, inbox, screen):
         """Learn capabilities before the first Save, once per device connection.
 
@@ -1530,6 +1548,7 @@ class Manager:
         """
         sender = self.page_sender(inbox, screen)
         if sender.protocol is None and self.answers(inbox, screen):
+            self.held.discard(inbox)  # Kachel Manager: its word has yet to show the new session
             # Only a screen without tiles is probed: its hello says so, and the screen asks for its first tiles. Kachel Manager:
             # the empty pages a Kachel device is given for its session (kachel_sources.give_pages) are no tiles either.
             await sender.probe(empty=inbox not in self.layouts or self.layouts[inbox].get('tiles') == [])
@@ -3746,6 +3765,7 @@ class Manager:
                 try:
                     if inbox not in self.layouts:
                         sender = self.page_senders.get(inbox)
+                        self.fresh_again(inbox, screen, sender)  # Kachel Manager
                         previous_protocol = sender.protocol if sender else None
                         sender = await self.probe_pages(inbox, screen)
                         changed = changed or previous_protocol != sender.protocol

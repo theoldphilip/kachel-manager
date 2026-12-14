@@ -247,6 +247,11 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Wiederherstellung“ nach dem Schreiben (Samsung-USB 04e8 und CACHE im Plan, `installer.samsungRecovery`; Wunsch `wohnzimmer-firmware`),
   Kasten „wieder im Download-Modus“, wenn nach „Fertig“ ein neues Download-Gerät erscheint. Tests `tests/test_kachel_board.py`,
   `web/tests/kachel-installer(-write).spec.ts`.
+- **Sitzung nach Update neu** (14.12., T510 b3 → b4 in 0,12 s: der KM hielt die b3-Sitzung, keine Seiten, keine Funktionen):
+  Ein Gerät ohne Seiten, dessen Inbox „Ready for tile configuration“/„Resend needed“ sagt, nachdem sie die Sitzung zeigte, bekommt ein
+  neues hello (`Manager.fresh_again`, `held`). „Kachel version“ gehört zur Gerätekennung (`core.NAME_KACHEL_VERSION`,
+  `screen['kachel_version']`, `page_capabilities.identity`), weil „Screen firmware“ bei jedem Kachel-Release 0.60.0 bleibt.
+  Test `tests/test_kachel_fresh_session.py`.
 - **Kachel light einrichten** (30.11., Plan von `zentrale`, Philip P1–P5): Seite im KM spricht adb über WebUSB (ersetzt `kiosk.sh`).
   **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
   einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das

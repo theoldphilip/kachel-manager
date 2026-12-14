@@ -247,12 +247,50 @@ class PagesForASpezialanzeige(unittest.TestCase):
             m = self.manager(folder)
             inbox = 'text.d1_tiles'
             self.assertIsNone(m.store.get(inbox))
-            self.assertFalse(ks.give_pages(m, inbox), 'a tablet with tiles gets none')
+            self.assertFalse(ks.give_pages(m, inbox), 'a tablet with tiles that does not ask for functions gets none')
             m.kachel_sources.offered[inbox] = {'kind': 'special', 'sources': []}
             self.assertTrue(ks.give_pages(m, inbox))
             self.assertIsNotNone(m.store.get(inbox))
             self.assertEqual(m.layouts[inbox]['tiles'], [])
             self.assertFalse(ks.give_pages(m, inbox), 'once')
+
+    def test_empty_pages_for_a_tablet_waiting_for_its_functions(self):
+        # W6 P0 (Philip 2026-12-14): the living room's T510 (kind tiles) got no functions without pages.
+        with tempfile.TemporaryDirectory() as folder:
+            m = self.manager(folder)
+            inbox = 'text.d1_tiles'
+
+            class Sender:
+                features = {'functions', 'sources'}
+            m.page_senders[inbox] = Sender()
+            self.assertTrue(ks.give_pages(m, inbox))
+            self.assertEqual(m.layouts[inbox]['tiles'], [])
+            self.assertFalse(ks.give_pages(m, inbox), 'once')
+            Sender.features = {'pictures'}
+            other = 'text.other_tiles'
+            m.page_senders[other] = Sender()
+            self.assertFalse(ks.give_pages(m, other), 'a screen without the word gets none')
+
+    def test_the_empty_pages_still_say_empty_in_the_hello(self):
+        # The tablet's start screen asks for its first tiles while it has none (hello `empty`), the given empty pages too.
+        import asyncio
+        with tempfile.TemporaryDirectory() as folder:
+            m = self.manager(folder)
+            inbox = 'text.d1_tiles'
+            said = []
+
+            class Sender:
+                features, protocol, device_marker = {'functions'}, None, None
+
+                async def probe(self, empty=False):
+                    said.append(empty)
+            m.page_senders[inbox] = Sender()
+            ks.give_pages(m, inbox)
+            m.answers = lambda *_: True
+            m.page_capabilities.remember = lambda *_: None
+            asyncio.run(m.probe_pages(inbox, m.screen(inbox)))
+            self.assertEqual(said, [True], 'its empty pages are no tiles')
+            self.assertIn(inbox, m.layouts)
 
     def test_pages_it_has_stay(self):
         with tempfile.TemporaryDirectory() as folder:

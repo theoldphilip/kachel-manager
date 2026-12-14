@@ -1,3 +1,8 @@
+## Kachel Manager 0.3.21
+
+- **Energie des Tages fürs Wohnzimmer-Tablet.** Die Energie-Kachel eines Kachel-Tablets bekommt jetzt die kWh des Tages bis jetzt mit: Solar, Netzbezug, Einspeisung, Akku rein und raus und was das Haus verbraucht hat. Dazu die Solarprognose für heute und morgen. Grundlage sind die Energie-Einstellungen von Home Assistant, gelesen alle fünf Minuten. Feste Sensoren am Gerät braucht es dafür nicht mehr.
+- **Keine vergangenen Tage in der Wettervorschau.** Kurz nach Mitternacht enthält die Vorhersage mancher Wetter-Entitäten noch den Vortag. Ein Kachel-Tablet bekommt ihn nicht mehr.
+
 ## Kachel Manager 0.3.20
 
 - **Gute-Nacht-Check ohne Zugang zu Home Assistant.** Ein Kachel-Tablet fragt den Kachel Manager, was vor der Nacht noch an oder offen ist: Lichter, Rollläden, das Schloss und Fenster auf seinen Seiten, dazu Fernseher und Geräte wie die Waschmaschine. Diese wählt man im Reiter „Funktionen“ unter „Gute-Nacht-Check“. Auf Wunsch schaltet der Kachel Manager die Lichter aus, schließt die Rollläden, schließt ab und schaltet Fernseher aus, einzeln oder alles auf einmal.

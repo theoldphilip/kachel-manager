@@ -146,3 +146,23 @@ describe("the assistant", () => {
     expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT", { assist: { ways: ["tap_clock"] }, assistant: "Home Assistant" });
   });
 });
+
+describe("the good-night check", () => {
+  it("takes screens and appliances beside the pages, up to twelve", async () => {
+    const inv = useInventoryStore();
+    inv.inventory.entities.push(
+      { id: "media_player.frame", name: "The Frame", area: "", state: "on" } as any,
+      { id: "sensor.waschmaschine_betriebszustand", name: "Waschmaschine", area: "", state: "Fertig" } as any,
+      { id: "sensor.temperatur_flur", name: "Temperatur", area: "", state: "20" } as any);
+    const wrapper = await panel({ functions: {}, supported: true, delivered: false });
+    const vm = wrapper.vm as any;
+    const ids = (vm.checkChoices as [string, string][]).map(([id]) => id);
+    expect(ids).toContain("media_player.frame");
+    expect(ids).toContain("sensor.waschmaschine_betriebszustand");
+    expect(ids).not.toContain("sensor.temperatur_flur");
+    vm.addCheck("media_player.frame");
+    expect(vm.draft.check).toEqual({ extra: ["media_player.frame"] });
+    vm.dropCheck("media_player.frame");
+    expect(vm.draft.check).toBeUndefined();
+  });
+});

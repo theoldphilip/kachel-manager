@@ -15,7 +15,7 @@ What it may ask (ASKS), each a handler `async (manager, inbox, screen, args) -> 
   each load (`.jpg`, picture_links), so the device loads the same link again every few seconds while it shows it.
 An entity may be asked for when it is on one of the device's own pages, or a camera of a recent ring or notice
 (Manager.alert_cameras): never any other.
-More asks join ASKS (P5: check, travel).
+`check` and `travel` (P5) are kachel_check's.
 """
 import asyncio
 import json
@@ -102,7 +102,17 @@ async def picture(manager, inbox, screen, args):
     return {'url': f'{base}/camera/{token}.jpg', 'seconds': picture_links.LINK_SECONDS}
 
 
-ASKS = {'live': live, 'picture': picture}
+async def _check(manager, inbox, screen, args):
+    import kachel_check
+    return await kachel_check.check(manager, inbox, screen, args)
+
+
+async def _travel(manager, inbox, screen, args):
+    import kachel_check
+    return await kachel_check.travel(manager, inbox, screen, args)
+
+
+ASKS = {'live': live, 'picture': picture, 'check': _check, 'travel': _travel}
 
 
 async def answer(manager, body):

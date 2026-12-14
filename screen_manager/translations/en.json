@@ -5135,6 +5135,11 @@
         "parcels": "Do you track parcels?",
         "waste": "Do you have a waste collection calendar?",
         "weather": "Do you want weather warnings?"
+      },
+      "check": {
+        "title": "Good-night check",
+        "hint": "It checks the lights, shutters, lock and windows on the device's pages by itself. Add screens and appliances here, such as the washing machine.",
+        "add": "Add …"
       }
     },
     "kachel_confirm": {

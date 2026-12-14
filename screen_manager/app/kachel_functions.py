@@ -120,6 +120,15 @@ def clean(data):
                 raise ValueError(refused)
         if kept:
             out['notices'] = kept
+    # W6 P5: what the good-night check looks at beside the device's pages (kachel_check).
+    if data.get('check') not in (None, {}):
+        import kachel_check
+        try:
+            check = kachel_check.clean(data.get('check'))
+        except ValueError:
+            raise ValueError(refused) from None
+        if check:
+            out['check'] = check
     return out
 
 

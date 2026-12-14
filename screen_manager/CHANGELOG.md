@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.15
+
+- **Nach einem Update meldet sich der Kachel Manager neu beim Gerät.** Startete ein Kachel-Gerät ohne Seiten sehr schnell neu, etwa nach einem Update, hielt der Kachel Manager an der alten Sitzung fest. Das Gerät bekam dann weder seine Seiten noch seine Funktionen (Wohnzimmer-Tablet, 4.0.0-b3 → b4). Jetzt meldet er sich neu an, sobald das Gerät wieder „bereit“ meldet. Außerdem gehört die Kachel-Version zur Erkennung des Geräts, sodass jedes Update die Sitzung zurücksetzt.
+
 ## Kachel Manager 0.3.14
 
 - **Funktionen auch ohne Seiten.** Ein Kachel-Gerät, das Funktionen einrichten lässt, bekommt sie jetzt auch, solange es noch keine Seiten hat. Das betrifft vor allem das Wohnzimmer-Tablet (T510): Anwesenheit, Blättern, Sprachassistent und Meldungen kommen an, bevor seine Seiten im Kachel Manager angelegt sind. Dazu legt der Kachel Manager einmal leere Seiten an, wie schon beim Laufband. Vorhandene Seiten bleiben unverändert, und der Startbildschirm des Geräts fragt weiter nach den ersten Kacheln.

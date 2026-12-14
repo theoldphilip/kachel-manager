@@ -38,6 +38,21 @@ class Clean(unittest.TestCase):
                 kf.clean(bad)
 
 
+    def test_weather_warnings_from_nina_and_the_dwd(self):
+        """W6, 2026-12-14: the living room took its warnings from NINA (binary_sensor.warning_werne_…_1 to _5)."""
+        nina = [f'binary_sensor.warning_werne_stadt_unna_nordrhein_westfalen_{i}' for i in range(1, 6)]
+        self.assertEqual(kf.clean({'notices': {'weather': nina[0]}}), {'notices': {'weather': nina[0]}})
+        self.assertEqual(kf.clean({'notices': {'weather': [nina[0]]}}), {'notices': {'weather': nina[0]}})
+        self.assertEqual(kf.clean({'notices': {'weather': nina + [nina[0]]}}), {'notices': {'weather': nina}})
+        self.assertEqual(kf.clean({'notices': {'weather': []}}), {})
+        dwd = ['sensor.werne_current_warning_level', 'sensor.werne_advance_warning_level', 'weather.eikawaeldchen']
+        self.assertEqual(kf.clean({'notices': {'weather': dwd}}), {'notices': {'weather': dwd}})
+        for bad in ('binary_sensor.fenster', 'sensor.temperatur', 'light.x', nina + ['weather.werne'], [1], [{'x': 1}],
+                    'binary_sensor.warning_werne'):
+            with self.assertRaises(ValueError, msg=bad):
+                kf.clean({'notices': {'weather': bad}})
+
+
 class Sender:
     def __init__(self, features=('functions',)):
         self.session, self.confirmed, self.features, self.name = 'a' * 16, 'rev1', set(features), 'Fire'

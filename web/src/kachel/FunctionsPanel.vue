@@ -15,7 +15,7 @@ type Functions = {
   presence?: { entities: string[] };
   page_turn?: { ways: string[] };
   assist?: { ways: string[]; pipeline?: string };
-  notices?: Record<string, string | boolean>;
+  notices?: Record<string, string | string[] | boolean>;
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -29,7 +29,11 @@ const busy = ref(false);
 const PAGE_WAYS = ["swipe", "buttons", "remote"] as const;
 const ASSIST_WAYS = ["tap_clock", "wake_word"] as const;
 const NOTICES = { doorbell: ["event", "binary_sensor"], post: ["sensor", "binary_sensor", "calendar"], parcels: ["sensor", "calendar"],
-  waste: ["calendar", "sensor"], weather: ["weather"] } as const;
+  waste: ["calendar", "sensor"], weather: ["weather", "binary_sensor", "sensor"] } as const;
+// Weather warnings: a weather entity, NINA's slots (binary_sensor.warning_<place>_<n>) or the DWD's warning level, up to five
+// (kachel_functions.WARNINGS; the living room took its warnings from NINA, 2026-12-14).
+const WARNING_SOURCE = /^(weather\.[a-z0-9_]+|binary_sensor\.warning_[a-z0-9_]+_\d+|sensor\.[a-z0-9_]+_(current|advance)_warning_level)$/;
+const MAX_WARNINGS = 5;
 type Notice = keyof typeof NOTICES;
 
 const route = () => `screens/${encodeURIComponent(scr.currentScreen!.id)}/kachel/functions`;
@@ -62,7 +66,7 @@ const FITS: Record<Notice, { domains: string[]; words: RegExp }> = {
   post: { domains: ["sensor", "binary_sensor", "calendar"], words: /post|brief|mail|letter/i },
   parcels: { domains: ["sensor", "calendar"], words: /paket|parcel|zustell|deliver|sendung|dhl|dpd|ups|hermes|gls|amazon/i },
   waste: { domains: ["calendar", "sensor"], words: /müll|abfall|waste|tonne|garbage|recycl|gwa|abfuhr/i },
-  weather: { domains: ["weather"], words: /./ },
+  weather: { domains: ["weather", "binary_sensor", "sensor"], words: /./ },
 };
 const lists = computed(() => {
   const entities = inv.inventory.entities;
@@ -74,7 +78,8 @@ const lists = computed(() => {
   const notices = {} as Record<Notice, Pick[]>;
   for (const kind of Object.keys(FITS) as Notice[]) {
     const { domains, words } = FITS[kind];
-    notices[kind] = entities.filter((e) => domains.includes(e.id.split(".")[0]) && words.test(text(e))).slice(0, 200).map(label);
+    notices[kind] = entities.filter((e) => domains.includes(e.id.split(".")[0]) && words.test(text(e))
+      && (kind !== "weather" || WARNING_SOURCE.test(e.id))).slice(0, 200).map(label);
   }
   return { presence, notices };
 });
@@ -99,7 +104,13 @@ function toggleWay(key: "page_turn" | "assist", way: string) {
 const assistOn = computed(() => Boolean(draft.value.assist));
 function setAssist(on: boolean) { if (on) draft.value.assist = { ways: ["tap_clock"] }; else delete draft.value.assist; }
 
-function notice(kind: Notice) { return String(draft.value.notices?.[kind] || ""); }
+function notice(kind: Notice) { const value = draft.value.notices?.[kind]; return Array.isArray(value) ? value.join(",") : String(value || ""); }
+// The weather warnings' sources, several: one is stored as the entity, more as a list.
+const warnings = computed(() => { const value = draft.value.notices?.weather; return Array.isArray(value) ? value : value ? [String(value)] : []; });
+const warningChoices = computed(() => lists.value.notices.weather.filter(([id]) => !warnings.value.includes(id)));
+function setWarnings(ids: string[]) { setNotice("weather", ids.length > 1 ? ids : ids[0] || ""); }
+function addWarning(id: string) { setWarnings([...warnings.value, id].slice(0, MAX_WARNINGS)); }
+function dropWarning(id: string) { setWarnings(warnings.value.filter((e) => e !== id)); }
 // A question answered yes before an entity is chosen: open here, nothing stored until one is.
 const open = ref(new Set<Notice>());
 watch(() => scr.currentScreen?.id, () => { open.value = new Set(); });
@@ -113,7 +124,7 @@ const questions = computed<Record<Notice, string>>(() => ({
   doorbell: t("editor.kachel_functions.ask.doorbell"), post: t("editor.kachel_functions.ask.post"), parcels: t("editor.kachel_functions.ask.parcels"),
   waste: t("editor.kachel_functions.ask.waste"), weather: t("editor.kachel_functions.ask.weather"),
 }));
-function setNotice(kind: Notice | "missed", value: string | boolean) {
+function setNotice(kind: Notice | "missed", value: string | string[] | boolean) {
   const notices = { ...(draft.value.notices || {}) };
   if (value === "" || value === false) delete notices[kind]; else notices[kind] = value;
   if (Object.keys(notices).length) draft.value.notices = notices; else delete draft.value.notices;
@@ -202,7 +213,16 @@ async function save() {
         <div v-if="asked(kind)" class="srow kachel-notice-pick">
           <span class="s-label">{{ noticeLabels[kind] }}</span>
           <div class="s-control">
-            <UiSelect v-if="lists.notices[kind].length" :id="`kachel-notice-${kind}`" :model-value="notice(kind)" :options="lists.notices[kind]"
+            <template v-if="kind === 'weather' && lists.notices.weather.length">
+              <div class="chips" data-warnings>
+                <span v-for="id in warnings" :key="id" class="chip">{{ nameOf(id) }}
+                  <button type="button" class="chip-x" :aria-label="t('editor.kachel_functions.remove')" @click="dropWarning(id)">×</button></span>
+              </div>
+              <UiSelect v-if="warnings.length < MAX_WARNINGS" id="kachel-notice-weather" :model-value="''" :options="warningChoices"
+                :placeholder="t('editor.kachel_functions.choose')" @update:model-value="(id: string) => id && addWarning(id)" />
+              <small class="hint">{{ t("editor.kachel_functions.notices.weather_hint") }}</small>
+            </template>
+            <UiSelect v-else-if="lists.notices[kind].length" :id="`kachel-notice-${kind}`" :model-value="notice(kind)" :options="lists.notices[kind]"
               :placeholder="t('editor.kachel_functions.choose')" @update:model-value="(id: string) => setNotice(kind, id)" />
             <small v-else class="hint">{{ t("editor.kachel_functions.nothing_fits") }}</small>
           </div>

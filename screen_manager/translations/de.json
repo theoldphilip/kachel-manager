@@ -5107,7 +5107,8 @@
         "parcels": "Pakete",
         "waste": "Müllabfuhr",
         "weather": "Wetterwarnungen",
-        "missed": "Verpasste Meldungen"
+        "missed": "Verpasste Meldungen",
+        "weather_hint": "Eine Wetter-Entität, NINA-Warnungen (je Platz ein Sensor) oder die DWD-Warnstufe – bis zu fünf."
       },
       "ways": {
         "swipe": "Wischen",

@@ -2336,6 +2336,10 @@ class Manager:
         if not hasattr(self.ha, 'subscribe_todo'):
             return
         wanted = todo_feed.wanted_lists([layout.get('tiles', []) for layout in self.layouts.values()] + [self.preview_tiles])
+        # Kachel Manager: a to-do list set up as a device's source (kachel_sources.extras_of, W6 P4).
+        keeper = getattr(self, 'kachel_sources', None)
+        if keeper is not None:
+            wanted = set(wanted) | {e for e in keeper.watched() if isinstance(e, str) and e.startswith('todo.')}
         try:
             await self.todos.sync(wanted)
         except Exception as error:
@@ -5056,6 +5060,8 @@ def create_app(manager, development=False):
             screen['kachel'] = kachel_board.info(manager, screen)
             # Kachel Manager: "special" for a Spezialanzeige (its hello, kachel_sources), which has sources, not pages.
             screen['kachel_kind'] = manager.kachel_sources.kind(screen['id'])
+            # Kachel Manager: whether it offers sources at all, a tablet with pages too (W6 P4): the editor shows the tab Sources.
+            screen['kachel_sources'] = bool(((manager.kachel_sources.offered.get(screen['id']) or {}).get('sources')))
             # Kachel Manager: whether its kacheld draws the Kachel marks (kachel.ICONS), from its hello (F3).
             screen['kachel_icons'] = kachel.ICONS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
             # A screen with 4 MB of flash that still has ESPHome's partition table (app 0.4.82): the editor says to update

@@ -208,6 +208,63 @@ class Sync(unittest.TestCase):
         self.assertEqual(len(m.ha.calls), 2)
 
 
+    def test_the_living_rooms_sources_say_what_to_do(self):
+        """W6 P4: garage, door lock, car mode, climate, each with its own action; select only one of its options."""
+        m = self.manager
+        m.ha.states.update({
+            'cover.garage': {'state': 'closed', 'attributes': {'current_position': 0, 'friendly_name': 'Garage'}},
+            'lock.haustuer': {'state': 'locked', 'attributes': {}},
+            'select.auto_modus': {'state': 'Eco', 'attributes': {'options': ['Eco', 'Sport']}},
+            'switch.auto_klima': {'state': 'off', 'attributes': {}}})
+        m.kachel_sources.put('text.laufband', {'sources': {'garage': 'cover.garage', 'door_lock': 'lock.haustuer',
+                                                           'car_mode': 'select.auto_modus', 'car_climate': 'switch.auto_klima'}, 'room': None})
+        press = lambda **body: asyncio.run(ks.press(m, {'device_id': 'tablet', **body}))
+        self.assertTrue(press(key='garage', action='open'))
+        self.assertTrue(press(key='garage', action='stop'))
+        self.assertTrue(press(key='door_lock', action='unlock'))
+        self.assertTrue(press(key='car_mode', action='select', value='Sport'))
+        self.assertTrue(press(key='car_climate', action='turn_on'))
+        self.assertEqual(m.ha.calls, [('cover', 'open_cover', {'entity_id': 'cover.garage'}), ('cover', 'stop_cover', {'entity_id': 'cover.garage'}),
+                                      ('lock', 'unlock', {'entity_id': 'lock.haustuer'}),
+                                      ('select', 'select_option', {'entity_id': 'select.auto_modus', 'option': 'Sport'}),
+                                      ('switch', 'turn_on', {'entity_id': 'switch.auto_klima'})])
+        for body in ({'key': 'car_mode', 'action': 'select', 'value': 'Turbo'}, {'key': 'car_mode', 'action': 'select'},
+                     {'key': 'door_lock', 'action': 'toggle'}, {'key': 'garage', 'action': 'lock'}, {'key': 'car_climate', 'action': 'open'}):
+            self.assertFalse(press(**body), body)
+        self.assertEqual(len(m.ha.calls), 5)
+
+    def test_source_state_carries_what_its_domain_needs(self):
+        states = {'cover.garage': {'state': 'open', 'attributes': {'current_position': 40, 'friendly_name': 'Garage'}},
+                  'select.auto_modus': {'state': 'Eco', 'attributes': {'options': ['Eco', 'Sport'], 'icon': 'x'}},
+                  'sensor.t': {'state': '3', 'attributes': {'unit_of_measurement': '°C'}}}
+        self.assertEqual(ks.extras_of(self.manager, 'cover.garage', states), {'a': {'current_position': 40}})
+        self.assertEqual(ks.extras_of(self.manager, 'select.auto_modus', states), {'a': {'options': ['Eco', 'Sport']}})
+        self.assertEqual(ks.extras_of(self.manager, 'sensor.t', states), {})
+
+    def test_a_cover_source_goes_with_its_position_and_again_when_it_moves(self):
+        m = self.manager
+        self.sender.kachel = {**self.sender.kachel, 'sources': self.sender.kachel['sources'] + [
+            {'key': 'garage', 'name': {'de': 'Garage'}, 'domains': ['cover']}]}
+        m.ha.states['cover.garage'] = {'state': 'open', 'attributes': {'current_position': 40}}
+        m.kachel_sources.put('text.laufband', {'sources': {'garage': 'cover.garage'}, 'room': None})
+        asyncio.run(ks.sync(m, 'text.laufband'))
+        self.assertIn({'op': 'source_state', 'key': 'garage', 'state': 'open', 'unit': '', 'a': {'current_position': 40}}, self.sender.sent)
+        m.ha.states['cover.garage']['attributes']['current_position'] = 60
+        asyncio.run(ks.sync(m, 'text.laufband'))
+        self.assertEqual(self.sender.sent[-1], {'op': 'source_state', 'key': 'garage', 'state': 'open', 'unit': '', 'a': {'current_position': 60}})
+
+
+    def test_a_todo_source_brings_its_items(self):
+        class Todos:
+            numbers = None
+            def of(self, entity):
+                return [{'uid': 'u1', 'summary': 'Dienst Mo', 'status': 'needs_action'}]
+        self.manager.todos = Todos()
+        out = ks.extras_of(self.manager, 'todo.vkk', {'todo.vkk': {'state': '1', 'attributes': {'supported_features': 0}}})
+        self.assertIn('todo', out['x'])
+        self.assertIsInstance(out['x']['todo'], dict)
+
+
 class Events(unittest.TestCase):
     def test_the_button_event_under_both_platforms(self):
         self.assertIn('kachel.screen_source', kachel.KACHEL_SCREEN_EVENTS)

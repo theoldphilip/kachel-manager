@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.19
+
+- **Quellen auch für Tablets mit Seiten.** Bietet ein Kachel-Tablet mit Seiten Quellen an (Wohnzimmer: Garage, Haustür-Schloss, Auto-Modus, Klimatisierung, Dienste), erscheint der Reiter „Quellen“ neben „Seiten“.
+- **Tasten mit eigener Aktion.** Eine Taste am Gerät kann jetzt sagen, was sie tun soll: ein- und ausschalten, öffnen, schließen, anhalten, ab- und aufschließen oder einen Wert auswählen. Der Kachel Manager führt nur Aktionen aus, die zur gewählten Entität passen. Ausgewählt wird nur, was die Entität als Option anbietet.
+- **Mehr Werte zu jeder Quelle.** Ein Tor oder Rollladen schickt seine Position mit, eine Auswahl ihre Optionen, ein Klima die Ist- und Solltemperatur. Eine To-do-Liste als Quelle schickt ihre Einträge.
+
 ## Kachel Manager 0.3.18
 
 - **Paketliste fürs Wohnzimmer-Tablet.** An der Kachel eines Paket-Sensors (z. B. „Parcel Aggregator Incoming parcels“) bekommt ein Kachel-Tablet jetzt die Pakete mit: Zusteller, Sendungsnummer, Status, Text, Inhalt, Absender, Zeitfenster, Abholung. Dazu die Zustellungen der letzten 24 Stunden, höchstens 20. Das Tablet braucht dafür keinen Zugang zu Home Assistant mehr.

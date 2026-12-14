@@ -252,6 +252,10 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   neues hello (`Manager.fresh_again`, `held`). „Kachel version“ gehört zur Gerätekennung (`core.NAME_KACHEL_VERSION`,
   `screen['kachel_version']`, `page_capabilities.identity`), weil „Screen firmware“ bei jedem Kachel-Release 0.60.0 bleibt.
   Test `tests/test_kachel_fresh_session.py`.
+- **W6 P2 Pakete, Fragen** (15.12., mit `wohnzimmer-app`): `parcel_feed.py` – Kachel eines Sensors mit Attribut `parcels` trägt
+  `x.parcels` (nur bei Hello-Wort `functions` oder Vorschau). `kachel_ask.py` – Ereignis `screen_ask` {id, what, args (Objekt oder JSON-Text)}
+  → `{"op":"answer",id,what,ok,data|error}` in der Sitzung; `live` (MJPEG-Link, ohne entity: Kamera der letzten `kachel_notify`),
+  `picture` (JPEG-Rezept-Link); nur Entitäten der eigenen Seiten oder `alert_cameras`. Tests `tests/test_parcel_feed.py`, `tests/test_kachel_ask.py`.
 - **Kachel light einrichten** (30.11., Plan von `zentrale`, Philip P1–P5): Seite im KM spricht adb über WebUSB (ersetzt `kiosk.sh`).
   **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
   einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das

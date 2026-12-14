@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.16
+
+- **Wetterwarnungen von NINA und dem DWD.** Im Reiter „Funktionen“ lassen sich bei „Wetterwarnungen“ jetzt die Warnsensoren der NINA-Integration (z. B. „NINA Warnungen 1“ bis „5“, `binary_sensor.warning_…`) und die Warnstufe des DWD (`sensor.…_current_warning_level`, `…_advance_warning_level`) wählen, bis zu fünf zusammen. Eine weather-Entität geht weiter. Bisher bot die Auswahl nur weather-Entitäten an, und die liefern in Home Assistant keine Warnungen. Bei einer Quelle bekommt das Gerät sie wie bisher als Entität, bei mehreren als Liste.
+
 ## Kachel Manager 0.3.15
 
 - **Nach einem Update meldet sich der Kachel Manager neu beim Gerät.** Startete ein Kachel-Gerät ohne Seiten sehr schnell neu, etwa nach einem Update, hielt der Kachel Manager an der alten Sitzung fest. Das Gerät bekam dann weder seine Seiten noch seine Funktionen (Wohnzimmer-Tablet, 4.0.0-b3 → b4). Jetzt meldet er sich neu an, sobald das Gerät wieder „bereit“ meldet. Außerdem gehört die Kachel-Version zur Erkennung des Geräts, sodass jedes Update die Sitzung zurücksetzt.

@@ -5107,7 +5107,8 @@
         "parcels": "Parcels",
         "waste": "Waste collection",
         "weather": "Weather warnings",
-        "missed": "Missed notices"
+        "missed": "Missed notices",
+        "weather_hint": "A weather entity, NINA warnings (one sensor per slot) or the DWD warning level – up to five."
       },
       "ways": {
         "swipe": "Swipe",

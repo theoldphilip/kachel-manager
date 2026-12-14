@@ -73,6 +73,38 @@ describe("what the Functions tab offers", () => {
   });
 });
 
+describe("weather warnings", () => {
+  it("are chosen from NINA's slots and the DWD, up to five, one as the entity and more as a list", async () => {
+    const inv = useInventoryStore();
+    const nina = [1, 2, 3, 4, 5, 6].map((i) => ({ id: `binary_sensor.warning_ort_${i}`, name: `NINA Warnungen ${i}`, area: "", state: "off" }) as any);
+    inv.inventory.entities.push(...nina,
+      { id: "weather.ort", name: "Ort", area: "", state: "sunny" } as any,
+      { id: "sensor.ort_current_warning_level", name: "Warnstufe", area: "", state: "0" } as any,
+      { id: "sensor.temperatur", name: "Temperatur", area: "", state: "3" } as any,
+      { id: "binary_sensor.fenster", name: "Fenster", area: "", state: "off", words: "window" } as any);
+    const wrapper = await panel({ functions: {}, supported: true, delivered: false });
+    const vm = wrapper.vm as any;
+    const ids = (vm.lists.notices.weather as [string, string][]).map(([id]) => id);
+    expect(ids).toContain("binary_sensor.warning_ort_1");
+    expect(ids).toContain("weather.ort");
+    expect(ids).toContain("sensor.ort_current_warning_level");
+    expect(ids).not.toContain("sensor.temperatur");
+    expect(ids).not.toContain("binary_sensor.fenster");
+    await wrapper.findAll("[data-notice=weather] .seg button")[1].trigger("click");
+    expect(wrapper.find("[data-notice=weather] [data-warnings]").exists()).toBe(true);
+    vm.addWarning("binary_sensor.warning_ort_1");
+    expect(vm.draft.notices).toEqual({ weather: "binary_sensor.warning_ort_1" });
+    for (const i of [2, 3, 4, 5, 6]) vm.addWarning(`binary_sensor.warning_ort_${i}`);
+    expect(vm.draft.notices.weather).toEqual([1, 2, 3, 4, 5].map((i) => `binary_sensor.warning_ort_${i}`));
+    vm.dropWarning("binary_sensor.warning_ort_1");
+    expect(vm.warnings).toHaveLength(4);
+    for (const i of [2, 3, 4]) vm.dropWarning(`binary_sensor.warning_ort_${i}`);
+    expect(vm.draft.notices).toEqual({ weather: "binary_sensor.warning_ort_5" });
+    vm.dropWarning("binary_sensor.warning_ort_5");
+    expect(vm.draft.notices).toBeUndefined();
+  });
+});
+
 describe("the assistant", () => {
   it("is chosen from the Kachel integration's list and saved with the rest", async () => {
     const wrapper = await panel({ functions: { assist: { ways: ["tap_clock"] } }, supported: true, delivered: true,

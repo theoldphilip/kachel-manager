@@ -14,6 +14,7 @@ Routes: GET/PUT /api/screens/{inbox}/kachel/functions.
 """
 import json
 import logging
+import re
 import time
 from copy import deepcopy
 from pathlib import Path
@@ -32,7 +33,13 @@ PAGE_WAYS = ('swipe', 'buttons', 'remote')
 ASSIST_WAYS = ('tap_clock', 'wake_word')
 # A notice's source: the domains its entity may be of.
 NOTICES = {'doorbell': ('event', 'binary_sensor'), 'post': ('sensor', 'binary_sensor', 'calendar'),
-           'parcels': ('sensor', 'calendar'), 'waste': ('calendar', 'sensor'), 'weather': ('weather',)}
+           'parcels': ('sensor', 'calendar'), 'waste': ('calendar', 'sensor'), 'weather': ('weather', 'binary_sensor', 'sensor')}
+# Weather warnings (W6, 2026-12-14: the living room took them from NINA): a weather entity, a NINA slot of Home Assistant's
+# NINA integration (binary_sensor.warning_<place>_<n>, "NINA Warnungen n") or the DWD's warning level
+# (sensor.<region>_current_warning_level, its advance one) – as the tablet's warning tile reads them
+# (echod display/tessera_warnings.go). One goes as an entity, several (up to MAX_WARNINGS) as a list.
+WARNINGS = re.compile(r'^(weather\.[a-z0-9_]+|binary_sensor\.warning_[a-z0-9_]+_\d+|sensor\.[a-z0-9_]+_(current|advance)_warning_level)$')
+MAX_WARNINGS = 5
 MAX_PRESENCE = 4
 # What may say someone is near (Philip, test 0.0.9-dev7): motion, occupancy and presence sensors, people, trackers.
 PRESENCE_DOMAINS = ('binary_sensor', 'person', 'device_tracker')
@@ -80,6 +87,16 @@ def clean(data):
             if kind == 'missed':
                 if value is True:
                     kept['missed'] = True
+            elif kind == 'weather':
+                values = value if isinstance(value, list) else [] if value in (None, '') else [value]
+                if not values:
+                    continue
+                if not all(isinstance(v, str) and len(v) <= 120 and WARNINGS.match(v) for v in values):
+                    raise ValueError(refused)
+                values = list(dict.fromkeys(values))
+                if len(values) > MAX_WARNINGS:
+                    raise ValueError(refused)
+                kept[kind] = values[0] if len(values) == 1 else values
             elif kind in NOTICES:
                 if value in (None, ''):
                     continue

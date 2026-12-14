@@ -130,7 +130,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
 - **Funktionen** (20.11., mit `fire-app`, Protokoll `functions` v2): Reiter „Funktionen“ (`web/src/kachel/FunctionsPanel.vue`),
   gespeichert je Inbox in `/data/kachel_functions.json` (`kachel_functions.py`, `clean` prüft wie das Tablet). Die
   Sync-Schleife schickt `{"op":"functions",…}` in der Sitzung einmal je Hello und bei Änderung, nur bei Hello-Wort
-  `functions`; `{"op":"presence","present"}` nach dem Hello, bei Änderung und spätestens alle 60 s. Präsenz-Sensoren
+  `functions` (kein Board entscheidet; W6 P0 14.12.: ein Kachel-Gerät mit `functions` ohne Seiten bekommt
+  einmal leere Seiten, `kachel_sources.give_pages`, damit die Sitzung bestätigt ist; das hello sagt weiter `empty`); `{"op":"presence","present"}` nach dem Hello, bei Änderung und spätestens alle 60 s. Präsenz-Sensoren
   wecken die Schleife (`watched_entities`). Tests `tests/test_kachel_functions.py`, `web/tests/kachel-functions.spec.ts`.
 - **Vor dem Schalten nachfragen** (20.11., Philip): je Kachel Tesseras `guard: "confirm"` (sonst nur Schloss) für
   `kachel.CONFIRM_DOMAINS` (Server `core.validate_layout`, Editor `web/src/kachel/confirm.ts`, Zeile im Kachel-Dialog).

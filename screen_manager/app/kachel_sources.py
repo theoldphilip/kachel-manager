@@ -20,6 +20,8 @@ A Spezialanzeige draws no pages, but everything this app sends in a session goes
 device confirmed (page_delivery.Sender.confirmed): without pages there was none, and neither functions nor sources ever
 went out (Laufband test 0.3.20-k2, 2026-11-25). So a Spezialanzeige without pages is given an empty page document once
 (`give_pages`, fire-app: "leere Seiten passen"); its delivery confirms the session like any other.
+A tablet with pages (kind "tiles") that has none yet waits the same way for its functions: since W6 P0 (Philip 2026-12-14,
+the living room's T510) every device whose hello names `functions` gets the empty page document too.
 
 The choice is kept per inbox in FILE, together with what the device last offered, so the editor shows the tab while the
 device is away, and by the device's MAC address: a device that comes back under a new inbox (a factory reset, a move from
@@ -224,7 +226,12 @@ def give_pages(manager, inbox):
     """An empty page document for a Spezialanzeige that has none, once per run of the app: its delivery confirms the
     session the functions and sources go in. True when one was saved."""
     keeper, store = getattr(manager, 'kachel_sources', None), getattr(manager, 'store', None)
-    if keeper is None or store is None or keeper.kind(inbox) != SPECIAL or inbox in keeper.paged:
+    if keeper is None or store is None or inbox in keeper.paged:
+        return False
+    # A Spezialanzeige, or a Kachel tablet waiting for its functions (W6 P0): an ESP32 screen says neither.
+    import kachel_functions
+    features = getattr((getattr(manager, 'page_senders', None) or {}).get(inbox), 'features', None) or ()
+    if keeper.kind(inbox) != SPECIAL and kachel_functions.FEATURE not in features:
         return False
     keeper.paged.add(inbox)
     if store.get(inbox) is not None:
@@ -233,9 +240,9 @@ def give_pages(manager, inbox):
     try:
         manager.save(inbox, {'title': screen.get('name') or '', 'tiles': []})
     except Exception as error:  # noqa: BLE001 - the device then stays without a session, and the log says why
-        LOG.warning('%s: no empty pages for the Spezialanzeige (%s)', screen.get('name') or inbox, error)
+        LOG.warning('%s: no empty pages for the Kachel device (%s)', screen.get('name') or inbox, error)
         return False
-    LOG.info('%s: Spezialanzeige without pages, empty pages given so its session is confirmed', screen.get('name') or inbox)
+    LOG.info('%s: Kachel device without pages, empty pages given so its session is confirmed', screen.get('name') or inbox)
     return True
 
 

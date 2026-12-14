@@ -1530,8 +1530,9 @@ class Manager:
         """
         sender = self.page_sender(inbox, screen)
         if sender.protocol is None and self.answers(inbox, screen):
-            # Only a screen without tiles is probed: its hello says so, and the screen asks for its first tiles.
-            await sender.probe(empty=inbox not in self.layouts)
+            # Only a screen without tiles is probed: its hello says so, and the screen asks for its first tiles. Kachel Manager:
+            # the empty pages a Kachel device is given for its session (kachel_sources.give_pages) are no tiles either.
+            await sender.probe(empty=inbox not in self.layouts or self.layouts[inbox].get('tiles') == [])
             self.page_capabilities.remember(inbox, screen, sender)
         return sender
 

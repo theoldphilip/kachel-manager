@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.13
+
+- **Wohnzimmer-Tablet (Galaxy Tab A 10.1, Board gta3xl) als Kachel-Gerät.** Die mitgelieferte Kachel-Integration 0.8.3 nimmt den T510 mit Kachel OS 4.0 über `_kachel._tcp` auf. Ist das Tablet offline, zeigt der Editor es in seinem Format (1920 × 1200, Raster 4 × 3) und nicht mehr als kleinsten Bildschirm. Fire und Laufband werden genauso nach ihrem Board gezeichnet.
+- **Installer: Hinweis auf Samsungs Wiederherstellung.** Nach dem Schreiben erscheint ein eigener Kasten: Startet das Tablet in Samsungs Wiederherstellung (z. B. „Failed to mount /cache“), mit den Lautstärketasten „Reboot system now“ wählen und mit der Ein/Aus-Taste bestätigen, nie „Wipe cache“ oder „Wipe data“. Taucht das Tablet nach „Fertig“ wieder im Download-Modus auf, sagt die Seite das und zeigt, wie man den Download-Modus verlässt.
+- **0.3.12 am Gerät bestätigt.** Am T510 lief die Installation durch: Probelauf, Download-Modus neu betreten, Installieren mit frischer Anmeldung. Das Sitzungsende wurde bestätigt, das Tablet startete selbst neu.
+
 ## Kachel Manager 0.3.12
 
 - **Testversion.** Für den nächsten Installationsversuch am T510; am Gerät noch nicht bestätigt.

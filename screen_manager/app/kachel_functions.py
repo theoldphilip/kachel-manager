@@ -42,7 +42,11 @@ WARNINGS = re.compile(r'^(weather\.[a-z0-9_]+|binary_sensor\.warning_[a-z0-9_]+_
 MAX_WARNINGS = 5
 MAX_PRESENCE = 4
 # What may say someone is near (Philip, test 0.0.9-dev7): motion, occupancy and presence sensors, people, trackers.
-PRESENCE_DOMAINS = ('binary_sensor', 'person', 'device_tracker')
+PRESENCE_DOMAINS = ('binary_sensor', 'person', 'device_tracker', 'sensor')
+# Rooms (W6 M4, 2026-12-14): a sensor whose state is the room a person or tag is in – Bermuda's sensor.<device>_area, a
+# watch's room sensor – says someone is near when it names one of the rooms chosen (`presence.rooms`). The tablet takes
+# only yes or no (the `presence` message), so it needs nothing for it.
+MAX_ROOMS = 4
 NEAR, AWAY = ('on', 'home'), ('off', 'not_home')
 
 
@@ -62,7 +66,16 @@ def clean(data):
         if not isinstance(entities, list) or not entities or len(entities) > MAX_PRESENCE \
                 or not all(_entity(e, PRESENCE_DOMAINS) for e in entities):
             raise ValueError(refused)
+        rooms = presence.get('rooms') or []
+        if not isinstance(rooms, list) or len(rooms) > MAX_ROOMS \
+                or not all(isinstance(r, str) and r.strip() and len(r) <= 60 for r in rooms):
+            raise ValueError(refused)
+        rooms = list(dict.fromkeys(r.strip() for r in rooms))
+        if any(e.split('.', 1)[0] == 'sensor' for e in entities) and not rooms:
+            raise ValueError(refused)
         out['presence'] = {'entities': list(dict.fromkeys(entities))}
+        if rooms:
+            out['presence']['rooms'] = rooms
     turn = data.get('page_turn')
     if turn:
         ways = turn.get('ways') if isinstance(turn, dict) else None
@@ -143,10 +156,17 @@ class Functions:
 
 
 def present(functions, states):
-    """Whether someone is near: a sensor on or a person or tracker at home; None while none of them says."""
+    """Whether someone is near: a sensor on, a person or tracker at home or a room sensor in one of the rooms chosen;
+    None while none of them says."""
     states_now = []
-    for entity in (functions.get('presence') or {}).get('entities', ()):
+    presence = functions.get('presence') or {}
+    rooms = {r.casefold() for r in presence.get('rooms', ())}
+    for entity in presence.get('entities', ()):
         state = (states.get(entity) or {}).get('state')
+        if entity.split('.', 1)[0] == 'sensor':
+            if isinstance(state, str) and state not in ('unknown', 'unavailable', ''):
+                states_now.append(state.strip().casefold() in rooms)
+            continue
         if state in NEAR or state in AWAY:
             states_now.append(state in NEAR)
         elif entity.split('.', 1)[0] in ('person', 'device_tracker') and isinstance(state, str) and state not in ('unknown', 'unavailable', ''):

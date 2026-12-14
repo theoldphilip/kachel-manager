@@ -53,6 +53,25 @@ class Clean(unittest.TestCase):
                 kf.clean({'notices': {'weather': bad}})
 
 
+    def test_room_sensors_with_their_rooms(self):
+        """W6 M4: Bermuda's sensor.<device>_area says near when it names a room chosen."""
+        wanted = {'presence': {'entities': ['sensor.philips_uhr_area', 'binary_sensor.flur'], 'rooms': [' Wohnzimmer ', 'Wohnzimmer', 'Küche']}}
+        self.assertEqual(kf.clean(wanted), {'presence': {'entities': ['sensor.philips_uhr_area', 'binary_sensor.flur'], 'rooms': ['Wohnzimmer', 'Küche']}})
+        self.assertEqual(kf.clean({'presence': {'entities': ['binary_sensor.flur'], 'rooms': []}}), {'presence': {'entities': ['binary_sensor.flur']}})
+        for bad in ({'presence': {'entities': ['sensor.philips_uhr_area']}}, {'presence': {'entities': ['sensor.x_area'], 'rooms': 'Wohnzimmer'}},
+                    {'presence': {'entities': ['sensor.x_area'], 'rooms': ['a', 'b', 'c', 'd', 'e']}}, {'presence': {'entities': ['sensor.x_area'], 'rooms': ['']}}):
+            with self.assertRaises(ValueError, msg=bad):
+                kf.clean(bad)
+        functions = kf.clean(wanted)
+        state = lambda area, flur='off': {'sensor.philips_uhr_area': {'state': area}, 'binary_sensor.flur': {'state': flur}}
+        self.assertTrue(kf.present(functions, state('wohnzimmer')))
+        self.assertTrue(kf.present(functions, state('Küche')))
+        self.assertFalse(kf.present(functions, state('Büro')))
+        self.assertFalse(kf.present(functions, state('unknown')))
+        self.assertTrue(kf.present(functions, state('Büro', 'on')))
+        self.assertIsNone(kf.present(functions, {'sensor.philips_uhr_area': {'state': 'unavailable'}}))
+
+
 class Sender:
     def __init__(self, features=('functions',)):
         self.session, self.confirmed, self.features, self.name = 'a' * 16, 'rev1', set(features), 'Fire'

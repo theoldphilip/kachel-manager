@@ -45,6 +45,7 @@ import camera_source
 import live_stream
 import parcel_feed  # Kachel Manager: x.parcels (W6 P2)
 import kachel_ask  # Kachel Manager: screen_ask → answer (W6)
+import energy_day  # Kachel Manager: x.energy_day (W6 P6)
 import talk_bridge
 import calls
 import screen_source
@@ -3381,7 +3382,9 @@ class Manager:
         extra=extras(tile,states,forecast,getattr(self.ha,'time_zone',None),hourly,device=device,energy=self.energy_prefs() if tile['entity'] == ENERGY_TILE else None,
                      home_name=getattr(self.ha,'location_name','') if tile['entity'] == ENERGY_TILE else '',
                      entries=self.registry_index() if light or (tile.get('options') or {}).get('display') == 'map' else None,words=getattr(self.ha,'state_words',None) if light else None,
-                     icon_of=row_icon if light else None,device_name=self.device_name_of(tile['entity']) if light else None,week=week)
+                     icon_of=row_icon if light else None,device_name=self.device_name_of(tile['entity']) if light else None,week=week,
+                     # Kachel Manager: a Kachel tablet gets no forecast day already gone (W6, wohnzimmer-app 2026-12-15).
+                     gone_before=datetime.now(getattr(self.ha,'time_zone',None) or timezone.utc).date() if features is not None and energy_day.FEATURE in features else None)
         if tile['entity'].startswith('vacuum.'):
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
@@ -3396,6 +3399,20 @@ class Manager:
         if tile['entity'].startswith('calendar.'):
             sender = self.page_senders.get(inbox) if inbox else None
             extra = {**(extra or {}), 'cal': await self.calendar_extras(tile, features, getattr(sender, 'caps', None))}
+        # The day's energy for a Kachel tablet's energy tile (energy_day, W6 P6), read every few minutes.
+        if tile['entity'] == ENERGY_TILE and features is not None and energy_day.FEATURE in features and hasattr(self.ha, 'request'):
+            prefs = self.energy_prefs()
+            async def day():
+                try:
+                    return await energy_day.read(self.ha, prefs, datetime.now(getattr(self.ha, 'time_zone', None) or timezone.utc))
+                except Exception as error:  # noqa: BLE001 - Home Assistant away: the next message asks again
+                    LOG.info('The day\'s energy was not read (%s)', error)
+                    return None
+            block = await self.cached(self.forecasts, 'kachel/energy_day', energy_day.SECONDS, day)
+            if block is None:
+                self.forecasts.pop('kachel/energy_day', None)
+            else:
+                extra = {**(extra or {}), 'energy_day': block}
         # A parcel sensor's parcels for a Kachel tablet's parcel page (parcel_feed, W6 P2).
         if (features is None or parcel_feed.FEATURE in features) and parcel_feed.wanted(tile['entity'], states.get(tile['entity'], {}).get('attributes')):
             extra = {**(extra or {}), 'parcels': parcel_feed.parcels(tile['entity'], states, datetime.now(timezone.utc))}

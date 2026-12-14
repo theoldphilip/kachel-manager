@@ -2487,7 +2487,7 @@ def media_extras(attrs):
 
 
 def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=None, entries=None, words=None, icon_of=None, device_name=None,
-           energy=None, home_name='', week=False):
+           energy=None, home_name='', week=False, gone_before=None):
     """Small, pre-computed values the firmware cannot derive itself (time zones, forecasts, a vacuum's device, the rows of
     a light's effects page, the house's power split for the energy card from `energy`, Home Assistant's Energy settings)."""
     if tile['entity'] == ENERGY_TILE:
@@ -2523,6 +2523,10 @@ def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=N
                 continue
             day = forecast_time(entry, tz)
             if day is None:
+                continue
+            # Kachel Manager: after midnight the entity's forecast still holds the day before for a while (wohnzimmer-app,
+            # 2026-12-15): to a Kachel tablet (`gone_before`, today) a day already gone is left out.
+            if gone_before is not None and day.date() < gone_before:
                 continue
             # The day's short name in the screens' language (app 0.2.90); the list starts on Sunday, Python's week on Monday.
             item = {'d': screen_t(f'screen.date.weekdays_min.{(day.weekday() + 1) % 7}'), 'c': short(entry.get('condition') or '', 20)}

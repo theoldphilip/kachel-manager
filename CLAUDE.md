@@ -263,6 +263,10 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab `zone.home`, 10 min je Ziel). Editor: Karte „Gute-Nacht-Check“ im Reiter Funktionen.
   Test `tests/test_kachel_check.py`.
+- **W6 P6 Energie** (15.12.): `energy_day.py` – `x.energy_day` an `screen.energy` für Kachel-Tablets (`functions`): kWh seit
+  Mitternacht je Quelle der Energie-Einstellungen (`recorder/statistics_during_period`, `day`, `change`, kWh) + `home` + Solarprognose
+  heute/morgen (`energy/solar_forecast`), 300 s im Zwischenspeicher. `core.extras(gone_before=…)`: Kachel-Tablets ohne vergangene
+  Vorhersage-Tage. Test `tests/test_energy_day.py`.
 - **Kachel light einrichten** (30.11., Plan von `zentrale`, Philip P1–P5): Seite im KM spricht adb über WebUSB (ersetzt `kiosk.sh`).
   **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
   einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das

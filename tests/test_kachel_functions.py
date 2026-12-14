@@ -110,6 +110,39 @@ class Sync(unittest.TestCase):
                                    {'binary_sensor.a': {'state': 'off'}, 'binary_sensor.b': {'state': 'on'}}))
 
 
+class TheLivingRoom(unittest.TestCase):
+    """W6 M1 (Philip 2026-12-14: like the Fire): the living room's T510 (board gta3xl) gets its functions from here as soon as
+    its hello names `functions`. Nothing in this module asks for the board: the Fire, Kachel light and the T510 are one case."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_everything_the_old_living_room_had(self):
+        sender = Sender()
+        sender.name = 'Wohnzimmer Display'
+        manager = Manager(self.tmp.name, sender)
+        wanted = {'presence': {'entities': ['binary_sensor.p']}, 'page_turn': {'ways': ['swipe', 'remote']},
+                  'assist': {'ways': ['tap_clock', 'wake_word'], 'pipeline': 'preferred'},
+                  'notices': {'doorbell': 'binary_sensor.p', 'missed': True}}
+        manager.kachel_functions.put('text.fire', kf.clean(wanted))
+        self.assertTrue(asyncio.run(kf.sync(manager, 'text.fire')))
+        functions = sender.sent[0]
+        self.assertEqual(functions['op'], 'functions')
+        self.assertEqual(functions['page_turn'], {'ways': ['swipe', 'remote']})
+        self.assertEqual(functions['assist'], {'ways': ['tap_clock', 'wake_word'], 'pipeline': 'preferred'})
+        self.assertIn('doorbell', functions['notices'])
+        self.assertEqual(sender.sent[1], {'op': 'presence', 'present': False})
+
+    def test_no_board_decides_here(self):
+        import inspect
+        source = inspect.getsource(kf)
+        for board in ('gta3xl', 'fire8', 'a12s', 'kachel_board', 'APP_BOARDS'):
+            self.assertNotIn(board, source, 'the hello decides, never the board')
+
+
 if __name__ == '__main__':
     unittest.main()
 

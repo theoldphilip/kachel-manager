@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.14
+
+- **Funktionen auch ohne Seiten.** Ein Kachel-Gerät, das Funktionen einrichten lässt, bekommt sie jetzt auch, solange es noch keine Seiten hat. Das betrifft vor allem das Wohnzimmer-Tablet (T510): Anwesenheit, Blättern, Sprachassistent und Meldungen kommen an, bevor seine Seiten im Kachel Manager angelegt sind. Dazu legt der Kachel Manager einmal leere Seiten an, wie schon beim Laufband. Vorhandene Seiten bleiben unverändert, und der Startbildschirm des Geräts fragt weiter nach den ersten Kacheln.
+
 ## Kachel Manager 0.3.13
 
 - **Wohnzimmer-Tablet (Galaxy Tab A 10.1, Board gta3xl) als Kachel-Gerät.** Die mitgelieferte Kachel-Integration 0.8.3 nimmt den T510 mit Kachel OS 4.0 über `_kachel._tcp` auf. Ist das Tablet offline, zeigt der Editor es in seinem Format (1920 × 1200, Raster 4 × 3) und nicht mehr als kleinsten Bildschirm. Fire und Laufband werden genauso nach ihrem Board gezeichnet.

@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.17
+
+- **Anwesenheit nach Raum.** Im Reiter „Funktionen“ lassen sich bei „Präsenz“ jetzt auch Raumsensoren wählen, etwa die Bereichssensoren von Bermuda (`sensor.…_area`). Dazu wählt man die Räume, die zählen, zum Beispiel „Wohnzimmer“. Meldet ein solcher Sensor einen dieser Räume, gilt jemand als da und der Bildschirm bleibt an. Andere Räume zählen als leer. Das Gerät bekommt wie bisher nur „jemand da“ oder „niemand da“ und braucht dafür kein Update. Einen Hilfssensor in Home Assistant braucht es dafür nicht mehr.
+
 ## Kachel Manager 0.3.16
 
 - **Wetterwarnungen von NINA und dem DWD.** Im Reiter „Funktionen“ lassen sich bei „Wetterwarnungen“ jetzt die Warnsensoren der NINA-Integration (z. B. „NINA Warnungen 1“ bis „5“, `binary_sensor.warning_…`) und die Warnstufe des DWD (`sensor.…_current_warning_level`, `…_advance_warning_level`) wählen, bis zu fünf zusammen. Eine weather-Entität geht weiter. Bisher bot die Auswahl nur weather-Entitäten an, und die liefern in Home Assistant keine Warnungen. Bei einer Quelle bekommt das Gerät sie wie bisher als Entität, bei mehreren als Liste.

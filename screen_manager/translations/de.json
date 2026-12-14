@@ -5086,7 +5086,9 @@
       "presence": {
         "title": "Präsenz",
         "hint": "Sensoren, die melden, dass jemand da ist. Das Tablet kann dann den Bildschirm ausschalten, wenn der Raum leer ist.",
-        "add": "Sensor hinzufügen …"
+        "add": "Sensor hinzufügen …",
+        "rooms": "Raumsensoren (z. B. Bermuda „… Area“) zählen, wenn sie einen dieser Räume melden. Ohne Raum wird nicht gespeichert.",
+        "add_room": "Raum hinzufügen …"
       },
       "page_turn": {
         "title": "Blättern",

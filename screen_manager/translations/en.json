@@ -5086,7 +5086,9 @@
       "presence": {
         "title": "Presence",
         "hint": "Sensors that say someone is near. The tablet can then turn its screen off when the room is empty.",
-        "add": "Add a sensor…"
+        "add": "Add a sensor…",
+        "rooms": "Room sensors (e.g. Bermuda \"… Area\") count when they name one of these rooms. Without a room nothing is saved.",
+        "add_room": "Add room …"
       },
       "page_turn": {
         "title": "Turn pages",

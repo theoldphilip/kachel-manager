@@ -12,7 +12,7 @@ import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 
 type Functions = {
-  presence?: { entities: string[] };
+  presence?: { entities: string[]; rooms?: string[] };
   page_turn?: { ways: string[] };
   assist?: { ways: string[]; pipeline?: string };
   notices?: Record<string, string | string[] | boolean>;
@@ -61,6 +61,9 @@ const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(vi
 type Pick = [string, string];
 const label = (e: { id: string; name: string; area?: string }) => [e.id, `${e.name}${e.area ? ` · ${e.area}` : ""}`] as Pick;
 const PRESENCE_WORDS = /motion|occupancy|presence|bewegung|anwesen|präsenz|belegung/i;
+// Room sensors (W6 M4): Bermuda's sensor.<device>_area and the like name the room someone is in; near is one of the rooms chosen.
+const ROOM_SENSOR = /^sensor\.[a-z0-9_]+_(area|room|raum|bereich)$/;
+const MAX_ROOMS = 4;
 const FITS: Record<Notice, { domains: string[]; words: RegExp }> = {
   doorbell: { domains: ["event", "binary_sensor"], words: /doorbell|klingel|türklingel|ring/i },
   post: { domains: ["sensor", "binary_sensor", "calendar"], words: /post|brief|mail|letter/i },
@@ -73,7 +76,8 @@ const lists = computed(() => {
   const text = (e: { name: string; words?: string; id: string }) => `${e.id} ${e.name} ${e.words || ""}`;
   const presence = entities.filter((e) => {
     const domain = e.id.split(".")[0];
-    return domain === "person" || domain === "device_tracker" || (domain === "binary_sensor" && PRESENCE_WORDS.test(text(e)));
+    return domain === "person" || domain === "device_tracker" || (domain === "binary_sensor" && PRESENCE_WORDS.test(text(e)))
+      || (domain === "sensor" && ROOM_SENSOR.test(e.id));
   }).map(label);
   const notices = {} as Record<Notice, Pick[]>;
   for (const kind of Object.keys(FITS) as Notice[]) {
@@ -87,11 +91,24 @@ const lists = computed(() => {
 // Presence: the sensors whose "on" means someone is near.
 const presence = computed(() => draft.value.presence?.entities || []);
 const sensors = computed(() => lists.value.presence.filter(([id]) => !presence.value.includes(id)));
-function addSensor(id: string) { draft.value.presence = { entities: [...presence.value, id].slice(0, 4) }; }
-function dropSensor(id: string) {
-  const left = presence.value.filter((e) => e !== id);
-  if (left.length) draft.value.presence = { entities: left }; else delete draft.value.presence;
+const rooms = computed(() => draft.value.presence?.rooms || []);
+const roomSensors = computed(() => presence.value.some((id) => id.startsWith("sensor.")));
+function setPresence(entities: string[], chosen: string[]) {
+  if (!entities.length) { delete draft.value.presence; return; }
+  const keep = entities.some((id) => id.startsWith("sensor.")) ? chosen : [];
+  draft.value.presence = keep.length ? { entities, rooms: keep } : { entities };
 }
+function addSensor(id: string) { setPresence([...presence.value, id].slice(0, 4), rooms.value); }
+function dropSensor(id: string) { setPresence(presence.value.filter((e) => e !== id), rooms.value); }
+// The rooms offered: what the chosen room sensors say now and Home Assistant's areas.
+const roomChoices = computed(() => {
+  const said = presence.value.filter((id) => id.startsWith("sensor.")).map((id) => inv.inventory.entities.find((e) => e.id === id)?.state || "");
+  const areas = inv.inventory.entities.map((e) => e.area || "");
+  const all = [...new Set([...said, ...areas])].filter((r) => r && !["unknown", "unavailable", "not_home", "away"].includes(r) && !rooms.value.includes(r));
+  return all.sort((a, b) => a.localeCompare(b)).map((r) => [r, r] as Pick);
+});
+function addRoom(room: string) { setPresence(presence.value, [...rooms.value, room].slice(0, MAX_ROOMS)); }
+function dropRoom(room: string) { setPresence(presence.value, rooms.value.filter((r) => r !== room)); }
 const nameOf = (id: string) => inv.inventory.entities.find((e) => e.id === id)?.name || id;
 
 // Ways: a way is on while it is in the list; the last one off turns the function off.
@@ -169,6 +186,15 @@ async function save() {
       </div>
       <UiSelect v-if="presence.length < 4" id="kachel-presence-add" :model-value="''" :options="sensors" :placeholder="t('editor.kachel_functions.presence.add')"
         @update:model-value="(id: string) => id && addSensor(id)" />
+      <template v-if="roomSensors">
+        <p class="hint" data-presence="rooms">{{ t("editor.kachel_functions.presence.rooms") }}</p>
+        <div class="chips">
+          <span v-for="room in rooms" :key="room" class="chip">{{ room }}
+            <button type="button" class="chip-x" :aria-label="t('editor.kachel_functions.remove')" @click="dropRoom(room)">×</button></span>
+        </div>
+        <UiSelect v-if="rooms.length < MAX_ROOMS" id="kachel-presence-room" :model-value="''" :options="roomChoices"
+          :placeholder="t('editor.kachel_functions.presence.add_room')" @update:model-value="(room: string) => room && addRoom(room)" />
+      </template>
     </section>
 
     <section class="set-card" data-function="page_turn">

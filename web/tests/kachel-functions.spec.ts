@@ -73,6 +73,33 @@ describe("what the Functions tab offers", () => {
   });
 });
 
+describe("presence by room", () => {
+  it("offers Bermuda's area sensors and asks for the rooms that count", async () => {
+    const inv = useInventoryStore();
+    inv.inventory.entities.push(
+      { id: "sensor.philips_uhr_area", name: "Philips Uhr Area", area: "", state: "Wohnzimmer" } as any,
+      { id: "sensor.temperatur_wohnzimmer", name: "Temperatur", area: "Wohnzimmer", state: "21" } as any,
+      { id: "light.kueche", name: "Küche", area: "Küche", state: "off" } as any);
+    const wrapper = await panel({ functions: {}, supported: true, delivered: false });
+    const vm = wrapper.vm as any;
+    const ids = (vm.sensors as [string, string][]).map(([id]) => id);
+    expect(ids).toContain("sensor.philips_uhr_area");
+    expect(ids).not.toContain("sensor.temperatur_wohnzimmer");
+    expect(wrapper.find("[data-presence=rooms]").exists()).toBe(false);
+    vm.addSensor("sensor.philips_uhr_area");
+    await flushPromises();
+    expect(wrapper.find("[data-presence=rooms]").exists()).toBe(true);
+    const rooms = (vm.roomChoices as [string, string][]).map(([r]) => r);
+    expect(rooms).toContain("Wohnzimmer");
+    expect(rooms).toContain("Küche");
+    vm.addRoom("Wohnzimmer");
+    expect(vm.draft.presence).toEqual({ entities: ["sensor.philips_uhr_area"], rooms: ["Wohnzimmer"] });
+    vm.addSensor("binary_sensor.flur_bewegung");
+    vm.dropSensor("sensor.philips_uhr_area");
+    expect(vm.draft.presence).toEqual({ entities: ["binary_sensor.flur_bewegung"] });
+  });
+});
+
 describe("weather warnings", () => {
   it("are chosen from NINA's slots and the DWD, up to five, one as the entity and more as a list", async () => {
     const inv = useInventoryStore();

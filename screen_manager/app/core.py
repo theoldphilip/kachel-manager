@@ -574,9 +574,11 @@ NAME_SCREEN_FEATURES = ('Screen features',)
 # components/flash_layout, docs/FLASH_LAYOUT.md): "wide", ready for the wide one ("widen", or "widen_next" when it
 # takes one more update first), or "old" and "other" when it keeps what it has. No other board has the sensor.
 NAME_SCREEN_FLASH = ('Screen flash',)
+# Kachel Manager: what Kachel release a tablet runs (kacheld's sensor; core.discover_screens).
+NAME_KACHEL_VERSION = ('Kachel version',)
 SCREEN_ENTITY_NAMES = frozenset(NAME_TILE_SETTINGS + NAME_SCREEN_FIRMWARE + NAME_GUITION_TYPE + NAME_DEVICE_NAME + NAME_IP_ADDRESS
                                 + NAME_SCREEN_LANGUAGE + NAME_SCREEN_LAYOUT + NAME_SCREEN_BOARD + NAME_SCREEN_FEATURES
-                                + NAME_SCREEN_FLASH)
+                                + NAME_SCREEN_FLASH + NAME_KACHEL_VERSION)
 
 # What a board looks like: the glass it draws on and the cells of one page, for each way the board can hang. These
 # come straight from the board files (tools/generate_board_shapes.py writes boards.json from PANEL_W, GRID_COLS and
@@ -3028,6 +3030,10 @@ def discover_screens(registry, states, devices, areas):
                    if board in SHAPES})
     nodes = diagnostic(NAME_DEVICE_NAME, r'[a-z0-9][a-z0-9-]{0,30}')
     shapes = diagnostic(NAME_SCREEN_LAYOUT, SHAPE_TEXT)
+    # Kachel Manager: the Kachel version ("Kachel version" on the inbox's device); an update changes it while "Screen firmware"
+    # (the Tessera protocol, 0.60.0 on every Kachel release) stays, so a session learned before the update is dropped
+    # (page_capabilities.identity; T510 b3 -> b4, 2026-12-14).
+    kachel_versions = diagnostic(NAME_KACHEL_VERSION, r'[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}')
     # What the screen says its backlight can do (firmware 0.2.99): nothing here for older firmware, and nothing
     # while it is offline either, which is when the board's row in boards.json decides (features_of).
     features = diagnostic(NAME_SCREEN_FEATURES, FEATURES_TEXT)
@@ -3054,6 +3060,7 @@ def discover_screens(registry, states, devices, areas):
                         # offline or restarting (app 0.2.78).
                         'firmware_known': known_firmware(firmware, device.get('sw_version')),
                         'board': boards.get(item.get('device_id'), 'unknown'),
+                        'kachel_version': kachel_versions.get(item.get('device_id')),
                         # What the screen says it looks like (firmware 0.2.80): the canvas and the cells of a
                         # page. The editor draws its mockup from this instead of guessing from the board.
                         # (`layout` is taken: that is the screen's tiles.)

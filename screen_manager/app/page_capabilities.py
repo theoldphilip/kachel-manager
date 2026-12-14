@@ -25,7 +25,8 @@ def identity(screen):
     """What makes a screen the one its capabilities were learned from. Of its shape only the glass counts (its density,
     its look and its size whichever way it hangs): the grid it runs on and the way it hangs change while it runs
     (firmware 0.53.0+), and a session must not end because ESP Screens gave it another grid."""
-    marker = {key: screen.get(key) for key in ('device_id', 'firmware_known', 'node', 'board')
+    # Kachel Manager: and the Kachel version, which an update changes while firmware_known (0.60.0) stays (2026-12-14).
+    marker = {key: screen.get(key) for key in ('device_id', 'firmware_known', 'node', 'board', 'kachel_version')
               if screen.get(key) not in (None, '', 'unknown', 'unavailable')}
     shape = screen.get('shape')
     if isinstance(shape, dict):

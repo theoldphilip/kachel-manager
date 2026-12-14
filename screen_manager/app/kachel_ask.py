@@ -1,0 +1,155 @@
+"""Kachel Manager: a Kachel device asks, this app answers (W6, agreed with wohnzimmer-app 2026-12-14,
+postfach …-p2-p6-absprache.md, …-p3-p6-formate-bestaetigt.md, …-p2-kamera-live.md).
+
+The device has no Home Assistant token. Where it needs something it cannot follow through its states, it fires the event
+`screen_ask` (esphome.screen_ask, or kachel.screen_ask read as its twin) with {id, what, args} – `args` an object or its
+JSON text, as an ESPHome event carries only text – and this app answers in the device's session:
+
+    {"op":"answer","id":…,"what":…,"ok":true,"data":{…}}   or   {"op":"answer","id":…,"what":…,"ok":false,"error":"…"}
+
+What it may ask (ASKS), each a handler `async (manager, inbox, screen, args) -> data`, ValueError(word) for a refusal:
+- `live` {entity, room:"WxH"} → {url, seconds}: a camera's stream on the camera port (`/camera/<token>.mjpeg`, live_stream,
+  multipart JPEG), for the full view of a camera or a ring; without `entity` the camera of the last notice
+  (kachel_notify with a camera), so a ring's card opens it live;
+- `picture` {entity, room:"WxH"} → {url, seconds}: a link to the camera's (or a player's cover's) picture as it is at
+  each load (`.jpg`, picture_links), so the device loads the same link again every few seconds while it shows it.
+An entity may be asked for when it is on one of the device's own pages, or a camera of a recent ring or notice
+(Manager.alert_cameras): never any other.
+More asks join ASKS (P5: check, travel).
+"""
+import asyncio
+import json
+import logging
+import re
+import time
+
+import live_stream
+import picture_links
+import picture_question as pq
+from picture_service import Recipe
+
+LOG = logging.getLogger('screen_manager')
+
+EVENT = 'esphome.screen_ask'
+_ID = re.compile(r'^[A-Za-z0-9_.:-]{1,40}$')
+_WHAT = re.compile(r'^[a-z_]{1,24}$')
+STILL_SIDE = pq.MAX_SIDE
+
+
+def args_of(body):
+    value = body.get('args')
+    if isinstance(value, str):
+        try:
+            value = json.loads(value) if value.strip() else {}
+        except ValueError:
+            return None
+    return value if isinstance(value, dict) else ({} if value is None else None)
+
+
+def entities_of(manager, inbox):
+    layout = (getattr(manager, 'layouts', None) or {}).get(inbox) or {}
+    out = set()
+    for tile in layout.get('tiles') or ():
+        if isinstance(tile, dict) and isinstance(tile.get('entity'), str):
+            out.add(tile['entity'])
+    return out
+
+
+def may_show(manager, inbox, entity):
+    if entity in entities_of(manager, inbox):
+        return True
+    seen = (getattr(manager, 'alert_cameras', None) or {}).get(entity)
+    return seen is not None and time.monotonic() - seen <= picture_links.STILL_SECONDS
+
+
+def room(args, default=(1280, 800)):
+    text = args.get('room')
+    if text in (None, ''):
+        return default
+    found = live_stream.room_of(str(text))
+    if found is None:
+        raise ValueError('room')
+    return found
+
+
+async def live(manager, inbox, screen, args):
+    entity = args.get('entity') or getattr(manager, 'kachel_last_camera', None)
+    if not pq.valid_entity(entity, ('camera',)) or not may_show(manager, inbox, entity):
+        raise ValueError('entity')
+    box = room(args)
+    base = await manager.link_base(screen)
+    if not base:
+        raise ValueError('no_address')
+    sound = bool((manager.caps_of_screen(screen) or {}).get('speaker')) if hasattr(manager, 'caps_of_screen') else False
+    token = manager.live.link(entity, box, sound=sound, screen=inbox)
+    return {'url': f'{base}/camera/{token}.mjpeg', 'seconds': live_stream.LINK_SECONDS}
+
+
+async def picture(manager, inbox, screen, args):
+    entity = args.get('entity')
+    if not pq.valid_entity(entity, pq.CAMERA_DOMAINS + pq.COVER_DOMAINS) or not may_show(manager, inbox, entity):
+        raise ValueError('entity')
+    w, h = room(args)
+    scale = min(1.0, STILL_SIDE / max(w, h))
+    box = (max(16, int(w * scale)), max(16, int(h * scale)))
+    base = await manager.link_base(screen)
+    if not base:
+        raise ValueError('no_address')
+    kind = 'cover' if entity.startswith('media_player.') else 'camera'
+    question = pq.Question(pq.Owner('alert'), (pq.Source(kind, entity),), box, (pq.Place(0, 0, *box, fit='cover'),),
+                           formats=('jpeg',))
+    token = manager.links.add(recipe=Recipe(inbox, question), suffix='jpg')
+    return {'url': f'{base}/camera/{token}.jpg', 'seconds': picture_links.LINK_SECONDS}
+
+
+ASKS = {'live': live, 'picture': picture}
+
+
+async def answer(manager, body):
+    """Answer one ask; True when the answer went out."""
+    if not isinstance(body, dict):
+        return False
+    ask_id, what = str(body.get('id') or ''), str(body.get('what') or '')
+    if not _ID.match(ask_id) or not _WHAT.match(what):
+        LOG.info('An ask without a usable id or what was ignored')
+        return False
+    import kachel_sources
+    inbox = kachel_sources.screen_of_device(manager, body.get('device_id'))
+    if inbox is None:
+        LOG.info('An ask came from a device this app does not know (%s)', body.get('device_id'))
+        return False
+    sender = manager.page_senders.get(inbox)
+    if sender is None or not sender.session or not sender.confirmed:
+        LOG.info('%s: asked %s before its session was confirmed', inbox, what)
+        return False
+    args = args_of(body)
+    message = {'op': 'answer', 'id': ask_id, 'what': what}
+    handler = ASKS.get(what)
+    if handler is None or args is None:
+        message.update(ok=False, error='unknown' if handler is None else 'args')
+    else:
+        try:
+            message.update(ok=True, data=await handler(manager, inbox, manager.screen(inbox), args))
+        except ValueError as error:
+            message.update(ok=False, error=str(error) or 'refused')
+    if not message['ok']:
+        LOG.info('%s: ask %s refused (%s)', sender.name or inbox, what, message['error'])
+    return bool(await sender.auxiliary(message, session=sender.session, revision=sender.confirmed))
+
+
+async def loop(manager):
+    """The devices' asks (HA client's kachel_ask_events): each on its own, so a slow one does not hold the next."""
+    queue = manager.ha.kachel_ask_events
+    while True:
+        body = await queue.get()
+        task = asyncio.ensure_future(_one(manager, body))
+        task.add_done_callback(lambda _: None)
+
+
+async def _one(manager, body):
+    try:
+        await answer(manager, body)
+    except asyncio.CancelledError:
+        raise
+    except Exception as error:  # noqa: BLE001 - one failed ask must not stop the next
+        LOG.warning('An ask could not be answered (%s)', error)

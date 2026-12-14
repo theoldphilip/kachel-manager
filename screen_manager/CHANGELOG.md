@@ -1,3 +1,8 @@
+## Kachel Manager 0.3.18
+
+- **Paketliste fürs Wohnzimmer-Tablet.** An der Kachel eines Paket-Sensors (z. B. „Parcel Aggregator Incoming parcels“) bekommt ein Kachel-Tablet jetzt die Pakete mit: Zusteller, Sendungsnummer, Status, Text, Inhalt, Absender, Zeitfenster, Abholung. Dazu die Zustellungen der letzten 24 Stunden, höchstens 20. Das Tablet braucht dafür keinen Zugang zu Home Assistant mehr.
+- **Kamera live und Bilder auf Anfrage.** Ein Kachel-Gerät kann jetzt eine Kamera live anfragen, etwa beim Klingeln die Kamera der letzten Klingel-Meldung. Ebenso ein Bild einer Kamera oder das Cover eines Players. Es bekommt einen kurzlebigen Link im eigenen Netz. Angefragt werden kann nur, was auf seinen Seiten liegt oder gerade geklingelt hat.
+
 ## Kachel Manager 0.3.17
 
 - **Anwesenheit nach Raum.** Im Reiter „Funktionen“ lassen sich bei „Präsenz“ jetzt auch Raumsensoren wählen, etwa die Bereichssensoren von Bermuda (`sensor.…_area`). Dazu wählt man die Räume, die zählen, zum Beispiel „Wohnzimmer“. Meldet ein solcher Sensor einen dieser Räume, gilt jemand als da und der Bildschirm bleibt an. Andere Räume zählen als leer. Das Gerät bekommt wie bisher nur „jemand da“ oder „niemand da“ und braucht dafür kein Update. Einen Hilfssensor in Home Assistant braucht es dafür nicht mehr.

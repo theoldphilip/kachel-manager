@@ -12,6 +12,7 @@ inbox appearing later keeps it) in FILE. Nothing is chosen at first: a notice re
 Home Assistant's automations are not changed by this (they move with the rebuild, G3). Tested by tests/test_kachel_notices.py.
 """
 import asyncio
+import time
 import json
 import logging
 import re
@@ -111,6 +112,11 @@ async def deliver(manager, data):
     targets = [d for d in devices(manager) if kind in manager.kachel_notices.get(d[0])]
     picture = None
     if camera and targets:
+        # The ring's camera may be asked for live (kachel_ask `live` without an entity: this one) for as long as its still.
+        cameras = getattr(manager, 'alert_cameras', None)
+        if isinstance(cameras, dict):
+            cameras[camera] = time.monotonic()
+        manager.kachel_last_camera = camera
         link_seconds = max(LINK_SECONDS[0], min(LINK_SECONDS[1], max(seconds, 120)))
         try:
             answer = await manager.ha.call_answer('kachel', 'camera_link', {'entity_id': camera, 'seconds': link_seconds})

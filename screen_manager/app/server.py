@@ -43,6 +43,8 @@ import picture_service
 import picture_sources
 import camera_source
 import live_stream
+import parcel_feed  # Kachel Manager: x.parcels (W6 P2)
+import kachel_ask  # Kachel Manager: screen_ask → answer (W6)
 import talk_bridge
 import calls
 import screen_source
@@ -283,6 +285,7 @@ class HomeAssistant:
         self.kachel_removals = asyncio.Queue()
         # Kachel Manager: a Spezialanzeige's button of a source (esphome/kachel.screen_source, kachel_sources.loop).
         self.kachel_source_events = asyncio.Queue()
+        self.kachel_ask_events = asyncio.Queue()  # Kachel Manager: screen_ask (kachel_ask.loop)
         self.kachel_notice_events = asyncio.Queue()  # Kachel Manager: kachel_notify (kachel_notices.py)
         # ESPHome actions that can answer (`esphome.<node>_screen_message` of firmware 0.2.49+), from Home
         # Assistant's own list; refreshed when a device registers its actions again.
@@ -414,6 +417,8 @@ class HomeAssistant:
                     self.kachel_removals.put_nowait(body)
                 elif event.get('event_type') == kachel_sources.EVENT:  # Kachel Manager
                     self.kachel_source_events.put_nowait(body)
+                elif event.get('event_type') == kachel_ask.EVENT:  # Kachel Manager
+                    self.kachel_ask_events.put_nowait(body)
                 elif event.get('event_type') == kachel_notices.EVENT:  # Kachel Manager
                     self.kachel_notice_events.put_nowait(body)
         raise ConnectionError('Home Assistant connection lost.')
@@ -706,6 +711,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=CALL_EVENT)
                     await self.request('subscribe_events', event_type=kachel_remove.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=kachel_sources.EVENT)  # Kachel Manager
+                    await self.request('subscribe_events', event_type=kachel_ask.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=kachel_notices.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
@@ -3386,6 +3392,9 @@ class Manager:
         if tile['entity'].startswith('calendar.'):
             sender = self.page_senders.get(inbox) if inbox else None
             extra = {**(extra or {}), 'cal': await self.calendar_extras(tile, features, getattr(sender, 'caps', None))}
+        # A parcel sensor's parcels for a Kachel tablet's parcel page (parcel_feed, W6 P2).
+        if (features is None or parcel_feed.FEATURE in features) and parcel_feed.wanted(tile['entity'], states.get(tile['entity'], {}).get('attributes')):
+            extra = {**(extra or {}), 'parcels': parcel_feed.parcels(tile['entity'], states, datetime.now(timezone.utc))}
         if tile['entity'].startswith('todo.'):
             sender = self.page_senders.get(inbox) if inbox else None
             block = self.todo_extras(tile, features, getattr(sender, 'caps', None))
@@ -6544,7 +6553,7 @@ async def main():
             esp = [manager.updates.run(), manager.pairing_loop(), manager.video_loop()] if kachel.ESP_SCREENS else []
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), *esp,
                                  manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
-                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_notices.loop(manager),
+                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_notices.loop(manager),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
             await cameras.cleanup()

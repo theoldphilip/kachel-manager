@@ -303,6 +303,7 @@ export type Screen = {
   kachel?: { version: string | null; board: string | null; device: string | null; battery?: number | null; theme?: string | null; app?: boolean } | null;
   // Kachel Manager: "special" for a Spezialanzeige (its hello), which has sources instead of pages.
   kachel_kind?: string;
+  kachel_sources?: boolean;
   // Kachel Manager: a Kachel device that reports no inbox yet (kachel_bare.py): Device and Log only, no session.
   kachel_bare?: boolean;
   // Kachel Manager: its kacheld draws the Kachel marks (kachel.ICONS, hello word kachel_icons, F3).

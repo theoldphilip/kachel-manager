@@ -45,9 +45,11 @@ const insp = useInspectorStore();
 const screen = computed(() => scr.currentScreen!);
 // Kachel Manager: a Spezialanzeige has sources, not pages (src/kachel/SourcesPanel.vue): its tabs start at Sources.
 const special = computed(() => screen.value.kachel_kind === "special");
-watch([special, () => ui.tab], () => {
+// A tablet with pages that offers sources too (W6 P4, the living room's garage, lock and car) has both tabs.
+const sourced = computed(() => special.value || Boolean(screen.value.kachel_sources));
+watch([special, sourced, () => ui.tab], () => {
   if (special.value && (ui.tab === "layout" || ui.tab === "plugins")) ui.tab = "sources";
-  else if (!special.value && ui.tab === "sources") ui.tab = "layout";
+  else if (!sourced.value && ui.tab === "sources") ui.tab = "layout";
 }, { immediate: true });
 const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtual") : screen.value.online
   ? `${screen.value.delivery} · ${screen.value.status}`
@@ -164,7 +166,7 @@ useEventListener(document, "keydown", onKey);
       <p v-else class="phone-status" :class="{ dirty: doc.dirty }" :title="statusText"><span class="dot" :class="statusKind"></span>{{ phoneStatus }}</p>
     </div>
     <div v-if="!ui.phone" class="seg tabs" role="tablist" :aria-label="screen.name">
-      <button v-if="special" type="button" id="tab-sources" role="tab" :aria-pressed="ui.tab === 'sources' ? 'true' : 'false'" :aria-selected="ui.tab === 'sources'" @click="ui.tab = 'sources'; insp.closeInspector()">
+      <button v-if="sourced" type="button" id="tab-sources" role="tab" :aria-pressed="ui.tab === 'sources' ? 'true' : 'false'" :aria-selected="ui.tab === 'sources'" @click="ui.tab = 'sources'; insp.closeInspector()">
         <Icon name="link-variant" />{{ t("editor.kachel_sources.title") }}
       </button>
       <button v-if="!special" type="button" id="tab-layout" role="tab" :aria-pressed="ui.tab === 'layout' ? 'true' : 'false'" :aria-selected="ui.tab === 'layout'" @click="ui.tab = 'layout'">

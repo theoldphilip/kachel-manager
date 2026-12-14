@@ -256,6 +256,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `x.parcels` (nur bei Hello-Wort `functions` oder Vorschau). `kachel_ask.py` – Ereignis `screen_ask` {id, what, args (Objekt oder JSON-Text)}
   → `{"op":"answer",id,what,ok,data|error}` in der Sitzung; `live` (MJPEG-Link, ohne entity: Kamera der letzten `kachel_notify`),
   `picture` (JPEG-Rezept-Link); nur Entitäten der eigenen Seiten oder `alert_cameras`. Tests `tests/test_parcel_feed.py`, `tests/test_kachel_ask.py`.
+- **W6 P4 Quellen** (15.12.): `kachel_sources.VERBS` (turn_on/off, open/close/stop, lock/unlock, select mit `value` aus `options`),
+  `STATE_ATTRS` → `source_state.a`, To-do-Quelle → `source_state.x.todo` (`extras_of`; `sync_todos` abonniert Quellen-Listen). Lock hat kein
+  `toggle`. Reiter „Quellen“ auch bei `kind: tiles`, sobald angeboten (`screen['kachel_sources']`, `ScreenView.vue`).
 - **Kachel light einrichten** (30.11., Plan von `zentrale`, Philip P1–P5): Seite im KM spricht adb über WebUSB (ersetzt `kiosk.sh`).
   **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
   einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das

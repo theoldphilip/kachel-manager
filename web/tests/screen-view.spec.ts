@@ -99,3 +99,17 @@ describe("the layout's keys", () => {
     view.unmount();
   });
 });
+
+describe("a Kachel tablet's tabs", () => {
+  it("has Sources beside its pages once it offers sources (W6 P4), and not before", async () => {
+    fakeApi({});
+    const view = mount(ScreenView, { attachTo: document.body });
+    expect(view.find("#tab-sources").exists()).toBe(false);
+    expect(view.find("#tab-layout").exists()).toBe(true);
+    (useInventoryStore().inventory.screens[0] as Screen).kachel_sources = true;
+    await flushPromises();
+    expect(view.find("#tab-sources").exists()).toBe(true);
+    expect(view.find("#tab-layout").exists()).toBe(true);
+    view.unmount();
+  });
+});

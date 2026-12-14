@@ -54,8 +54,25 @@ MAX_ROOM = 60
 _KEY = re.compile(r'^[a-z0-9_]{1,32}$')
 # What a button of the device does with the entity of its source, by the entity's domain.
 ACTIONS = {'switch': 'toggle', 'light': 'toggle', 'fan': 'toggle', 'input_boolean': 'toggle', 'script': 'turn_on',
-           'scene': 'turn_on', 'button': 'press', 'input_button': 'press'}
+           'scene': 'turn_on', 'button': 'press', 'input_button': 'press', 'cover': 'toggle', 'lock': None,
+           'climate': 'toggle', 'media_player': 'toggle'}
 PRESSES = ('toggle', 'press')
+# W6 P4 (agreed with wohnzimmer-app 2026-12-14): a button may also say what to do. Per action the service of each domain it
+# fits; `select` takes `value`, which must be one of the entity's options.
+VERBS = {
+    'turn_on': {d: 'turn_on' for d in ('switch', 'light', 'fan', 'input_boolean', 'climate', 'media_player', 'script', 'scene', 'siren', 'humidifier')},
+    'turn_off': {d: 'turn_off' for d in ('switch', 'light', 'fan', 'input_boolean', 'climate', 'media_player', 'siren', 'humidifier')},
+    'open': {'cover': 'open_cover', 'valve': 'open_valve', 'lock': 'open'},
+    'close': {'cover': 'close_cover', 'valve': 'close_valve'},
+    'stop': {'cover': 'stop_cover', 'valve': 'stop_valve'},
+    'lock': {'lock': 'lock'},
+    'unlock': {'lock': 'unlock'},
+    'select': {'select': 'select_option', 'input_select': 'select_option'},
+}
+# What `source_state` carries in `a`, by domain, where the entity has it.
+STATE_ATTRS = {'cover': ('current_position',), 'valve': ('current_position',), 'select': ('options',), 'input_select': ('options',),
+               'climate': ('current_temperature', 'temperature', 'hvac_action'), 'device_tracker': ('zone', 'source_type'),
+               'lock': ('changed_by',)}
 
 
 def _text(value, limit):
@@ -215,6 +232,25 @@ def value_of(entity, states):
     return str(state.get('state') or 'unavailable'), unit if isinstance(unit, str) else ''
 
 
+def extras_of(manager, entity, states):
+    """What a source's `source_state` carries beside its state (W6 P4): `a`, the attributes STATE_ATTRS names for its
+    domain, and for a to-do list `x.todo`, its items as a to-do tile gets them (todo_feed.card). {} for neither."""
+    out = {}
+    attrs = (states.get(entity) or {}).get('attributes') or {}
+    picked = {k: attrs[k] for k in STATE_ATTRS.get(entity.split('.', 1)[0], ()) if k in attrs}
+    if picked:
+        out['a'] = picked
+    todos = getattr(manager, 'todos', None)
+    if entity.startswith('todo.') and todos is not None:
+        import todo_feed
+        from datetime import datetime, timezone
+        tz = getattr(manager.ha, 'time_zone', None) or timezone.utc
+        numbers = getattr(todos, 'numbers', None)
+        out['x'] = {'todo': todo_feed.card({'entity': entity, 'options': {}}, todos.of(entity), numbers.of(entity) if numbers else {},
+                                           attrs.get('supported_features') or 0, tz, datetime.now(tz))}
+    return out
+
+
 def passing(error):
     """Whether a failed delivery is one the next turn of the sync loop mends by itself: the device asked for a resend, its
     acknowledgment did not match a session that just turned over, or the error says nothing (a dropped answer)."""
@@ -269,12 +305,14 @@ async def sync(manager, inbox):
     last = keeper.values.setdefault(inbox, {})
     for key, entity in outgoing['sources'].items():
         state, unit = value_of(entity, states)
+        more = extras_of(manager, entity, states)
+        said = json.dumps(more, sort_keys=True, ensure_ascii=False, default=str)
         before = last.get(key)
-        if before and before[:3] == (sender.session, state, unit) and time.monotonic() - before[3] <= KEEPALIVE:
+        if before and before[:3] == (sender.session, state, unit) and before[4:5] == (said,) and time.monotonic() - before[3] <= KEEPALIVE:
             continue
-        if await sender.auxiliary({'op': 'source_state', 'key': key, 'state': state, 'unit': unit},
+        if await sender.auxiliary({'op': 'source_state', 'key': key, 'state': state, 'unit': unit, **more},
                                   session=sender.session, revision=sender.confirmed):
-            last[key] = (sender.session, state, unit, time.monotonic())
+            last[key] = (sender.session, state, unit, time.monotonic(), said)
             went = True
     return went
 
@@ -290,8 +328,9 @@ def screen_of_device(manager, device_id):
 
 
 async def press(manager, body):
-    """A button of a device: perform the action of the entity set up for its source. True when one was performed."""
-    if not isinstance(body, dict) or body.get('action') not in PRESSES:
+    """A button of a device: perform the action of the entity set up for its source. True when one was performed.
+    `toggle`/`press` do what fits the entity's domain (ACTIONS); the other VERBS say the action themselves."""
+    if not isinstance(body, dict) or (body.get('action') not in PRESSES and body.get('action') not in VERBS):
         return False
     inbox = screen_of_device(manager, body.get('device_id'))
     if inbox is None:
@@ -302,11 +341,19 @@ async def press(manager, body):
         LOG.info('%s: its button %s has no source set up', inbox, body.get('key'))
         return False
     domain = entity.split('.', 1)[0]
-    service = ACTIONS.get(domain)
+    action = body['action']
+    service = ACTIONS.get(domain) if action in PRESSES else VERBS[action].get(domain)
     if service is None:
-        LOG.warning('%s: no action fits %s for its button %s', inbox, entity, body.get('key'))
+        LOG.warning('%s: no action fits %s for its button %s (%s)', inbox, entity, body.get('key'), action)
         return False
-    await manager.ha.call_service(domain, service, {'entity_id': entity})
+    data = {'entity_id': entity}
+    if action == 'select':
+        options = (((getattr(manager.ha, 'states', {}) or {}).get(entity) or {}).get('attributes') or {}).get('options') or []
+        if not isinstance(body.get('value'), str) or body['value'] not in options:
+            LOG.warning('%s: %r is no option of %s (button %s)', inbox, body.get('value'), entity, body.get('key'))
+            return False
+        data['option'] = body['value']
+    await manager.ha.call_service(domain, service, data)
     LOG.info('%s: button %s → %s.%s %s', inbox, body.get('key'), domain, service, entity)
     return True
 

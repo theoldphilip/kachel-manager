@@ -259,6 +259,10 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
 - **W6 P4 Quellen** (15.12.): `kachel_sources.VERBS` (turn_on/off, open/close/stop, lock/unlock, select mit `value` aus `options`),
   `STATE_ATTRS` → `source_state.a`, To-do-Quelle → `source_state.x.todo` (`extras_of`; `sync_todos` abonniert Quellen-Listen). Lock hat kein
   `toggle`. Reiter „Quellen“ auch bei `kind: tiles`, sobald angeboten (`screen['kachel_sources']`, `ScreenView.vue`).
+- **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
+  `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
+  und `travel` (`waze_travel_time.get_travel_times` ab `zone.home`, 10 min je Ziel). Editor: Karte „Gute-Nacht-Check“ im Reiter Funktionen.
+  Test `tests/test_kachel_check.py`.
 - **Kachel light einrichten** (30.11., Plan von `zentrale`, Philip P1–P5): Seite im KM spricht adb über WebUSB (ersetzt `kiosk.sh`).
   **L1** (Server, `kachel_light.py`): holt `version.json` + APK von `kachel-light-releases`/latest (nur `HOSTS`, https, Weiterleitungen
   einzeln geprüft), gibt das APK (`/api/kachel/light/apk`) nur heraus, wenn sha256 passt **und** jeder Signer der v2/v3/v3.1-Blöcke das

@@ -5135,6 +5135,11 @@
         "parcels": "Verfolgst du Pakete?",
         "waste": "Hast du einen Müllkalender?",
         "weather": "Möchtest du Wetterwarnungen?"
+      },
+      "check": {
+        "title": "Gute-Nacht-Check",
+        "hint": "Lichter, Rollläden, das Schloss und Fenster auf den Seiten des Geräts prüft er von selbst. Hier kommen Fernseher und Geräte dazu, etwa die Waschmaschine.",
+        "add": "Hinzufügen …"
       }
     },
     "kachel_confirm": {

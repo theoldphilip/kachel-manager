@@ -1,3 +1,8 @@
+## Kachel Manager 0.3.20
+
+- **Gute-Nacht-Check ohne Zugang zu Home Assistant.** Ein Kachel-Tablet fragt den Kachel Manager, was vor der Nacht noch an oder offen ist: Lichter, Rollläden, das Schloss und Fenster auf seinen Seiten, dazu Fernseher und Geräte wie die Waschmaschine. Diese wählt man im Reiter „Funktionen“ unter „Gute-Nacht-Check“. Auf Wunsch schaltet der Kachel Manager die Lichter aus, schließt die Rollläden, schließt ab und schaltet Fernseher aus, einzeln oder alles auf einmal.
+- **Wegzeit.** Ein Kachel-Tablet fragt die Fahrzeit von zu Hause zu einem Ziel ab, über Waze in Home Assistant. Die Antwort bleibt zehn Minuten gespeichert.
+
 ## Kachel Manager 0.3.19
 
 - **Quellen auch für Tablets mit Seiten.** Bietet ein Kachel-Tablet mit Seiten Quellen an (Wohnzimmer: Garage, Haustür-Schloss, Auto-Modus, Klimatisierung, Dienste), erscheint der Reiter „Quellen“ neben „Seiten“.

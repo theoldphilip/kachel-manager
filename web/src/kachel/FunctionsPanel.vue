@@ -16,6 +16,7 @@ type Functions = {
   page_turn?: { ways: string[] };
   assist?: { ways: string[]; pipeline?: string };
   notices?: Record<string, string | string[] | boolean>;
+  check?: { extra: string[] };
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -109,6 +110,17 @@ const roomChoices = computed(() => {
 });
 function addRoom(room: string) { setPresence(presence.value, [...rooms.value, room].slice(0, MAX_ROOMS)); }
 function dropRoom(room: string) { setPresence(presence.value, rooms.value.filter((r) => r !== room)); }
+// The good-night check (W6 P5): what it looks at beside the lights, shutters, lock and windows on the device's pages –
+// screens and players that should be off, appliances whose state it shows.
+const MAX_CHECK = 12;
+const checked = computed(() => draft.value.check?.extra || []);
+const checkChoices = computed(() => inv.inventory.entities
+  .filter((e) => ["media_player", "sensor"].includes(e.id.split(".")[0]) && !checked.value.includes(e.id)
+    && (e.id.startsWith("media_player.") || /betrieb|status|zustand|programm|wasch|trockn|spül|operation|state/i.test(`${e.id} ${e.name}`)))
+  .slice(0, 300).map(label));
+function setCheck(ids: string[]) { if (ids.length) draft.value.check = { extra: ids }; else delete draft.value.check; }
+function addCheck(id: string) { setCheck([...checked.value, id].slice(0, MAX_CHECK)); }
+function dropCheck(id: string) { setCheck(checked.value.filter((e) => e !== id)); }
 const nameOf = (id: string) => inv.inventory.entities.find((e) => e.id === id)?.name || id;
 
 // Ways: a way is on while it is in the list; the last one off turns the function off.
@@ -222,6 +234,17 @@ async function save() {
         </div>
         <small v-else class="hint">{{ t("editor.kachel_functions.assist.pipeline_later") }}</small>
       </template>
+    </section>
+
+    <section class="set-card" data-function="check">
+      <h4><span class="kachel-circle blue"><span class="mdi">{{ glyph("F0594") }}</span></span>{{ t("editor.kachel_functions.check.title") }}</h4>
+      <p class="hint">{{ t("editor.kachel_functions.check.hint") }}</p>
+      <div class="chips">
+        <span v-for="id in checked" :key="id" class="chip">{{ nameOf(id) }}
+          <button type="button" class="chip-x" :aria-label="t('editor.kachel_functions.remove')" @click="dropCheck(id)">×</button></span>
+      </div>
+      <UiSelect v-if="checked.length < MAX_CHECK" id="kachel-check-add" :model-value="''" :options="checkChoices"
+        :placeholder="t('editor.kachel_functions.check.add')" @update:model-value="(id: string) => id && addCheck(id)" />
     </section>
 
     <section class="set-card" data-function="notices">

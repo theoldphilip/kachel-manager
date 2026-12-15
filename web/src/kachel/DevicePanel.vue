@@ -46,11 +46,14 @@ function listen() {
   if (!screen || screen.virtual || visible.value !== "visible" || typeof EventSource === "undefined") return;
   const stream = new EventSource(`api/${route(screen.id)}/events?language=${encodeURIComponent(editorLanguage())}`);
   events = stream;
-  stream.onmessage = (event) => { if (events === stream) sections.value = JSON.parse(event.data); };
+  stream.onmessage = (event) => { if (events === stream) sections.value = shown(JSON.parse(event.data)); };
   stream.onerror = () => {
     if (events === stream) sections.value = sections.value.map((s) => ({ ...s, rows: s.rows.map((row) => ({ ...row, available: false })) }));
   };
 }
+// Settings that belong to a topic of the Functions tab are set there (FunctionsPanel.vue, Philip 2026-12-15): not twice.
+const IN_FUNCTIONS = ["turn_pages_with", "off_when_the_room_is_empty", "screen_off_when_nobody_is_near"];
+const shown = (list: Section[]) => list.map((s) => ({ ...s, rows: s.rows.filter((row) => !IN_FUNCTIONS.includes(row.key)) })).filter((s) => s.rows.length);
 // Home Assistant pushes every change of the tablet's entities through this stream; a hidden view has none.
 watch(() => [scr.currentScreen?.id, visible.value, editorLanguage()], listen, { immediate: true });
 onBeforeUnmount(() => { events?.close(); events = null; });
@@ -67,7 +70,7 @@ async function set(row: Row, value: boolean | number | string) {
   } catch (error: any) {
     ui.toast(error.message);
     // A refused change may bring no state event: read once to undo what was shown.
-    try { const data = await getJson<Section[]>(route(screen.id)); if (events === stream) sections.value = data; }
+    try { const data = await getJson<Section[]>(route(screen.id)); if (events === stream) sections.value = shown(data); }
     catch { /* The stream brings the values back when the connection returns. */ }
   }
 }

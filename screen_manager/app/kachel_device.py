@@ -51,7 +51,7 @@ SECTIONS = (
                 ('weekend_night_starts', 'Weekend night starts', 'select', True),
                 ('weekend_night_ends', 'Weekend night ends', 'select', True),
                 ('off_when_the_room_is_empty', 'Off when the room is empty', 'select', True),
-                ('screen_off_when_nobody_is_near', 'Screen off when nobody is near', 'switch', True),
+                ('screen_off_when_nobody_is_near', 'Screen off when nobody is near', 'number', True),
                 ('text_size', 'Screen text size', 'select', True),
                 ('clock_format', 'Clock format', 'select', True),
                 ('theme_mode', 'Theme mode', 'select', True),

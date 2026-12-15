@@ -24,6 +24,7 @@ import kachel_keep
 import kachel_bare
 import kachel_board
 import kachel_functions
+import kachel_geocode
 import kachel_installer
 import kachel_light
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
@@ -1118,6 +1119,8 @@ class Manager:
         self.held = set()  # Kachel Manager: screens without pages whose inbox showed the session held for them
         # Kachel Manager: what is set up for each Kachel device (kachel_functions.py).
         self.kachel_functions = kachel_functions.Functions(self.path.parent)
+        # Kachel Manager: addresses found as coordinates, for the way's time (kachel_geocode.py, Photon/OpenStreetMap).
+        self.kachel_geocode = kachel_geocode.Geocode(self.path.parent)
         # Kachel Manager: the sources of each Spezialanzeige (kachel_sources.py).
         self.kachel_sources = kachel_sources.Sources(self.path.parent)
         # Kachel Manager: which notices each Kachel device gets (kachel_notices.py, F4).

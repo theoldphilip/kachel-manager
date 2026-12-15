@@ -257,4 +257,36 @@ describe("the layout with topics", () => {
     expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/sources", "PUT",
       { sources: { garage: "cover.garage_door", car_climate: "climate.auto_climate_control" }, room: null });
   });
+
+  it("sets the tablet's own settings of a topic, in plain words, saved by the same bar", async () => {
+    const SECTIONS = [
+      { section: "screen", rows: [
+        { key: "off_when_the_room_is_empty", entity: "select.wz_off_when_the_room_is_empty", kind: "select", value: "Off", options: ["Off", "1 minute", "5 minutes"], available: true, writable: true },
+        { key: "screen_off_when_nobody_is_near", entity: "number.wz_screen_off_when_nobody_is_near", kind: "number", value: 5, available: true, writable: true }] },
+      { section: "pages", rows: [
+        { key: "turn_pages_with", entity: "select.wz_turn_pages_with", kind: "select", value: "Volume keys", options: ["Remote control", "Volume keys", "Off"], available: true, writable: true }] },
+    ];
+    vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: ["doorbell", "mailbox", "parcel", "other"] }
+      : path.endsWith("/device") ? SECTIONS : { functions: { page_turn: { ways: ["buttons"] } }, supported: true, delivered: true });
+    openScreen(KACHEL);
+    const wrapper = mount(FunctionsPanel);
+    await flushPromises();
+    const vm = wrapper.vm as any;
+    expect(wrapper.find("[data-function=presence] [data-device=off_when_the_room_is_empty]").text()).toContain("Screen off when the room is empty");
+    expect(vm.deviceChoices("off_when_the_room_is_empty")).toEqual([["Off", "Off"], ["1 minute", "after 1 minute"], ["5 minutes", "after 5 minutes"]]);
+    expect(vm.deviceChoices("turn_pages_with").map(([, w]: [string, string]) => w)).toEqual(["Remote", "Volume keys", "Off"]);
+    expect(wrapper.find("[data-function=controls] [data-device=turn_pages_with]").exists()).toBe(true);
+    expect(vm.minuteChoices("screen_off_when_nobody_is_near")[0]).toEqual(["0", "Off"]);
+    expect(wrapper.find("#kachel-functions-save").attributes("disabled")).toBeDefined();
+    vm.deviceDraft.off_when_the_room_is_empty = "5 minutes";
+    vm.deviceDraft.screen_off_when_nobody_is_near = 10;
+    await flushPromises();
+    vi.mocked(send).mockResolvedValue({ ok: true });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/device", "POST", { entity: "select.wz_off_when_the_room_is_empty", value: "5 minutes" });
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/device", "POST", { entity: "number.wz_screen_off_when_nobody_is_near", value: 10 });
+    expect(wrapper.find("#kachel-functions-save").attributes("disabled")).toBeDefined();
+  });
 });

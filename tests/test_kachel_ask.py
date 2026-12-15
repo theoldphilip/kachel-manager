@@ -118,5 +118,63 @@ class Asks(unittest.TestCase):
         self.assertIsNone(msg)
 
 
+class TodoAsk(unittest.TestCase):
+    """`todo` (wohnzimmer-app 2026-12-15): the open items of the to-do list chosen for a source the device offered."""
+
+    def manager(self, items, folder):
+        m = Manager()
+        m.kachel_sources = kachel_sources.Sources(folder)
+        m.kachel_sources.offered['text.wz'] = {'kind': 'tiles', 'sources': [{'key': 'duty_log', 'name': {}, 'domains': ['todo'], 'device_class': [], 'required': False},
+                                                                         {'key': 'garage', 'name': {}, 'domains': ['cover'], 'device_class': [], 'required': False}]}
+        m.kachel_sources.chosen['text.wz'] = {'sources': {'duty_log': 'todo.julias_dienstzeiten_log', 'garage': 'cover.garage'}, 'room': None}
+        asked = []
+
+        class HA:
+            async def request(self, kind, **data):
+                asked.append((kind, data))
+                if items is None:
+                    raise ConnectionError('away')
+                return {'items': items}
+        m.ha = HA()
+        m.asked = asked
+        return m
+
+    def setUp(self):
+        import tempfile
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def test_the_open_items_of_the_chosen_list_the_last_31(self):
+        items = [{'uid': f'u{i}', 'summary': f'Tag {i} 05:58 – 14:12', 'status': 'needs_action'} for i in range(40)]
+        items.insert(3, {'uid': 'x', 'summary': 'erledigt', 'status': 'completed'})
+        m = self.manager(items, self.folder.name)
+        went, msg = ask(m, id='t1', what='todo', args='{"source":"duty_log"}')
+        self.assertTrue(went)
+        self.assertTrue(msg['ok'])
+        rows = msg['data']['items']
+        self.assertEqual(len(rows), 31)
+        self.assertEqual(rows[0], {'uid': 'u9', 'summary': 'Tag 9 05:58 – 14:12'})
+        self.assertEqual(rows[-1]['uid'], 'u39')
+        self.assertEqual(m.asked, [('todo/item/list', {'entity_id': 'todo.julias_dienstzeiten_log'})])
+
+    def test_long_lines_drop_the_oldest_so_the_answer_fits(self):
+        items = [{'uid': 'u' * 64 + str(i), 'summary': 'x' * 200, 'status': 'needs_action'} for i in range(31)]
+        _, msg = ask(self.manager(items, self.folder.name), id='t2', what='todo', args={'source': 'duty_log'})
+        self.assertTrue(msg['ok'])
+        self.assertLess(len(msg['data']['items']), 31)
+        self.assertLessEqual(len(ka.json.dumps(msg, ensure_ascii=False).encode()), 4096)
+
+    def test_only_a_chosen_to_do_list_of_an_offered_source(self):
+        m = self.manager([], self.folder.name)
+        for args in ('{"source":"garage"}', '{"source":"other"}', '{}'):
+            _, msg = ask(m, id='t3', what='todo', args=args)
+            self.assertEqual((msg['ok'], msg['error']), (False, 'source'), args)
+        self.assertEqual(m.asked, [])
+
+    def test_a_list_home_assistant_cannot_give_is_entity(self):
+        _, msg = ask(self.manager(None, self.folder.name), id='t4', what='todo', args='{"source":"duty_log"}')
+        self.assertEqual((msg['ok'], msg['error']), (False, 'entity'))
+
+
 if __name__ == '__main__':
     unittest.main()

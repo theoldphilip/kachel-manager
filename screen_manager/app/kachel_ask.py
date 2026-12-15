@@ -112,7 +112,41 @@ async def _travel(manager, inbox, screen, args):
     return await kachel_check.travel(manager, inbox, screen, args)
 
 
-ASKS = {'live': live, 'picture': picture, 'check': _check, 'travel': _travel}
+# `todo` (wohnzimmer-app 2026-12-15, Julia's duty times): the open items of a to-do list the device offered as a source and
+# Philip chose for it, never any other list. args {source} → data {items: [{uid, summary}]}, in the list's order, the
+# last TODO_LAST; errors "source" (none chosen, or not a to-do list) and "entity" (Home Assistant has no items).
+TODO_LAST = 31
+TODO_BYTES = 3400
+
+
+async def _todo(manager, inbox, screen, args):
+    key = args.get('source')
+    keeper = getattr(manager, 'kachel_sources', None)
+    if not isinstance(key, str) or keeper is None:
+        raise ValueError('source')
+    offered = {s.get('key') for s in (keeper.offered.get(inbox) or {}).get('sources') or [] if isinstance(s, dict)}
+    entity = keeper.get(inbox)['sources'].get(key) if key in offered else None
+    if not isinstance(entity, str) or not entity.startswith('todo.'):
+        raise ValueError('source')
+    todos = getattr(manager, 'todos', None)
+    items = todos.of(entity) if todos is not None else None
+    if items is None:
+        try:
+            answer = await manager.ha.request('todo/item/list', entity_id=entity)
+        except Exception:  # noqa: BLE001 - Home Assistant away, no such list
+            raise ValueError('entity') from None
+        if not isinstance(answer, dict) or not isinstance(answer.get('items'), list):
+            raise ValueError('entity')
+        items = answer['items']
+    rows = [{'uid': str(i.get('uid') or '')[:64], 'summary': str(i.get('summary') or '')[:120]}
+            for i in items if isinstance(i, dict) and i.get('status', 'needs_action') == 'needs_action'][-TODO_LAST:]
+    # The answer is one message of the session: the oldest go first when the lines are long.
+    while rows and len(json.dumps(rows, ensure_ascii=False).encode()) > TODO_BYTES:
+        rows.pop(0)
+    return {'items': rows}
+
+
+ASKS = {'live': live, 'picture': picture, 'check': _check, 'travel': _travel, 'todo': _todo}
 
 
 async def answer(manager, body):

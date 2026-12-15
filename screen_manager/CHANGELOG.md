@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.29
+
+- **Ein Tablet kann eine gewählte To-do-Liste lesen.** Bietet ein Tablet eine To-do-Liste als Quelle an (beim Wohnzimmer der „Dienstzeiten-Mitschrieb“) und ist sie unter Funktionen → Tasten gewählt, fragt es deren offene Einträge ab, höchstens die letzten 31. Andere Listen bleiben für das Tablet unerreichbar.
+
 ## Kachel Manager 0.3.28
 
 - **Extras, einzeln abschaltbar.** Unter Funktionen gibt es das Thema „Extras“ mit einem Schalter je Idee. Unterpunkte sind eingerückt und nur wählbar, wenn die Idee an ist; links steht zum Beispiel „2 von 2 an“. Neu sind der „Morgen-Überblick“ und „Gleich losfahren“, dazu der Gong und das Klimatisieren des Autos vor der Abfahrt. Alles ist zunächst an. Das Thema erscheint nur bei Tablets, die Extras anbieten (Wohnzimmer ab Kachel OS 4.0.1-b7).

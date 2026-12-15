@@ -5081,36 +5081,34 @@
     },
     "kachel_functions": {
       "title": "Funktionen",
-      "intro": "Was für dieses Tablet eingerichtet ist. Das Tablet zeigt eine Einstellung nur, wenn ihre Funktion hier eingerichtet ist; was nicht eingerichtet ist, ist aus.",
       "unsupported": "Dieses Tablet kann noch keine Funktionen annehmen. Eine neuere Kachel-Version bringt es mit; was du hier speicherst, geht dann raus.",
       "presence": {
-        "title": "Präsenz",
-        "hint": "Sensoren, die melden, dass jemand da ist. Das Tablet kann dann den Bildschirm ausschalten, wenn der Raum leer ist.",
         "add": "Sensor hinzufügen …",
         "rooms": "Raumsensoren (z. B. Bermuda „… Area“) zählen, wenn sie einen dieser Räume melden. Ohne Raum wird nicht gespeichert.",
-        "add_room": "Raum hinzufügen …"
+        "add_room": "Raum hinzufügen …",
+        "rooms_title": "Zählt als da"
       },
       "page_turn": {
-        "title": "Blättern",
-        "hint": "Womit am Tablet geblättert werden kann."
+        "title": "Blättern"
       },
       "assist": {
         "title": "Sprachassistent",
-        "hint": "Das Tablet macht bei Assist von Home Assistant mit. Ein- oder Ausschalten startet die App des Tablets neu.",
         "pipeline": "Assistent",
         "preferred": "Bevorzugt",
-        "pipeline_later": "Welcher Assistent antwortet, lässt sich hier wählen, sobald das Tablet bei Assist mitmacht (nach dem Speichern und seinem Neustart)."
+        "pipeline_later": "Welcher Assistent antwortet, lässt sich hier wählen, sobald das Tablet bei Assist mitmacht (nach dem Speichern und seinem Neustart).",
+        "restart": "Ein- oder Ausschalten startet die App des Tablets neu.",
+        "start": "Starten mit"
       },
       "notices": {
-        "title": "Meldungen",
-        "hint": "Welche Meldungen das Tablet zeigt und woher sie kommen.",
         "doorbell": "Klingel",
         "post": "Post",
         "parcels": "Pakete",
         "waste": "Müllabfuhr",
         "weather": "Wetterwarnungen",
         "missed": "Verpasste Meldungen",
-        "weather_hint": "Eine Wetter-Entität, NINA-Warnungen (je Platz ein Sensor) oder die DWD-Warnstufe – bis zu fünf."
+        "weather_hint": "Eine Wetter-Entität, NINA-Warnungen (je Platz ein Sensor) oder die DWD-Warnstufe – bis zu fünf.",
+        "source": "Quelle",
+        "sent": "Hinweis"
       },
       "ways": {
         "swipe": "Wischen",
@@ -5125,22 +5123,33 @@
       "unsaved": "Noch nicht gespeichert",
       "delivered": "Das Tablet hat es",
       "waiting": "Das Tablet bekommt es, sobald es verbunden ist",
-      "yes": "Ja",
-      "no": "Nein",
-      "choose": "Auswählen …",
       "nothing_fits": "In Home Assistant passt nichts dazu. Gib der Entität einen passenden Namen, dann erscheint sie hier.",
-      "ask": {
-        "doorbell": "Hast du eine Türklingel?",
-        "post": "Meldet dir etwas, wenn Post da ist?",
-        "parcels": "Verfolgst du Pakete?",
-        "waste": "Hast du einen Müllkalender?",
-        "weather": "Möchtest du Wetterwarnungen?"
-      },
       "check": {
-        "title": "Gute-Nacht-Check",
-        "hint": "Lichter, Rollläden, das Schloss und Fenster auf den Seiten des Geräts prüft er von selbst. Hier kommen Fernseher und Geräte dazu, etwa die Waschmaschine.",
-        "add": "Hinzufügen …"
-      }
+        "add": "Hinzufügen …",
+        "pages": "Lichter, Rollläden, Schloss und Fenster der Seiten"
+      },
+      "topics": {
+        "presence": "Anwesenheit",
+        "controls": "Bedienung",
+        "notices": "Meldungen",
+        "warnings": "Warnungen",
+        "night": "Gute Nacht",
+        "keys": "Tasten"
+      },
+      "status": {
+        "off": "Nicht eingerichtet",
+        "sensors": "An · 1 Sensor | An · {n} Sensoren",
+        "assist": "Assist",
+        "sent": "1 Hinweis aufs Tablet | {n} Hinweise aufs Tablet",
+        "sources": "1 Quelle | {n} Quellen",
+        "night_pages": "Prüft, was auf den Seiten ist",
+        "night_more": "Seiten und 1 weiteres | Seiten und {n} weitere",
+        "keys": "{set} von {offered} belegt"
+      },
+      "none": "Keine",
+      "add": "Hinzufügen …",
+      "discard": "Verwerfen",
+      "nothing_found": "Nichts Passendes in Home Assistant"
     },
     "kachel_confirm": {
       "label": "Vor dem Schalten nachfragen",

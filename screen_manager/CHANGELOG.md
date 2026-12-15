@@ -1,3 +1,12 @@
+## Kachel Manager 0.3.25
+
+- **Funktionen übersichtlicher.** Der Reiter „Funktionen“ zeigt links wenige Themen: Anwesenheit, Bedienung, Meldungen, Warnungen, Gute Nacht und Tasten. Jedes Thema sagt in Klartext, wie es eingerichtet ist; was fehlt, steht rot. Rechts steht nur das gewählte Thema.
+- **Klarnamen statt IDs.** Die Auswahlfelder zeigen die Namen aus Home Assistant, die Entität steht nur klein und grau darunter.
+- **Ein Speichern-Balken.** Ein Balken speichert alles auf einmal und kann Änderungen verwerfen.
+- **Nichts mehr doppelt.** Welche Hinweise Home Assistant an das Tablet schickt, stellst du jetzt unter Funktionen → Meldungen ein, direkt neben der Quelle. Der Reiter „Gerät“ zeigt nur noch das Tablet selbst.
+- **Tasten im Reiter Funktionen.** Bei einem Tablet mit Seiten stehen die Tasten jetzt unter Funktionen → Tasten. Den eigenen Reiter „Quellen“ behält nur die Spezialanzeige.
+- Alle gespeicherten Einstellungen bleiben, wie sie sind.
+
 ## Kachel Manager 0.3.24
 
 - **Kalender eindeutig zuordnen.** Ein Kachel-Tablet bekommt in der Kalender-Kachel zu jedem Kalender auch dessen Entität. So findet es seine Kalender sicher, auch wenn zwei gleich heißen. ESP-Bildschirme bekommen weiter nur Farbe und Name.

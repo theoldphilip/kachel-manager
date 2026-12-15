@@ -13,7 +13,6 @@ import PluginSettings from "./PluginSettings.vue";
 // Kachel Manager: the tablet's own device (screen_manager/app/kachel_device.py).
 import KachelDevicePanel from "../kachel/DevicePanel.vue";
 import KachelHealthCard from "../kachel/HealthCard.vue";
-import KachelNoticesCard from "../kachel/NoticesCard.vue";
 import KachelIssueCard from "../kachel/IssueCard.vue";
 import { text } from "../model/plugins";
 import { choiceText, SETTING_GROUPS, settingLabel, steppedSetting, type SettingRow } from "../model/settings";
@@ -149,8 +148,7 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
       <KachelDevicePanel />
       <!-- Kachel Manager: the device's health and endurance test (kachel/HealthCard.vue, F1/F2). -->
       <KachelHealthCard />
-      <!-- Kachel Manager: which notices this device gets (kachel/NoticesCard.vue, F4). -->
-      <KachelNoticesCard />
+      <!-- Kachel Manager: which notices this device gets moved to Functions → Notices (layout v2a, 0.3.25): Device holds only the tablet. -->
       <!-- The board's extras (docs/SETTINGS.md, "A board's own settings"): what only this board has, the same switches as
            on the screen's own settings page under Extras and in Home Assistant. -->
       <section v-if="boardExtras" class="set-card" id="settings-extras">

@@ -233,6 +233,22 @@ class Sync(unittest.TestCase):
             self.assertFalse(press(**body), body)
         self.assertEqual(len(m.ha.calls), 5)
 
+    def test_a_climate_takes_its_temperature_then_turns_on(self):
+        """The car's pre-conditioning (wohnzimmer-app 2026-12-15): temperature first, then turn_on, one after another."""
+        m = self.manager
+        m.ha.states['climate.niro_climate_control'] = {'state': 'off', 'attributes': {'min_temp': 14, 'max_temp': 30, 'hvac_modes': ['off', 'auto']}}
+        m.kachel_sources.put('text.laufband', {'sources': {'car_climate': 'climate.niro_climate_control'}, 'room': None})
+        press = lambda **body: asyncio.run(ks.press(m, {'device_id': 'tablet', 'key': 'car_climate', **body}))
+        self.assertTrue(press(action='temperature', value='21.5'))
+        self.assertTrue(press(action='turn_on'))
+        self.assertTrue(press(action='turn_off'))
+        self.assertEqual(m.ha.calls, [('climate', 'set_temperature', {'entity_id': 'climate.niro_climate_control', 'temperature': 21.5}),
+                                      ('climate', 'turn_on', {'entity_id': 'climate.niro_climate_control'}),
+                                      ('climate', 'turn_off', {'entity_id': 'climate.niro_climate_control'})])
+        for value in ('13.5', '31', 'warm', 'nan', 'inf', None):
+            self.assertFalse(press(action='temperature', value=value), value)
+        self.assertEqual(len(m.ha.calls), 3)
+
     def test_source_state_carries_what_its_domain_needs(self):
         states = {'cover.garage': {'state': 'open', 'attributes': {'current_position': 40, 'friendly_name': 'Garage'}},
                   'select.auto_modus': {'state': 'Eco', 'attributes': {'options': ['Eco', 'Sport'], 'icon': 'x'}},

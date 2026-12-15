@@ -30,6 +30,7 @@ ESPHome to the Kachel integration) gets its sources again, as its pages (kachel_
 import asyncio
 import json
 import logging
+import math
 import re
 import time
 from copy import deepcopy
@@ -68,6 +69,9 @@ VERBS = {
     'lock': {'lock': 'lock'},
     'unlock': {'lock': 'unlock'},
     'select': {'select': 'select_option', 'input_select': 'select_option'},
+    # A climate's target temperature (wohnzimmer-app 2026-12-15, the car's pre-conditioning): `value` a number as text,
+    # within the entity's min_temp and max_temp. The device sends it before turn_on; loop() does one button after another.
+    'temperature': {'climate': 'set_temperature'},
 }
 # What `source_state` carries in `a`, by domain, where the entity has it.
 STATE_ATTRS = {'cover': ('current_position',), 'valve': ('current_position',), 'select': ('options',), 'input_select': ('options',),
@@ -353,6 +357,17 @@ async def press(manager, body):
             LOG.warning('%s: %r is no option of %s (button %s)', inbox, body.get('value'), entity, body.get('key'))
             return False
         data['option'] = body['value']
+    if action == 'temperature':
+        attrs = (((getattr(manager.ha, 'states', {}) or {}).get(entity) or {}).get('attributes') or {})
+        try:
+            value = float(body.get('value'))
+        except (TypeError, ValueError):
+            value = math.nan
+        low, high = attrs.get('min_temp'), attrs.get('max_temp')
+        if not math.isfinite(value) or (isinstance(low, (int, float)) and value < low) or (isinstance(high, (int, float)) and value > high):
+            LOG.warning('%s: %r is no temperature for %s (button %s)', inbox, body.get('value'), entity, body.get('key'))
+            return False
+        data['temperature'] = value
     await manager.ha.call_service(domain, service, data)
     LOG.info('%s: button %s → %s.%s %s', inbox, body.get('key'), domain, service, entity)
     return True

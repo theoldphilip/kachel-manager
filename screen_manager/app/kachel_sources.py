@@ -103,7 +103,11 @@ def hello(answer):
                         'required': item.get('required') is True})
         if len(offered) == MAX_SOURCES:
             break
-    return {'kind': kind, 'sources': offered}
+    out = {'kind': kind, 'sources': offered}
+    # The extras it has (kachel_extras, wohnzimmer-app 4.0.1-b7): only when its hello lists them.
+    if isinstance(answer.get('extras'), list):
+        out['extras'] = [e for e in answer['extras'] if isinstance(e, str) and _KEY.match(e)][:20]
+    return out
 
 
 def fits(source, entity, states):

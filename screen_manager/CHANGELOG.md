@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.28
+
+- **Extras, einzeln abschaltbar.** Unter Funktionen gibt es das Thema „Extras“ mit einem Schalter je Idee. Unterpunkte sind eingerückt und nur wählbar, wenn die Idee an ist; links steht zum Beispiel „2 von 2 an“. Neu sind der „Morgen-Überblick“ und „Gleich losfahren“, dazu der Gong und das Klimatisieren des Autos vor der Abfahrt. Alles ist zunächst an. Das Thema erscheint nur bei Tablets, die Extras anbieten (Wohnzimmer ab Kachel OS 4.0.1-b7).
+
 ## Kachel Manager 0.3.27
 
 - **Wegzeit über OpenStreetMap.** Die Adressen der Termine sucht der Kachel Manager jetzt selbst bei OpenStreetMap (Photon) und gibt Waze die Koordinaten, denn die Adresssuche von Waze findet derzeit nichts. Er schickt nur die Adresse, nie Titel, Notiz oder den eigenen Standort, höchstens eine Anfrage pro Sekunde. Jede gefundene Adresse merkt er sich dauerhaft und sucht sie nur einmal. Eine nicht gefundene fragt er erst nach einem Tag wieder. Klappt es nicht, nimmt er den bisherigen Weg und danach Google, falls eingerichtet. Schickt das Tablet schon Koordinaten (wie das Wohnzimmer-Tablet), gehen sie direkt an Waze, ohne Suche.

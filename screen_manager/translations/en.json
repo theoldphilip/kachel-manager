@@ -5134,7 +5134,8 @@
         "notices": "Notices",
         "warnings": "Warnings",
         "night": "Good night",
-        "keys": "Keys"
+        "keys": "Keys",
+        "extras": "Extras"
       },
       "status": {
         "off": "Not set up",
@@ -5144,7 +5145,8 @@
         "sources": "1 source | {n} sources",
         "night_pages": "Checks what is on the pages",
         "night_more": "The pages and 1 more | The pages and {n} more",
-        "keys": "{set} of {offered} set"
+        "keys": "{set} of {offered} set",
+        "extras": "{on} of {all} on"
       },
       "none": "None",
       "add": "Add …",
@@ -5156,6 +5158,18 @@
         "nobody_near": "Screen off when nobody is near",
         "off": "Off",
         "minutes": "after 1 minute | after {n} minutes"
+      },
+      "extras": {
+        "morning": {
+          "title": "Morning overview",
+          "about": "In the morning (5–10), once at the first movement: events, weather and notices"
+        },
+        "leave": {
+          "title": "Leaving soon",
+          "about": "A note in the header from 30 minutes before leaving for an event, for everyone at home",
+          "gong": "Gong 10 minutes before leaving (daytime only)",
+          "car_climate": "Climate the car first (below 5 °C or above 25 °C)"
+        }
       }
     },
     "kachel_confirm": {

@@ -5134,7 +5134,8 @@
         "notices": "Meldungen",
         "warnings": "Warnungen",
         "night": "Gute Nacht",
-        "keys": "Tasten"
+        "keys": "Tasten",
+        "extras": "Extras"
       },
       "status": {
         "off": "Nicht eingerichtet",
@@ -5144,7 +5145,8 @@
         "sources": "1 Quelle | {n} Quellen",
         "night_pages": "Prüft, was auf den Seiten ist",
         "night_more": "Seiten und 1 weiteres | Seiten und {n} weitere",
-        "keys": "{set} von {offered} belegt"
+        "keys": "{set} von {offered} belegt",
+        "extras": "{on} von {all} an"
       },
       "none": "Keine",
       "add": "Hinzufügen …",
@@ -5156,6 +5158,18 @@
         "nobody_near": "Bildschirm aus, wenn niemand in der Nähe ist",
         "off": "Aus",
         "minutes": "nach 1 Minute | nach {n} Minuten"
+      },
+      "extras": {
+        "morning": {
+          "title": "Morgen-Überblick",
+          "about": "Morgens (5–10 Uhr) einmal bei der ersten Bewegung: Termine, Wetter und Hinweise"
+        },
+        "leave": {
+          "title": "Gleich losfahren",
+          "about": "Hinweis in der Kopfzeile ab 30 Minuten vor der Abfahrt zu einem Termin, für alle, die zu Hause sind",
+          "gong": "Gong 10 Minuten vor der Abfahrt (nur tagsüber)",
+          "car_climate": "Auto vorher klimatisieren (unter 5 °C oder über 25 °C)"
+        }
       }
     },
     "kachel_confirm": {

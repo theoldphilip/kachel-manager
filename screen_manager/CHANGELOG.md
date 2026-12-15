@@ -1,3 +1,9 @@
+## Kachel Manager 0.3.27
+
+- **Wegzeit über OpenStreetMap.** Die Adressen der Termine sucht der Kachel Manager jetzt selbst bei OpenStreetMap (Photon) und gibt Waze die Koordinaten, denn die Adresssuche von Waze findet derzeit nichts. Er schickt nur die Adresse, nie Titel, Notiz oder den eigenen Standort, höchstens eine Anfrage pro Sekunde. Jede gefundene Adresse merkt er sich dauerhaft und sucht sie nur einmal. Eine nicht gefundene fragt er erst nach einem Tag wieder. Klappt es nicht, nimmt er den bisherigen Weg und danach Google, falls eingerichtet. Schickt das Tablet schon Koordinaten (wie das Wohnzimmer-Tablet), gehen sie direkt an Waze, ohne Suche.
+- **Tablet-Einstellungen bei den Funktionen.** „Bildschirm aus, wenn der Raum leer ist“ und „Bildschirm aus, wenn niemand in der Nähe ist“ stehen jetzt unter Funktionen → Anwesenheit, die gerade gewählte Art zu blättern unter Bedienung. Unter „Gerät“ erscheinen sie nicht mehr doppelt. Gespeichert wird mit demselben Balken.
+- „Bildschirm aus, wenn niemand in der Nähe ist“ erscheint jetzt überhaupt: Der Kachel Manager suchte diese Einstellung bisher als Schalter, das Tablet hat sie aber als Minutenzahl.
+
 ## Kachel Manager 0.3.26
 
 - **Wegzeit findet mehr Adressen.** Findet Waze eine Adresse nicht, versucht es der Kachel Manager noch einmal vereinfacht: nur Straße und Ort, ohne Land und ohne „D“, zuletzt ohne ß und Umlaute. Ist in Home Assistant Google Travel Time eingerichtet, fragt er danach Google. Findet keiner einen Weg, bekommt das Tablet „kein Weg gefunden“, und im Protokoll steht, was gescheitert ist.

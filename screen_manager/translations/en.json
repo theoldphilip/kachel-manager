@@ -5149,7 +5149,14 @@
       "none": "None",
       "add": "Add …",
       "discard": "Discard",
-      "nothing_found": "Nothing in Home Assistant fits"
+      "nothing_found": "Nothing in Home Assistant fits",
+      "device": {
+        "turn_now": "Chosen on the tablet now",
+        "room_empty": "Screen off when the room is empty",
+        "nobody_near": "Screen off when nobody is near",
+        "off": "Off",
+        "minutes": "after 1 minute | after {n} minutes"
+      }
     },
     "kachel_confirm": {
       "label": "Ask before switching",

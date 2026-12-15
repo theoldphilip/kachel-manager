@@ -267,6 +267,12 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Klarnamen, Entität klein grau; ein Balken speichert Funktionen, `kachel_notices` (Schalter „Hinweis“ je Art, vorher Karte unter
   Gerät – `NoticesCard.vue` wird nicht mehr eingebunden) und Quellen (`SourcesPanel.vue` `embedded`, nur Tablets mit Seiten; Spezialanzeige
   behält den Reiter „Quellen“). Datenformate unverändert; Test „keeps every stored setting“ in `web/tests/kachel-functions.spec.ts`.
+- **Wegzeit über OSM, Tablet-Einstellungen in Funktionen** (15.12., 0.3.27, Philips Entscheidung): `kachel_geocode.py` – Adresse → Koordinaten
+  über Photon (`photon.komoot.io`, ≤ 1 Anfrage/s, User-Agent `kachel-manager/<version>` aus dem CHANGELOG, nur die Adresse, kein Standort),
+  Treffer dauerhaft in `/data/kachel_geocode.json` (höchstens 500), Fehlschläge 1 Tag im Speicher; `travel`: `to` schon „lat,lon“ (T510 geokodiert selbst über
+  Nominatim) → direkt Waze, dann Google; sonst Waze mit den Photon-Koordinaten, dann den Text-Weg, dann Google. `FunctionsPanel` zeigt `turn_pages_with` (Bedienung), `off_when_the_room_is_empty` und
+  `screen_off_when_nobody_is_near` (Anwesenheit; in echod eine Zahl 0–60 min, `SECTIONS` sagt jetzt `number`) und speichert sie per POST
+  `…/kachel/device` mit dem Balken; `DevicePanel` blendet sie aus (`IN_FUNCTIONS`).
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab den Koordinaten von `zone.home`, 10 min je Ziel; ab 0.3.26 bei Fehlschlag

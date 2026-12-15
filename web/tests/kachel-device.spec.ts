@@ -100,4 +100,17 @@ describe("the tablet's device", () => {
     await wrapper.findAll("[data-setting=screen] .step button")[1].trigger("click");
     expect(send).toHaveBeenLastCalledWith("screens/text.wohnzimmer_kachel_inbox/kachel/device", "POST", { entity: "light.w_screen", value: 60 });
   });
+
+  it("leaves out what the Functions tab sets (turning pages, screen off in an empty room), and a card left empty", async () => {
+    openScreen(SCREEN);
+    const wrapper = mount(DevicePanel);
+    await flushPromises();
+    lastStream()!.send([...SECTIONS,
+      { section: "pages", rows: [{ key: "turn_pages_with", entity: "select.w_turn", kind: "select", label: { en: "Turn pages with" }, available: true, writable: true, value: "Off", options: ["Off"] }] },
+      { section: "screen", rows: [{ key: "off_when_the_room_is_empty", entity: "select.w_room", kind: "select", label: { en: "Off when the room is empty" }, available: true, writable: true, value: "Off", options: ["Off"] }] }]);
+    await flushPromises();
+    expect(wrapper.findAll("[data-menu]").map((s) => s.attributes("data-menu"))).toEqual(["screen", "updates", "battery"]);
+    expect(wrapper.html()).not.toContain("Turn pages with");
+    expect(wrapper.html()).not.toContain("Off when the room is empty");
+  });
 });

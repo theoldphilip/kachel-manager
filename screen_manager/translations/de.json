@@ -5149,7 +5149,14 @@
       "none": "Keine",
       "add": "Hinzufügen …",
       "discard": "Verwerfen",
-      "nothing_found": "Nichts Passendes in Home Assistant"
+      "nothing_found": "Nichts Passendes in Home Assistant",
+      "device": {
+        "turn_now": "Am Tablet gerade gewählt",
+        "room_empty": "Bildschirm aus, wenn der Raum leer ist",
+        "nobody_near": "Bildschirm aus, wenn niemand in der Nähe ist",
+        "off": "Aus",
+        "minutes": "nach 1 Minute | nach {n} Minuten"
+      }
     },
     "kachel_confirm": {
       "label": "Vor dem Schalten nachfragen",

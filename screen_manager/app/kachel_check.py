@@ -15,7 +15,8 @@ Actions: lights off, covers closed, lock locked, media off. Openings have none (
 `travel` – args {to: "address"} → data {minutes, distance, route, home:{lat, lon}} through Waze
 (waze_travel_time.get_travel_times, from zone.home), kept TRAVEL_SECONDS per destination.
 Waze often finds no address given as text (zentrale 2026-12-15: "Fritz-Husemann-Straße 2, Hamm" failed, coordinates
-worked), so: from zone.home's coordinates always; the address as given, then made plain (street and town, no country, no
+worked), so: from zone.home's coordinates always, to the address's coordinates (kachel_geocode, OpenStreetMap); when
+that fails, the text as before: the address as given, then made plain (street and town, no country, no
 "D"), then that without ß and umlauts; then Google (google_travel_time.get_travel_times) when Home Assistant has it set up. Nothing found is the error
 `no_route`, and the log says what failed.
 """
@@ -25,6 +26,7 @@ import time
 from datetime import datetime
 
 import kachel_functions
+import kachel_geocode
 
 KINDS = ('light', 'cover', 'lock', 'opening', 'media', 'appliance')
 ACTS = {'light': ('light', 'turn_off'), 'cover': ('cover', 'close_cover'), 'lock': ('lock', 'lock'), 'media': ('media_player', 'turn_off')}
@@ -34,6 +36,7 @@ TRAVEL_SECONDS = 600
 MAX_ITEMS = 60
 LOG = logging.getLogger('screen_manager')
 # Parts of an address that only name the country: "D", "DE", "Deutschland", "Germany" …
+POINT = re.compile(r'^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$')
 COUNTRY = re.compile(r'^(d|de|deu|ger|germany|deutschland|a|at|österreich|austria|ch|schweiz|nl|niederlande)$', re.I)
 
 
@@ -185,10 +188,31 @@ async def travel(manager, inbox, screen, args):
     if hit and time.monotonic() - hit[0] < TRAVEL_SECONDS:
         return hit[1]
     origin = f"{where['lat']},{where['lon']}"
+    # Coordinates already ("51.662222,7.744200": the living room's tablet finds the address itself, wohnzimmer-app
+    # 2026-12-15): straight to Waze, never to a search; then Google, which takes them too.
+    point = POINT.match(to)
+    if point and kachel_geocode.valid(float(point.group(1)), float(point.group(2))):
+        return await route(manager, inbox, to, where, origin, [('waze', to), ('google', to)], [])
+    # The address as coordinates first (kachel_geocode, OpenStreetMap's Photon): Waze's own search fails (2026-12-15).
+    geo = getattr(manager, 'kachel_geocode', None)
+    failed, found = [], None
+    if geo is not None:
+        try:
+            spot = await geo.coords(manager, to)
+            if spot:
+                found = await waze(manager, origin, f'{spot[0]},{spot[1]}')
+                if not found:
+                    failed.append(f'waze "{spot[0]},{spot[1]}": no route')
+        except Exception as error:  # noqa: BLE001 - the lookup or Waze failed
+            failed.append(f'coordinates of "{to}": {error or type(error).__name__}')
     simple = plain(to) or to
     tries = [('waze', to)] + ([('waze', simple)] if simple != to else []) + ([('waze', spelled(simple))] if spelled(simple) else [])
     tries.append(('google', to))
-    failed, found = [], None
+    return await route(manager, inbox, to, where, origin, [] if found else tries, failed, found)
+
+
+async def route(manager, inbox, to, where, origin, tries, failed, found=None):
+    """The first way found of `tries` (way, destination), kept TRAVEL_SECONDS; none: `no_route`, and the log says why."""
     for way, destination in tries:
         try:
             found = await (waze if way == 'waze' else google)(manager, origin, destination)
@@ -203,6 +227,7 @@ async def travel(manager, inbox, screen, args):
         LOG.warning('%s: no way to "%s" (%s)', inbox, to, '; '.join(failed) or 'nothing to ask')
         raise ValueError('no_route')
     data = {**found, 'home': where}
+    kept = manager.__dict__.setdefault('kachel_travel', {})
     kept[to] = (time.monotonic(), data)
     for old in [k for k, v in kept.items() if time.monotonic() - v[0] >= TRAVEL_SECONDS]:
         kept.pop(old, None)

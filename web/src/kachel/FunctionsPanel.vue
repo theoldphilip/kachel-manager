@@ -65,6 +65,48 @@ async function load() {
   }
 }
 watch(() => scr.currentScreen?.id, load, { immediate: true });
+// The tablet's own settings that belong to a topic here (Philip, 2026-12-15; until 0.3.26 under Device): which way turns
+// the pages now, and when the screen goes off in an empty room. They are the tablet's entities (kachel_device.py), set
+// through Home Assistant when the bar saves.
+type DeviceRow = { key: string; entity: string; kind: string | null; value?: unknown; options?: string[]; available: boolean; writable: boolean };
+const MOVED = ["turn_pages_with", "off_when_the_room_is_empty", "screen_off_when_nobody_is_near"] as const;
+const device = ref<Record<string, DeviceRow>>({});
+const deviceDraft = ref<Record<string, unknown>>({});
+const deviceRoute = () => `screens/${encodeURIComponent(scr.currentScreen!.id)}/kachel/device`;
+async function loadDevice() {
+  device.value = {};
+  deviceDraft.value = {};
+  const screen = scr.currentScreen;
+  if (!screen || screen.virtual || !(screen.kachel || screen.kachel_kind)) return;
+  try {
+    const sections = await getJson<{ rows: DeviceRow[] }[]>(deviceRoute());
+    if (!Array.isArray(sections)) return;
+    for (const row of sections.flatMap((section) => section.rows || [])) {
+      if ((MOVED as readonly string[]).includes(row.key) && row.writable) {
+        device.value[row.key] = row;
+        deviceDraft.value[row.key] = row.value;
+      }
+    }
+  } catch { /* Without the tablet's settings the topics show only the functions. */ }
+}
+watch(() => scr.currentScreen?.id, loadDevice, { immediate: true });
+const deviceChanged = computed(() => Object.keys(device.value).filter((key) => deviceDraft.value[key] !== device.value[key].value));
+// The tablet names its choices in English ("5 minutes", "Volume keys"): said in the editor's words, sent as they are.
+function choiceWord(option: string) {
+  const minutes = /^(\d+) minutes?$/.exec(option);
+  if (minutes) return t("editor.kachel_functions.device.minutes", Number(minutes[1]));
+  const words: Record<string, string> = { "Off": t("editor.kachel_functions.device.off"), "Remote control": t("editor.kachel_functions.ways.remote"),
+    "Volume keys": t("editor.kachel_functions.ways.buttons") };
+  return words[option] || option;
+}
+const deviceChoices = (key: string) => (device.value[key]?.options || []).map((option) => [option, choiceWord(option)] as [string, string]);
+// The minutes until the screen goes off with nobody near (a number 0–60 on the tablet; 0 = never).
+function minuteChoices(key: string): [string, string][] {
+  const times = [0, 1, 2, 5, 10, 15, 30, 60];
+  const now = Number(deviceDraft.value[key]);
+  if (Number.isFinite(now) && !times.includes(Math.round(now))) times.push(Math.round(now));
+  return times.sort((a, b) => a - b).map((m) => [String(m), m === 0 ? t("editor.kachel_functions.device.off") : t("editor.kachel_functions.device.minutes", m)]);
+}
 const sends = (kind: string) => sentDraft.value.includes(kind);
 function toggleSent(kind: string) {
   sentDraft.value = sends(kind) ? sentDraft.value.filter((k) => k !== kind) : [...sentDraft.value, kind];
@@ -83,7 +125,7 @@ const functionsChanged = computed(() => JSON.stringify(draft.value) !== JSON.str
 const keysPanel = ref<InstanceType<typeof KachelSourcesPanel> | null>(null);
 const keyed = computed(() => Boolean(scr.currentScreen?.kachel_sources) && scr.currentScreen?.kachel_kind !== "special");
 const keysChanged = computed(() => Boolean(keysPanel.value?.changed));
-const changed = computed(() => functionsChanged.value || sentChanged.value || keysChanged.value);
+const changed = computed(() => functionsChanged.value || sentChanged.value || keysChanged.value || deviceChanged.value.length > 0);
 // The lists offered, worked out once per inventory (Philip, test 0.0.9-dev7: the tab took up to 30 s, every list of all of
 // Home Assistant's entities): only what fits each function, by its domain and what Home Assistant calls it (its words,
 // the device class among them) or its name.
@@ -199,6 +241,11 @@ async function save() {
       sentDraft.value = [...(sent.value?.kinds || [])];
     }
     if (keysChanged.value) await keysPanel.value!.save(true);
+    for (const key of deviceChanged.value) {
+      const row = device.value[key];
+      await send(deviceRoute(), "POST", { entity: row.entity, value: deviceDraft.value[key] });
+      row.value = deviceDraft.value[key];
+    }
     ui.toast(t("editor.kachel_functions.saved"));
   } catch (error: any) { ui.toast(error.message); }
   finally { busy.value = false; }
@@ -208,6 +255,7 @@ function discard() {
   assistant.value = view.value?.assistant?.value || "";
   sentDraft.value = [...(sent.value?.kinds || [])];
   keysPanel.value?.discard();
+  deviceDraft.value = Object.fromEntries(Object.entries(device.value).map(([key, row]) => [key, row.value]));
 }
 
 // The topics at the left, each with its state in plain words; one that is not set up says so in red.
@@ -265,6 +313,17 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
             <UiSelect id="kachel-presence-add" :model-value="''" :options="sensors" :placeholder="t('editor.kachel_functions.presence.add')"
               @update:model-value="(id: string) => id && addSensor(id)" />
           </div>
+          <div v-if="device.off_when_the_room_is_empty" class="kf-row" data-device="off_when_the_room_is_empty">
+            <span class="kf-label">{{ t("editor.kachel_functions.device.room_empty") }}</span>
+            <UiSelect id="kachel-device-room-empty" :model-value="String(deviceDraft.off_when_the_room_is_empty ?? '')" :options="deviceChoices('off_when_the_room_is_empty')"
+              :disabled="!device.off_when_the_room_is_empty.available" @update:model-value="(v: string) => deviceDraft.off_when_the_room_is_empty = v" />
+          </div>
+          <div v-if="device.screen_off_when_nobody_is_near" class="kf-row" data-device="screen_off_when_nobody_is_near">
+            <span class="kf-label">{{ t("editor.kachel_functions.device.nobody_near") }}</span>
+            <UiSelect id="kachel-device-nobody-near" :model-value="deviceDraft.screen_off_when_nobody_is_near === null || deviceDraft.screen_off_when_nobody_is_near === undefined
+              ? '' : String(Math.round(Number(deviceDraft.screen_off_when_nobody_is_near)))" :options="minuteChoices('screen_off_when_nobody_is_near')"
+              :disabled="!device.screen_off_when_nobody_is_near.available" @update:model-value="(v: string) => deviceDraft.screen_off_when_nobody_is_near = Number(v)" />
+          </div>
           <template v-if="roomSensors">
             <h4 class="kf-sub" data-presence="rooms">{{ t("editor.kachel_functions.presence.rooms_title") }}</h4>
             <div v-for="room in rooms" :key="room" class="kf-row kf-item">
@@ -287,6 +346,11 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
               <button v-for="way in PAGE_WAYS" :key="way" type="button" :data-way="way" :aria-pressed="(draft.page_turn?.ways || []).includes(way) ? 'true' : 'false'"
                 @click="toggleWay('page_turn', way)">{{ wayLabels[way] }}</button>
             </div>
+          </div>
+          <div v-if="device.turn_pages_with" class="kf-row kf-indent" data-device="turn_pages_with">
+            <span class="kf-label">{{ t("editor.kachel_functions.device.turn_now") }}</span>
+            <UiSelect id="kachel-device-turn" :model-value="String(deviceDraft.turn_pages_with ?? '')" :options="deviceChoices('turn_pages_with')"
+              :disabled="!device.turn_pages_with.available" @update:model-value="(v: string) => deviceDraft.turn_pages_with = v" />
           </div>
           <div data-function="assist">
             <div class="kf-row">

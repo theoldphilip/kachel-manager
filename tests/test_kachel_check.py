@@ -112,5 +112,67 @@ class Travel(unittest.TestCase):
             run(kc.travel(m, 'text.wz', {}, {'to': 'Unna'}))
 
 
+class TravelFallbacks(unittest.TestCase):
+    """Waze finds no text address at times (zentrale 2026-12-15): plain, then without ß, then Google; else no_route."""
+
+    def manager(self, waze_takes=lambda destination: False, google=None):
+        m = Manager(states())
+        asked = m.ha.answers
+
+        async def call_answer(domain, service, data):
+            asked.append((domain, service, data))
+            if domain == 'waze_travel_time':
+                if not waze_takes(data['destination']):
+                    raise RuntimeError('An error occurred while retrieving data from Waze')
+                return {'routes': [{'duration': 20, 'distance': 15.04, 'name': 'B63'}]}
+            return google
+        m.ha.call_answer = call_answer
+        if google is not None:
+            m.ha.services = {'google_travel_time': {'get_travel_times': {}}}
+
+            async def request(kind, **data):
+                self.assertEqual((kind, data), ('config_entries/get', {'domain': 'google_travel_time'}))
+                return [{'entry_id': 'g1', 'domain': 'google_travel_time', 'state': 'loaded'}]
+            m.ha.request = request
+        return m
+
+    def test_plain_addresses(self):
+        self.assertEqual(kc.plain('Fritz-Husemann-Straße 2, D-59067 Hamm, Deutschland'), 'Fritz-Husemann-Straße 2, 59067 Hamm')
+        self.assertEqual(kc.plain('Fritz-Husemann-Straße 2, 59067 Hamm, D'), 'Fritz-Husemann-Straße 2, 59067 Hamm')
+        self.assertEqual(kc.plain('Musterweg 1, Hinterhaus, Unna'), 'Musterweg 1, Unna')
+        self.assertIsNone(kc.plain('Fritz-Husemann-Straße 2, Hamm'))
+        self.assertIsNone(kc.plain('Dortmund Hbf'))
+        self.assertEqual(kc.spelled('Fritz-Husemann-Straße 2, Hamm'), 'Fritz-Husemann-Strasse 2, Hamm')
+
+    def test_the_plain_address_when_waze_fails_on_the_one_given(self):
+        m = self.manager(lambda d: d == 'Fritz-Husemann-Straße 2, 59067 Hamm')
+        data = run(kc.travel(m, 'text.wz', {}, {'to': 'Fritz-Husemann-Straße 2, 59067 Hamm, D'}))
+        self.assertEqual(data['minutes'], 20)
+        self.assertEqual([a[2]['destination'] for a in m.ha.answers], ['Fritz-Husemann-Straße 2, 59067 Hamm, D', 'Fritz-Husemann-Straße 2, 59067 Hamm'])
+        self.assertTrue(all(a[2]['origin'] == '51.66,7.63' for a in m.ha.answers), 'from home\'s coordinates')
+
+    def test_without_eszett_last(self):
+        m = self.manager(lambda d: 'ß' not in d)
+        self.assertEqual(run(kc.travel(m, 'text.wz', {}, {'to': 'Fritz-Husemann-Straße 2, Hamm'}))['minutes'], 20)
+        self.assertEqual(m.ha.answers[-1][2]['destination'], 'Fritz-Husemann-Strasse 2, Hamm')
+
+    def test_google_when_set_up(self):
+        m = self.manager(google={'routes': [{'duration': 1920, 'distance_meters': 27400}, {'duration': 0, 'distance_meters': 1}]})
+        data = run(kc.travel(m, 'text.wz', {}, {'to': 'Fritz-Husemann-Straße 2, Hamm'}))
+        self.assertEqual(data, {'minutes': 32, 'distance': 27.4, 'route': '', 'home': {'lat': 51.66, 'lon': 7.63}})
+        self.assertEqual(m.ha.answers[-1][:2], ('google_travel_time', 'get_travel_times'))
+        self.assertEqual(m.ha.answers[-1][2], {'config_entry_id': 'g1', 'origin': '51.66,7.63', 'destination': 'Fritz-Husemann-Straße 2, Hamm',
+                                               'mode': 'driving', 'units': 'metric'})
+
+    def test_no_way_is_no_route_and_logged(self):
+        m = self.manager()
+        with self.assertLogs('screen_manager', 'WARNING') as logs, self.assertRaises(ValueError) as caught:
+            run(kc.travel(m, 'text.wz', {}, {'to': 'Fritz-Husemann-Straße 2, Hamm'}))
+        self.assertEqual(str(caught.exception), 'no_route')
+        self.assertIn('waze "Fritz-Husemann-Straße 2, Hamm": An error occurred', logs.output[0])
+        self.assertIn('waze "Fritz-Husemann-Strasse 2, Hamm"', logs.output[0])
+        self.assertEqual(m.kachel_travel, {})
+
+
 if __name__ == '__main__':
     unittest.main()

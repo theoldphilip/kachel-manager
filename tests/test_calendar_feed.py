@@ -61,6 +61,13 @@ class Card(unittest.TestCase):
         self.assertEqual(data['c'][0][0], cf.PALETTE[every.index('calendar.work')])
         self.assertEqual({row[3] for row in data['e']}, {0, 1, 2})
 
+    def test_a_kachel_tablet_gets_each_calendars_entity_too(self):
+        tile = {'entity': 'calendar.work', 'options': {'calendars': ['calendar.family']}}
+        data = cf.card(tile, DATA['events'], DATA['states'], {}, TZ, NOW, entities=True)
+        self.assertEqual([row[1:] for row in data['c']], [['Work', 'calendar.work'], ['Family', 'calendar.family']])
+        # Without it (an ESP screen) each stays colour and name.
+        self.assertEqual([len(row) for row in card(calendars=['calendar.family'])['c']], [2, 2])
+
     def test_registry_colour_wins(self):
         self.assertEqual(cf.colour_of('calendar.work', {'options': {'calendar': {'color': '#123456'}}}, list(DATA['states'])), 0x123456)
         self.assertEqual(cf.colour_of('calendar.work', {'options': {'calendar': {'color': 'red'}}}, list(DATA['states'])), 0xF44336)

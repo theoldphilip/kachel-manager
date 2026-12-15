@@ -154,12 +154,13 @@ def matches(text, words):
     return any(w.lower() in low for w in words if isinstance(w, str) and w.strip())
 
 
-def card(tile, fetched, states, entries, tz, now, compact=False, most=None):
+def card(tile, fetched, states, entries, tz, now, compact=False, most=None, entities=False):
     """The `x.cal` of a calendar tile: today, the calendars' colours and names, the events its choices let through as
     minutes from today 00:00, how many did not fit, the notes of the event of the moment (or the next), and a mask a day
     for the month glance. `fetched`: {entity: [Home Assistant's events]}; `entries`: the entity registry by id.
     `compact`: each event's title and place short, and `a` says the screen may ask for the rest (`detail`). `most`: the
-    events the screen keeps (`keeps`), the nearest first."""
+    events the screen keeps (`keeps`), the nearest first. `entities`: each calendar of `c` also names its entity as a third
+    element (a Kachel tablet, wohnzimmer-app 2026-12-15: it matches its calendars by entity, not by a name that may repeat)."""
     options = tile.get('options') or {}
     now = now.astimezone(tz) if tz else now
     today = now.date()
@@ -228,7 +229,8 @@ def card(tile, fetched, states, entries, tz, now, compact=False, most=None):
     names = []
     for entity in calendars:
         attributes = (states.get(entity) or {}).get('attributes') or {}
-        names.append([colour_of(entity, entries.get(entity), every), short(attributes.get('friendly_name') or entity, 32)])
+        names.append([colour_of(entity, entries.get(entity), every), short(attributes.get('friendly_name') or entity, 32)]
+                     + ([entity] if entities else []))
     data = {'d': [today.year, today.month, today.day, today.weekday()], 'r': [first_day, ahead], 'c': names,
             'e': [], 'm': 0, 'n': focus['n'] if focus else '',
             'g': [(glance_start - today).days, glance]}

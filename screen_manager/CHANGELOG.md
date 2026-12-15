@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.24
+
+- **Kalender eindeutig zuordnen.** Ein Kachel-Tablet bekommt in der Kalender-Kachel zu jedem Kalender auch dessen Entität. So findet es seine Kalender sicher, auch wenn zwei gleich heißen. ESP-Bildschirme bekommen weiter nur Farbe und Name.
+
 ## Kachel Manager 0.3.23
 
 - **Solltemperatur über eine Taste.** Eine Taste am Kachel-Gerät kann bei einer Klima-Quelle jetzt die Solltemperatur setzen, etwa fürs Vorklimatisieren des Autos am Wohnzimmer-Tablet. Der Kachel Manager nimmt nur Zahlen zwischen der kleinsten und größten Temperatur der Entität an.

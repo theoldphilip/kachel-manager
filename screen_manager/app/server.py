@@ -3293,7 +3293,8 @@ class Manager:
         fetched = await self.calendar_events(tile)
         compact = features is not None and calendar_feed.FEATURE in features
         return calendar_feed.card(tile, fetched, self.ha.states, self.registry_index(), tz, datetime.now(tz),
-                                  compact=compact, most=calendar_feed.keeps(features, caps))
+                                  compact=compact, most=calendar_feed.keeps(features, caps),
+                                  entities=features is not None and 'functions' in features)
 
     def forecast_due(self, entity):
         entry = self.forecasts.get(entity)

@@ -262,6 +262,11 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `value` als Zahl in min_temp…max_temp; `loop` arbeitet die Tasten der Reihe nach ab),
   `STATE_ATTRS` → `source_state.a`, To-do-Quelle → `source_state.x.todo` (`extras_of`; `sync_todos` abonniert Quellen-Listen). Lock hat kein
   `toggle`. Reiter „Quellen“ auch bei `kind: tiles`, sobald angeboten (`screen['kachel_sources']`, `ScreenView.vue`).
+- **Funktionen-Layout v2a** (15.12., 0.3.25, Philip wählte Entwurf v2a aus `~/Bilder/km-entwurf/`): `FunctionsPanel.vue` = Themen links
+  (presence, controls, notices, warnings, night, keys) mit Status in Klartext (rot „Nicht eingerichtet“), rechts nur das gewählte;
+  Klarnamen, Entität klein grau; ein Balken speichert Funktionen, `kachel_notices` (Schalter „Hinweis“ je Art, vorher Karte unter
+  Gerät – `NoticesCard.vue` wird nicht mehr eingebunden) und Quellen (`SourcesPanel.vue` `embedded`, nur Tablets mit Seiten; Spezialanzeige
+  behält den Reiter „Quellen“). Datenformate unverändert; Test „keeps every stored setting“ in `web/tests/kachel-functions.spec.ts`.
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab `zone.home`, 10 min je Ziel). Editor: Karte „Gute-Nacht-Check“ im Reiter Funktionen.

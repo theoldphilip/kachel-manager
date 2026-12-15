@@ -3,6 +3,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import FunctionsPanel from "../src/kachel/FunctionsPanel.vue";
+import SourcesPanel from "../src/kachel/SourcesPanel.vue";
 import { getJson, send } from "../src/api";
 import { openScreen } from "./helpers/fixtures";
 import { useInventoryStore } from "../src/stores/inventory";
@@ -52,7 +53,7 @@ describe("a tablet's functions", () => {
 });
 
 describe("what the Functions tab offers", () => {
-  it("only fitting sensors, and per notice a question that offers only what fits", async () => {
+  it("only fitting sensors, and per notice a choice of only what fits", async () => {
     const inv = useInventoryStore();
     inv.inventory.entities.push(
       { id: "binary_sensor.flur_bewegung", name: "Flur Bewegung", area: "Flur", state: "off", words: "motion Bewegung" } as any,
@@ -66,9 +67,7 @@ describe("what the Functions tab offers", () => {
     expect(presenceIds).toContain("binary_sensor.flur_bewegung");
     expect(presenceIds).toContain("person.philip");
     expect(presenceIds).not.toContain("binary_sensor.fenster");
-    expect(wrapper.find("[data-notice=doorbell] .kachel-notice-pick").exists()).toBe(false);
-    await wrapper.findAll("[data-notice=doorbell] .seg button")[1].trigger("click");
-    expect(wrapper.find("[data-notice=doorbell] .kachel-notice-pick").exists()).toBe(true);
+    expect(wrapper.find("#kachel-notice-doorbell").exists()).toBe(true);
     expect((vm.lists.notices.doorbell as [string, string][]).map(([id]) => id)).toEqual(["event.haustuer_klingel"]);
   });
 });
@@ -117,7 +116,6 @@ describe("weather warnings", () => {
     expect(ids).toContain("sensor.ort_current_warning_level");
     expect(ids).not.toContain("sensor.temperatur");
     expect(ids).not.toContain("binary_sensor.fenster");
-    await wrapper.findAll("[data-notice=weather] .seg button")[1].trigger("click");
     expect(wrapper.find("[data-notice=weather] [data-warnings]").exists()).toBe(true);
     vm.addWarning("binary_sensor.warning_ort_1");
     expect(vm.draft.notices).toEqual({ weather: "binary_sensor.warning_ort_1" });
@@ -164,5 +162,99 @@ describe("the good-night check", () => {
     expect(vm.draft.check).toEqual({ extra: ["media_player.frame"] });
     vm.dropCheck("media_player.frame");
     expect(vm.draft.check).toBeUndefined();
+  });
+});
+
+// Layout v2a (Philip, 2026-12-15): topics at the left, one save bar for the functions, the notices sent here and the keys.
+// Nothing stored before is lost by the new layout: what is not touched goes back as it came.
+const KACHEL = { ...SCREEN, kachel: { version: "4.0.1", board: "gta3xl" } } as unknown as Screen;
+const STORED = {
+  presence: { entities: ["sensor.philips_uhr_area", "binary_sensor.flur_bewegung"], rooms: ["Wohnzimmer"] },
+  page_turn: { ways: ["swipe", "remote"] },
+  assist: { ways: ["tap_clock"], pipeline: "Home Assistant" },
+  notices: { doorbell: "event.haustuer_klingel", post: "binary_sensor.briefkasten", parcels: "sensor.pakete", waste: "calendar.abfall",
+    weather: ["binary_sensor.warning_ort_1", "binary_sensor.warning_ort_2"], missed: true },
+  check: { extra: ["media_player.frame"] },
+  later: { kept: 1 },
+};
+async function kachelPanel(functions: object, kinds: string[]) {
+  vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices")
+    ? { kinds, all: ["doorbell", "mailbox", "parcel", "other"] } : { functions, supported: true, delivered: true });
+  openScreen(KACHEL);
+  const wrapper = mount(FunctionsPanel);
+  await flushPromises();
+  return wrapper;
+}
+
+describe("the layout with topics", () => {
+  it("keeps every stored setting: opening each topic changes nothing, one change sends all the rest as it was", async () => {
+    const wrapper = await kachelPanel(JSON.parse(JSON.stringify(STORED)), ["doorbell", "other"]);
+    expect(wrapper.findAll("[data-topic]").map((b) => b.attributes("data-topic"))).toEqual(["presence", "controls", "notices", "warnings", "night"]);
+    for (const topic of wrapper.findAll("[data-topic]")) await topic.trigger("click");
+    expect(wrapper.find("#kachel-functions-save").attributes("disabled")).toBeDefined();
+    expect(wrapper.find("[data-functions=state]").text()).toBe("The tablet has it");
+    await wrapper.find("[data-notice=missed] .switch").trigger("click");
+    await wrapper.find("[data-notice=missed] .switch").trigger("click");
+    expect(wrapper.find("#kachel-functions-save").attributes("disabled")).toBeDefined();
+    await wrapper.find("[data-function=page_turn] [data-way=buttons]").trigger("click");
+    vi.mocked(send).mockResolvedValue({ functions: {}, supported: true, delivered: true });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
+      { ...STORED, page_turn: { ways: ["swipe", "remote", "buttons"] } });
+  });
+
+  it("says each topic's state in plain words, one not set up in red", async () => {
+    const wrapper = await kachelPanel({ page_turn: { ways: ["swipe"] }, notices: { doorbell: "event.haustuer_klingel" } }, ["doorbell"]);
+    const status = (topic: string) => wrapper.find(`[data-topic=${topic}] [data-status]`);
+    expect(status("presence").text()).toBe("Not set up");
+    expect(status("presence").classes()).toContain("off");
+    expect(status("controls").text()).toBe("Swipe");
+    expect(status("notices").text()).toBe("Doorbell · 1 pop-up to this tablet");
+    expect(status("warnings").classes()).toContain("off");
+    expect(status("night").classes()).not.toContain("off");
+  });
+
+  it("sends the notices of Home Assistant here from the Notices topic, saved by the same bar, and discards", async () => {
+    const wrapper = await kachelPanel({}, ["doorbell", "other"]);
+    expect(wrapper.find("[data-sent=doorbell]").attributes("aria-checked")).toBe("true");
+    expect(wrapper.find("[data-sent=mailbox]").attributes("aria-checked")).toBe("false");
+    await wrapper.find("[data-sent=mailbox]").trigger("click");
+    await wrapper.find("#kachel-functions-discard").trigger("click");
+    expect(wrapper.find("[data-sent=mailbox]").attributes("aria-checked")).toBe("false");
+    expect(wrapper.find("#kachel-functions-save").attributes("disabled")).toBeDefined();
+    await wrapper.find("[data-sent=parcel]").trigger("click");
+    vi.mocked(send).mockResolvedValue({ kinds: ["doorbell", "other", "parcel"], all: ["doorbell", "mailbox", "parcel", "other"] });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/notices", "PUT", { kinds: ["doorbell", "other", "parcel"] });
+  });
+
+  it("has the keys of a tablet that offers sources as a topic, saved by the same bar", async () => {
+    const SOURCES = { kind: "tiles", offered: [{ key: "garage", name: { en: "Garage", de: "Garage" }, domains: ["cover"], device_class: [], required: false },
+      { key: "car_climate", name: { en: "Car climate", de: "Klimatisierung" }, domains: ["climate"], device_class: [], required: false }],
+      sources: { garage: "cover.garage_door" }, room: null, area: "Wohnzimmer",
+      choices: { garage: [["cover.garage_door", "Garagentor"]], car_climate: [["climate.auto_climate_control", "Auto"]] }, supported: true, delivered: true };
+    vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: ["doorbell", "mailbox", "parcel", "other"] }
+      : path.endsWith("/sources") ? SOURCES : { functions: {}, supported: true, delivered: true });
+    openScreen({ ...KACHEL, kachel_sources: true } as unknown as Screen);
+    const wrapper = mount(FunctionsPanel);
+    await flushPromises();
+    expect(wrapper.find("[data-topic=keys] [data-status]").text()).toBe("1 of 2 set");
+    await wrapper.find("[data-topic=keys]").trigger("click");
+    expect(wrapper.find("[data-function=keys] #kachel-sources").exists()).toBe(true);
+    expect(wrapper.find("[data-function=keys] .kachel-sources-bar").exists()).toBe(false);
+    (wrapper.findComponent(SourcesPanel).vm as any).choose("car_climate", "climate.auto_climate_control");
+    await flushPromises();
+    expect(wrapper.find("[data-topic=keys] [data-status]").text()).toBe("2 of 2 set");
+    expect(wrapper.find("[data-functions=state]").text()).toBe("Not saved yet");
+    vi.mocked(send).mockResolvedValue({ ...SOURCES, sources: { garage: "cover.garage_door", car_climate: "climate.auto_climate_control" } });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/sources", "PUT",
+      { sources: { garage: "cover.garage_door", car_climate: "climate.auto_climate_control" }, room: null });
   });
 });

@@ -15,6 +15,9 @@ type View = {
   choices: Record<string, [string, string][]>; supported: boolean; delivered: boolean; online?: boolean;
 };
 
+// `embedded`: shown as the topic "Keys" of the Functions tab (FunctionsPanel.vue, Philip's layout v2a 2026-12-15) – no intro
+// and no bar of its own; the tab's one save bar saves it (`changed`, `save`, `summary` below).
+const props = defineProps<{ embedded?: boolean }>();
 const scr = useScreenStore();
 const ui = useUiStore();
 const view = ref<View | null>(null);
@@ -46,22 +49,28 @@ function choose(key: string, entity: string) {
   sources.value = next;
 }
 
-async function save() {
+async function save(quiet = false) {
   busy.value = true;
   try {
     take(await send<View>(route(), "PUT", { sources: sources.value, room: room.value.trim() || null }));
-    ui.toast(t("editor.kachel_sources.saved"));
-  } catch (error: any) { ui.toast(error.message); }
+    if (!quiet) ui.toast(t("editor.kachel_sources.saved"));
+  } catch (error: any) { ui.toast(error.message); throw error; }
   finally { busy.value = false; }
 }
+function discard() { if (view.value) take(view.value); }
+// How many of the offered keys are set, for the topic's line in the Functions tab.
+const summary = computed(() => ({ set: (view.value?.offered || []).filter((s) => sources.value[s.key]).length, offered: (view.value?.offered || []).length }));
+defineExpose({ changed, save, discard, summary });
 </script>
 
 <template>
-  <div v-if="view" class="kachel-sources" id="kachel-sources">
+  <div v-if="view" class="kachel-sources" :class="{ embedded: props.embedded }" id="kachel-sources">
+    <template v-if="!props.embedded">
     <p class="hint">{{ t("editor.kachel_sources.intro") }}</p>
     <p v-if="scr.currentScreen?.kachel_bare" class="hint warn" data-sources="bare">{{ t("editor.kachel_bare.waiting") }}</p>
     <p v-else-if="view.online === false" class="hint" data-sources="away">{{ t("editor.kachel_bare.away") }}</p>
     <p v-else-if="!view.supported" class="hint warn" data-sources="unsupported">{{ t("editor.kachel_sources.unsupported") }}</p>
+    </template>
 
     <section class="set-card" data-source="room">
       <h4>{{ t("editor.kachel_sources.room.title") }}</h4>
@@ -84,9 +93,9 @@ async function save() {
       <p class="hint">{{ t("editor.kachel_sources.off_hint") }}</p>
     </section>
 
-    <div class="kachel-sources-bar">
+    <div v-if="!props.embedded" class="kachel-sources-bar">
       <span class="hint" data-sources="state">{{ changed ? t("editor.kachel_sources.unsaved") : view.delivered ? t("editor.kachel_sources.delivered") : t("editor.kachel_sources.waiting") }}</span>
-      <button type="button" class="btn primary" id="kachel-sources-save" :disabled="!changed || busy" @click="save">{{ t("editor.kachel_sources.save") }}</button>
+      <button type="button" class="btn primary" id="kachel-sources-save" :disabled="!changed || busy" @click="save()">{{ t("editor.kachel_sources.save") }}</button>
     </div>
   </div>
 </template>
@@ -95,5 +104,7 @@ async function save() {
 .kachel-sources { display: grid; gap: 14px; max-width: 900px; }
 .req { margin-left: 8px; color: var(--muted); }
 .req.missing { color: var(--danger, #d9534f); }
+.kachel-sources.embedded { gap: 6px; }
+.kachel-sources.embedded .set-card { border: 0; background: none; box-shadow: none; padding: 0; }
 .kachel-sources-bar { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 </style>

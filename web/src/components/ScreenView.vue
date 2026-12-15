@@ -45,11 +45,12 @@ const insp = useInspectorStore();
 const screen = computed(() => scr.currentScreen!);
 // Kachel Manager: a Spezialanzeige has sources, not pages (src/kachel/SourcesPanel.vue): its tabs start at Sources.
 const special = computed(() => screen.value.kachel_kind === "special");
-// A tablet with pages that offers sources too (W6 P4, the living room's garage, lock and car) has both tabs.
-const sourced = computed(() => special.value || Boolean(screen.value.kachel_sources));
+// A tablet with pages that offers sources too (W6 P4, the living room's garage, lock and car) sets them as the topic
+// "Keys" of its Functions tab (layout v2a, 0.3.25); only a Spezialanzeige keeps the Sources tab.
+const sourced = computed(() => special.value);
 watch([special, sourced, () => ui.tab], () => {
   if (special.value && (ui.tab === "layout" || ui.tab === "plugins")) ui.tab = "sources";
-  else if (!sourced.value && ui.tab === "sources") ui.tab = "layout";
+  else if (!sourced.value && ui.tab === "sources") ui.tab = screen.value.kachel_sources ? "functions" : "layout";
 }, { immediate: true });
 const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtual") : screen.value.online
   ? `${screen.value.delivery} · ${screen.value.status}`

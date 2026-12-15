@@ -5081,36 +5081,34 @@
     },
     "kachel_functions": {
       "title": "Functions",
-      "intro": "What is set up for this tablet. The tablet shows a setting only when its function is set up here; whatever is not set up is off.",
       "unsupported": "This tablet can't take functions yet. A newer Kachel version brings it; what you save here goes out then.",
       "presence": {
-        "title": "Presence",
-        "hint": "Sensors that say someone is near. The tablet can then turn its screen off when the room is empty.",
         "add": "Add a sensor…",
         "rooms": "Room sensors (e.g. Bermuda \"… Area\") count when they name one of these rooms. Without a room nothing is saved.",
-        "add_room": "Add room …"
+        "add_room": "Add room …",
+        "rooms_title": "Counts as near"
       },
       "page_turn": {
-        "title": "Turn pages",
-        "hint": "How pages can be turned on the tablet."
+        "title": "Turn pages"
       },
       "assist": {
         "title": "Voice assistant",
-        "hint": "The tablet takes part in Home Assistant's Assist. Turning it on or off restarts the tablet's app.",
         "pipeline": "Assistant",
         "preferred": "Preferred",
-        "pipeline_later": "Which assistant answers can be chosen here once the tablet takes part in Assist (after saving and its restart)."
+        "pipeline_later": "Which assistant answers can be chosen here once the tablet takes part in Assist (after saving and its restart).",
+        "restart": "Turning it on or off restarts the tablet's app.",
+        "start": "Start with"
       },
       "notices": {
-        "title": "Notices",
-        "hint": "Which notices the tablet shows, and where each comes from.",
         "doorbell": "Doorbell",
         "post": "Post",
         "parcels": "Parcels",
         "waste": "Waste collection",
         "weather": "Weather warnings",
         "missed": "Missed notices",
-        "weather_hint": "A weather entity, NINA warnings (one sensor per slot) or the DWD warning level – up to five."
+        "weather_hint": "A weather entity, NINA warnings (one sensor per slot) or the DWD warning level – up to five.",
+        "source": "Source",
+        "sent": "Pop-up"
       },
       "ways": {
         "swipe": "Swipe",
@@ -5125,22 +5123,33 @@
       "unsaved": "Not saved yet",
       "delivered": "The tablet has it",
       "waiting": "The tablet gets it when it connects",
-      "yes": "Yes",
-      "no": "No",
-      "choose": "Choose…",
       "nothing_fits": "Nothing in Home Assistant looks like it. Give the entity a fitting name, then it shows here.",
-      "ask": {
-        "doorbell": "Do you have a doorbell?",
-        "post": "Do you get a notice when post arrives?",
-        "parcels": "Do you track parcels?",
-        "waste": "Do you have a waste collection calendar?",
-        "weather": "Do you want weather warnings?"
-      },
       "check": {
-        "title": "Good-night check",
-        "hint": "It checks the lights, shutters, lock and windows on the device's pages by itself. Add screens and appliances here, such as the washing machine.",
-        "add": "Add …"
-      }
+        "add": "Add …",
+        "pages": "Lights, shutters, lock and windows on the pages"
+      },
+      "topics": {
+        "presence": "Presence",
+        "controls": "Controls",
+        "notices": "Notices",
+        "warnings": "Warnings",
+        "night": "Good night",
+        "keys": "Keys"
+      },
+      "status": {
+        "off": "Not set up",
+        "sensors": "On · 1 sensor | On · {n} sensors",
+        "assist": "Assist",
+        "sent": "1 pop-up to this tablet | {n} pop-ups to this tablet",
+        "sources": "1 source | {n} sources",
+        "night_pages": "Checks what is on the pages",
+        "night_more": "The pages and 1 more | The pages and {n} more",
+        "keys": "{set} of {offered} set"
+      },
+      "none": "None",
+      "add": "Add …",
+      "discard": "Discard",
+      "nothing_found": "Nothing in Home Assistant fits"
     },
     "kachel_confirm": {
       "label": "Ask before switching",

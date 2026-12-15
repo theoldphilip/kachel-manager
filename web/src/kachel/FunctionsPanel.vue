@@ -12,6 +12,7 @@ import { t } from "../i18n";
 import { glyph } from "../model/topbar";
 import UiSelect from "../components/ui/UiSelect.vue";
 import KachelSourcesPanel from "./SourcesPanel.vue";
+import PhotoFolderPicker from "./PhotoFolderPicker.vue";
 import { useInventoryStore } from "../stores/inventory";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
@@ -23,6 +24,8 @@ type Functions = {
   notices?: Record<string, string | string[] | boolean>;
   check?: { extra: string[] };
   extras?: Record<string, Record<string, boolean>>;
+  extra_values?: Record<string, Record<string, string | number>>;
+  photo_folder?: string;
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -126,7 +129,7 @@ const functionsChanged = computed(() => JSON.stringify(draft.value) !== JSON.str
 const keysPanel = ref<InstanceType<typeof KachelSourcesPanel> | null>(null);
 const keyed = computed(() => Boolean(scr.currentScreen?.kachel_sources) && scr.currentScreen?.kachel_kind !== "special");
 const keysChanged = computed(() => Boolean(keysPanel.value?.changed));
-const changed = computed(() => functionsChanged.value || sentChanged.value || keysChanged.value || deviceChanged.value.length > 0);
+const changed = computed(() => functionsChanged.value || sentChanged.value || keysChanged.value || deviceChanged.value.length > 0 || wifiChanged.value);
 // The lists offered, worked out once per inventory (Philip, test 0.0.9-dev7: the tab took up to 30 s, every list of all of
 // Home Assistant's entities): only what fits each function, by its domain and what Home Assistant calls it (its words,
 // the device class among them) or its name.
@@ -242,6 +245,10 @@ async function save() {
       sentDraft.value = [...(sent.value?.kinds || [])];
     }
     if (keysChanged.value) await keysPanel.value!.save(true);
+    if (wifiChanged.value) {
+      wifi.value = await send<Wifi>(WIFI_ROUTE, "PUT", { ...wifiDraft.value, password: wifiDraft.value.password || null });
+      wifiDraft.value = { ...wifi.value!, password: "" };
+    }
     for (const key of deviceChanged.value) {
       const row = device.value[key];
       await send(deviceRoute(), "POST", { entity: row.entity, value: deviceDraft.value[key] });
@@ -257,6 +264,7 @@ function discard() {
   sentDraft.value = [...(sent.value?.kinds || [])];
   keysPanel.value?.discard();
   deviceDraft.value = Object.fromEntries(Object.entries(device.value).map(([key, row]) => [key, row.value]));
+  if (wifi.value) wifiDraft.value = { ...wifi.value, password: "" };
 }
 
 // The extras (kachel_extras.py, Philip 2026-12-15: every new idea can be turned off by itself): one entry per idea with
@@ -265,7 +273,51 @@ function discard() {
 const EXTRAS: { key: string; subs: string[] }[] = [
   { key: "morning", subs: [] },
   { key: "leave", subs: ["gong", "car_climate"] },
+  // The ideas' build (0.3.30, Philip 2026-12-15 20:14).
+  ...["shopping", "bins_eve", "birthdays", "guest_wifi", "window_open", "door_cam", "welcome_back", "rain_soon", "pv_light",
+    "charge_plan", "month_review", "photo_frame"].map((key) => ({ key, subs: [] })),
 ];
+// The values of an idea (kachel_extras.VALUES): kept only when set and not the default; the tablet takes its default.
+type ExtraValue = { name: string; kind: "time" | "int" | "number"; def: string | number; min: string | number; max: string | number; step?: number; unit?: string };
+const VALUES: Record<string, ExtraValue[]> = {
+  bins_eve: [{ name: "at", kind: "time", def: "19:00", min: "15:00", max: "22:00" }],
+  window_open: [{ name: "minutes", kind: "int", def: 30, min: 5, max: 240, unit: "min" }, { name: "below", kind: "number", def: 12, min: -20, max: 30, step: 0.5, unit: "°C" }],
+  pv_light: [{ name: "green_w", kind: "int", def: 1500, min: 0, max: 20000, step: 100, unit: "W" }, { name: "yellow_w", kind: "int", def: 300, min: 0, max: 20000, step: 100, unit: "W" },
+    { name: "cheap", kind: "number", def: 0.2, min: 0, max: 1, step: 0.01, unit: "€/kWh" }],
+};
+function extraValue(idea: string, value: ExtraValue) {
+  return draft.value.extra_values?.[idea]?.[value.name] ?? value.def;
+}
+function setValue(idea: string, value: ExtraValue, raw: string) {
+  let given: string | number | null = raw === "" ? null : value.kind === "time" ? raw : Number(raw);
+  if (typeof given === "number" && (!Number.isFinite(given) || given < Number(value.min) || given > Number(value.max))) given = null;
+  if (typeof given === "number" && value.kind === "int") given = Math.round(given);
+  if (typeof given === "string" && (given < String(value.min) || given > String(value.max))) given = null;
+  const all = { ...(draft.value.extra_values || {}) };
+  const mine = { ...(all[idea] || {}) };
+  if (given === null || given === value.def) delete mine[value.name]; else mine[value.name] = given;
+  if (Object.keys(mine).length) all[idea] = mine; else delete all[idea];
+  if (Object.keys(all).length) draft.value.extra_values = all; else delete draft.value.extra_values;
+}
+const photoFolder = computed({
+  get: () => draft.value.photo_folder || "",
+  set: (id: string) => { if (id) draft.value.photo_folder = id; else delete draft.value.photo_folder; },
+});
+// A6 the guests' Wi-Fi: the house's one (kachel_ideas.GuestWifi), its own route; the password is never shown, only
+// whether one is kept – typed anew, it replaces it.
+type Wifi = { ssid: string; security: string; hidden: boolean; password_set: boolean };
+const WIFI_ROUTE = "kachel/guest_wifi";
+const wifi = ref<Wifi | null>(null);
+const wifiDraft = ref<Wifi & { password: string }>({ ssid: "", security: "WPA", hidden: false, password_set: false, password: "" });
+const wifiChanged = computed(() => Boolean(wifi.value) && (wifiDraft.value.ssid !== wifi.value!.ssid || wifiDraft.value.security !== wifi.value!.security
+  || wifiDraft.value.hidden !== wifi.value!.hidden || Boolean(wifiDraft.value.password)));
+const wifiChoices = computed(() => (["WPA", "WEP", "nopass"] as const).map((v) => [v, t(`editor.kachel_functions.extras.guest_wifi.security_${v}`)] as [string, string]));
+async function loadWifi() {
+  wifi.value = null;
+  if (!(scr.currentScreen?.kachel_extras || []).includes("guest_wifi")) return;
+  try { wifi.value = await getJson<Wifi>(WIFI_ROUTE); wifiDraft.value = { ...wifi.value, password: "" }; } catch { wifi.value = null; }
+}
+watch(() => scr.currentScreen?.id, loadWifi, { immediate: true });
 const extras = computed(() => EXTRAS.filter((idea) => (scr.currentScreen?.kachel_extras || []).includes(idea.key)));
 function extraOn(idea: string, sub?: string) {
   const mine = draft.value.extras?.[idea] || {};
@@ -475,6 +527,39 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
               <button type="button" class="switch" role="switch" :aria-checked="extraOn(idea.key, sub) ? 'true' : 'false'" :disabled="!extraOn(idea.key)"
                 :aria-label="t(`editor.kachel_functions.extras.${idea.key}.${sub}`)" @click="setExtra(idea.key, sub, !extraOn(idea.key, sub))"></button>
             </div>
+            <div v-for="value in VALUES[idea.key] || []" :key="value.name" class="kf-row kf-indent" :class="{ 'kf-muted': !extraOn(idea.key) }" :data-extra="`${idea.key}.${value.name}`">
+              <label class="kf-label" :for="`extra-${idea.key}-${value.name}`">{{ t(`editor.kachel_functions.extras.${idea.key}.${value.name}`) }}</label>
+              <span class="kf-value">
+                <input :id="`extra-${idea.key}-${value.name}`" class="kf-input" :type="value.kind === 'time' ? 'time' : 'number'" :min="value.min" :max="value.max"
+                  :step="value.step || 1" :value="extraValue(idea.key, value)" :disabled="!extraOn(idea.key)"
+                  @change="setValue(idea.key, value, ($event.target as HTMLInputElement).value)" />
+                <span v-if="value.unit" class="kf-unit">{{ value.unit }}</span>
+              </span>
+            </div>
+            <div v-if="idea.key === 'photo_frame'" class="kf-row kf-indent kf-block" data-extra="photo_frame.folder">
+              <span class="kf-label">{{ t("editor.kachel_functions.extras.photo_frame.folder") }}</span>
+              <PhotoFolderPicker v-model="photoFolder" />
+            </div>
+            <template v-if="idea.key === 'guest_wifi' && wifi">
+              <div class="kf-row kf-indent" data-extra="guest_wifi.ssid">
+                <label class="kf-label" for="guest-wifi-ssid">{{ t("editor.kachel_functions.extras.guest_wifi.ssid") }}</label>
+                <input id="guest-wifi-ssid" v-model.trim="wifiDraft.ssid" class="kf-input kf-wide" maxlength="32" autocomplete="off" />
+              </div>
+              <div class="kf-row kf-indent" data-extra="guest_wifi.security">
+                <span class="kf-label">{{ t("editor.kachel_functions.extras.guest_wifi.security") }}</span>
+                <UiSelect id="guest-wifi-security" v-model="wifiDraft.security" :options="wifiChoices" />
+              </div>
+              <div v-if="wifiDraft.security !== 'nopass'" class="kf-row kf-indent" data-extra="guest_wifi.password">
+                <label class="kf-label" for="guest-wifi-password">{{ t("editor.kachel_functions.extras.guest_wifi.password") }}</label>
+                <input id="guest-wifi-password" v-model="wifiDraft.password" class="kf-input kf-wide" type="password" maxlength="63" autocomplete="new-password"
+                  :placeholder="wifi.password_set ? t('editor.kachel_functions.extras.guest_wifi.password_kept') : ''" />
+              </div>
+              <div class="kf-row kf-indent" data-extra="guest_wifi.hidden">
+                <span class="kf-label">{{ t("editor.kachel_functions.extras.guest_wifi.hidden") }}</span>
+                <button type="button" class="switch" role="switch" :aria-checked="wifiDraft.hidden ? 'true' : 'false'"
+                  :aria-label="t('editor.kachel_functions.extras.guest_wifi.hidden')" @click="wifiDraft.hidden = !wifiDraft.hidden"></button>
+              </div>
+            </template>
           </template>
         </section>
 
@@ -525,6 +610,11 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
 .kf-muted { color: var(--muted); font-weight: 400; }
 .kf-id { color: var(--muted); opacity: 0.8; font-size: 11.5px; font-weight: 400; }
 .kf-indent { padding-left: 16px; }
+.kf-block { grid-template-columns: 1fr; }
+.kf-value { display: flex; align-items: center; gap: 6px; }
+.kf-input { min-width: 90px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.kf-wide { min-width: 200px; }
+.kf-unit { color: var(--muted); font-size: 12.5px; }
 .kf-need { font-size: 12.5px; margin: 4px 0; }
 .kf-none { font-size: 12.5px; min-width: 200px; }
 .kf-x { border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }

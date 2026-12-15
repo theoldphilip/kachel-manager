@@ -1581,7 +1581,9 @@
         "energy": "Energy",
         "text": "Template",
         "call": "Call",
-        "music": "Music"
+        "music": "Music",
+        "pv_light": "Traffic light",
+        "guest_wifi": "Guest Wi-Fi"
       },
       "identify": {
         "title": "This is {name}",
@@ -5169,6 +5171,72 @@
           "about": "A note in the header from 30 minutes before leaving for an event, for everyone at home",
           "gong": "Gong 10 minutes before leaving (daytime only)",
           "car_climate": "Climate the car first (below 5 °C or above 25 °C)"
+        },
+        "shopping": {
+          "title": "Shopping list",
+          "about": "Its own page with the open items, tick off with a tap, “… to the list” by voice. List under Keys: Shopping list"
+        },
+        "bins_eve": {
+          "title": "Bins the evening before",
+          "about": "A card the evening before a collection, without sound, until “Done”",
+          "at": "Time"
+        },
+        "birthdays": {
+          "title": "Birthdays",
+          "about": "An icon in the header on the day, a tap shows the names. Calendar under Keys: Birthdays"
+        },
+        "guest_wifi": {
+          "title": "Guest Wi-Fi",
+          "about": "A page with a QR code to join. The details stay in Kachel Manager and go to the tablet encrypted only",
+          "ssid": "Network name",
+          "security": "Encryption",
+          "security_WPA": "WPA/WPA2/WPA3",
+          "security_WEP": "WEP",
+          "security_nopass": "No password",
+          "password": "Password",
+          "password_kept": "saved – type a new one to change it",
+          "hidden": "Hidden network"
+        },
+        "window_open": {
+          "title": "Window open too long",
+          "about": "A notice without sound, nothing at night, once per opening. Windows under Keys: Windows",
+          "minutes": "Open for at least",
+          "below": "Only below this outside temperature"
+        },
+        "door_cam": {
+          "title": "Front door camera",
+          "about": "A camera icon in the header, a tap shows the live picture for 60 s. Camera under Keys: Front door camera"
+        },
+        "welcome_back": {
+          "title": "Welcome back",
+          "about": "On coming home, once a card with rings, post and parcels, only when there was something"
+        },
+        "rain_soon": {
+          "title": "Rain is coming",
+          "about": "In the daytime a notice “Rain in 20 min”, once per rain, without sound"
+        },
+        "pv_light": {
+          "title": "Traffic light “Good time to wash”",
+          "about": "A tile green/yellow/red by solar surplus or electricity price. Sources under Keys: Grid power, Electricity price",
+          "green_w": "Green from a feed-in of",
+          "yellow_w": "Yellow from a feed-in of",
+          "cheap": "Green at a price up to"
+        },
+        "charge_plan": {
+          "title": "Charge plan on the tablet",
+          "about": "Set departure time and target % on the car page, the current plan shown and deletable. Vehicle under Keys: Charge plan"
+        },
+        "month_review": {
+          "title": "Month in review",
+          "about": "On the first of the month at the first movement: use, own power share, charged into the car, savings"
+        },
+        "photo_frame": {
+          "title": "Photo frame",
+          "about": "In the daytime after the idle time photos instead of dark, a tap ends it. Without a folder the screen stays dark",
+          "folder": "Folder of the photos",
+          "none": "No folder chosen",
+          "pick": "Choose folder",
+          "clear": "No folder"
         }
       }
     },

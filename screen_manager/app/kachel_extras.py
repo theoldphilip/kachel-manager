@@ -6,13 +6,39 @@ translations, editor.kachel_functions.extras.<key>). Everything is on unless tur
 `functions.extras` = {idea: {"on": false} | {sub: false, …}}; the tablet gets every idea written out (`full`), a sub-point
 of an idea that is off as off too.
 """
+import math
+import re
 
 # (idea, its sub-points). A1 the morning's overview, A2 "leaving soon" with its gong and the car's climate set by itself.
 IDEAS = (
     ('morning', ()),
     ('leave', ('gong', 'car_climate')),
+    # The ideas' build (Philip 2026-12-15 20:14, formats agreed with wohnzimmer-app for 4.0.1-b13): A3 the shopping list,
+    # A4 the bins the evening before, A5 birthdays, A6 the guests' Wi-Fi, B2 a window open too long, B3 the front door's
+    # camera, B4 welcome back, B5 rain soon, C1 the traffic light tile, C2 the charge plan, C4 the month's review, D1 photos.
+    ('shopping', ()),
+    ('bins_eve', ()),
+    ('birthdays', ()),
+    ('guest_wifi', ()),
+    ('window_open', ()),
+    ('door_cam', ()),
+    ('welcome_back', ()),
+    ('rain_soon', ()),
+    ('pv_light', ()),
+    ('charge_plan', ()),
+    ('month_review', ()),
+    ('photo_frame', ()),
 )
 SUBS = dict(IDEAS)
+
+# The values of an idea (functions.extra_values, {idea: {name: value}}): each (kind, default, low, high). Kept and sent
+# are only values set and not the default; the tablet takes its default for one that is missing.
+VALUES = {
+    'bins_eve': {'at': ('time', '19:00', '15:00', '22:00')},
+    'window_open': {'minutes': ('int', 30, 5, 240), 'below': ('number', 12, -20, 30)},
+    'pv_light': {'green_w': ('int', 1500, 0, 20000), 'yellow_w': ('int', 300, 0, 20000), 'cheap': ('number', 0.20, 0, 1)},
+}
+_TIME = re.compile(r'^([01][0-9]|2[0-3]):[0-5][0-9]$')
 
 
 def clean(value):
@@ -57,3 +83,48 @@ def full(kept, ideas=None):
         on = mine.get('on', True) is not False
         out[idea] = {'on': on, **{sub: on and mine.get(sub, True) is not False for sub in subs}}
     return out
+
+
+def _value(spec, value):
+    kind, _, low, high = spec
+    if kind == 'time':
+        if not isinstance(value, str) or not _TIME.match(value) or not low <= value <= high:
+            raise ValueError('extra_values')
+        return value
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high:
+        raise ValueError('extra_values')
+    if kind == 'int':
+        if value != int(value):
+            raise ValueError('extra_values')
+        return int(value)
+    return round(float(value), 3)
+
+
+def clean_values(value):
+    """functions.extra_values as kept: {idea: {name: value}} for values set and not the default; None for none.
+    ValueError for an idea or a name not in VALUES, or a value out of its kind or range."""
+    if value in (None, {}):
+        return None
+    if not isinstance(value, dict):
+        raise ValueError('extra_values')
+    out = {}
+    for idea, values in value.items():
+        if idea not in VALUES or not isinstance(values, dict):
+            raise ValueError('extra_values')
+        kept = {}
+        for name, given in values.items():
+            if name not in VALUES[idea]:
+                raise ValueError('extra_values')
+            if given in (None, ''):
+                continue
+            given = _value(VALUES[idea][name], given)
+            if given != VALUES[idea][name][1]:
+                kept[name] = given
+        if kept:
+            out[idea] = kept
+    return out or None
+
+
+def values_for(kept, ideas=None):
+    """The values as the tablet gets them: only those of the ideas it offered (all when None)."""
+    return {idea: dict(v) for idea, v in (kept or {}).items() if idea in VALUES and (ideas is None or idea in ideas)}

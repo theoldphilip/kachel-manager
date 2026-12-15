@@ -99,3 +99,14 @@ describe("the Call tile in the library", () => {
     expect(libraryBase(entries, { ...(base as object), callTiles: false } as never).map((e: { id: string }) => e.id)).not.toContain("screen.call");
   });
 });
+
+describe("the Kachel tablet's idea tiles in the library", () => {
+  const entries = [{ id: "screen.pv_light", name: "Ampel", tile: true }, { id: "screen.guest_wifi", name: "Gäste-WLAN", tile: true }] as never[];
+  const base = { query: "", pages: 8, pictures: true, hidePlaced: false, counts: new Map() } as never;
+  const ids = (ideaTiles?: string[]) => libraryBase(entries, { ...(base as object), ideaTiles } as never).map((e: { id: string }) => e.id);
+  it("are offered only to a tablet whose hello names the idea", () => {
+    expect(ids()).toEqual([]);
+    expect(ids(["pv_light"])).toEqual(["screen.pv_light"]);
+    expect(ids(["pv_light", "guest_wifi", "morning"])).toEqual(["screen.pv_light", "screen.guest_wifi"]);
+  });
+});

@@ -26,6 +26,7 @@ import kachel_board
 import kachel_functions
 import kachel_extras
 import kachel_geocode
+import kachel_ideas
 import kachel_installer
 import kachel_light
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
@@ -1122,6 +1123,8 @@ class Manager:
         self.kachel_functions = kachel_functions.Functions(self.path.parent)
         # Kachel Manager: addresses found as coordinates, for the way's time (kachel_geocode.py, Photon/OpenStreetMap).
         self.kachel_geocode = kachel_geocode.Geocode(self.path.parent)
+        # Kachel Manager: the guests' Wi-Fi of the house (A6, kachel_ideas.py), never logged.
+        self.kachel_guest_wifi = kachel_ideas.GuestWifi(self.path.parent)
         # Kachel Manager: the sources of each Spezialanzeige (kachel_sources.py).
         self.kachel_sources = kachel_sources.Sources(self.path.parent)
         # Kachel Manager: which notices each Kachel device gets (kachel_notices.py, F4).
@@ -5216,6 +5219,8 @@ def create_app(manager, development=False):
         payload['icons'] = tile_icons.editor()
         # Kachel Manager: the Kachel tablet's music tile draws mdi:music (its icon is the tablet's, not in Tessera's fonts).
         payload['icons'].setdefault('builtin', {})['screen.music'] = 'F075A'
+        # Kachel Manager 0.3.30: the traffic light and the guests' Wi-Fi (mdi:traffic-light, mdi:qrcode).
+        payload['icons']['builtin'].update({'screen.pv_light': 'F052B', 'screen.guest_wifi': 'F0432'})
         payload['alerts'] = alert_reference()
         # The doorbell's event, and the doorbells this Home Assistant has, for the wizard to offer first (docs/DOORBELL.md).
         payload['doorbell'] = {**doorbell.reference(), 'suggestions': doorbell.suggestions(manager.ha.states, manager.registry_index(), manager.device_entries)}
@@ -6473,6 +6478,7 @@ def create_app(manager, development=False):
     # Kachel Manager: a device's functions (kachel_functions.py).
     kachel_functions.routes(app, manager)
     kachel_sources.routes(app, manager)  # Kachel Manager: a Spezialanzeige's sources
+    kachel_ideas.routes(app, manager)  # Kachel Manager: the guests' Wi-Fi (A6)
     kachel_installer.routes(app)  # Kachel Manager: the first install from the browser (read-only trial for now)
     kachel_light.routes(app)  # Kachel Manager: Kachel light set up from the browser, the checked APK (L1)
     kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)

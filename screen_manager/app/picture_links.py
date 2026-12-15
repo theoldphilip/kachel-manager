@@ -29,11 +29,11 @@ TYPES = {'bmp': 'image/bmp', 'jpg': 'image/jpeg'}
 class Link:
     __slots__ = ('still', 'etag', 'recipe', 'used', 'lifetime', 'suffix', 'revalidate', 'first')
 
-    def __init__(self, now, still=None, recipe=None, suffix='bmp', revalidate=True, first=None):
+    def __init__(self, now, still=None, recipe=None, suffix='bmp', revalidate=True, first=None, lifetime=None):
         self.still, self.recipe, self.used = still, recipe, now
         self.first = first  # (etag, bytes) of a recipe's first load
         self.etag = f'"{hashlib.sha1(still).hexdigest()[:16]}"' if still else ''
-        self.lifetime = STILL_SECONDS if still is not None else LINK_SECONDS
+        self.lifetime = lifetime or (STILL_SECONDS if still is not None else LINK_SECONDS)
         self.suffix = suffix
         # Whether an unchanged picture answers 304: every screen since firmware 0.49.0 (picture_fetch); before, ESPHome's
         # http_request logged a 304 as a failed load, and a page of slow cameras would have done that every 15 s.
@@ -54,12 +54,13 @@ class Links:
         while len(self.links) >= MAX_LINKS:
             del self.links[min(self.links, key=lambda token: self.links[token].used)]
 
-    def add(self, still=None, recipe=None, suffix='bmp', revalidate=True, first=None):
+    def add(self, still=None, recipe=None, suffix='bmp', revalidate=True, first=None, lifetime=None):
         """A new random token for one picture: `still` its bytes, or `recipe` what paints it again on every load, and
-        `first` its (etag, bytes) as already painted, for the first load."""
+        `first` its (etag, bytes) as already painted, for the first load. A recipe may be an async callable of its own
+        (a Kachel tablet's photo, kachel_ask `photos`), answering (etag, bytes) or None; `lifetime` its seconds unused."""
         self.prune()
         token = secrets.token_urlsafe(18)
-        self.links[token] = Link(self.clock(), still, recipe, suffix, revalidate, first)
+        self.links[token] = Link(self.clock(), still, recipe, suffix, revalidate, first, lifetime)
         return token
 
     def __contains__(self, token):
@@ -76,7 +77,10 @@ class Links:
         kind = TYPES.get(link.suffix, 'image/bmp')
         if link.still is not None:
             return (304, None, link.etag, kind) if etag == link.etag and link.revalidate else (200, link.still, link.etag, kind)
-        found, link.first = link.first or (await self.render(link.recipe) if self.render else None), None
+        if link.first is None and callable(link.recipe):
+            found = await link.recipe()
+        else:
+            found, link.first = link.first or (await self.render(link.recipe) if self.render else None), None
         if found is None:
             return 503, None, '', kind
         tag, body = found

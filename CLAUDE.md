@@ -279,6 +279,17 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Gespeichert in `functions.extras` nur, was aus ist; ans Gerät (`kachel_functions.going`) nur bei hello-Wort `extras` und nur die Ideen der
   hello-Liste `extras` (`kachel_sources.hello` → `offered[inbox]['extras']`, Editor `screen.kachel_extras`), ausgeschrieben
   `{idee: {on, unterpunkt…}}`; Idee aus → Unterpunkte aus. Test `tests/test_kachel_extras.py`.
+- **Ideen-Build** (15.12., 0.3.30, Philip 20:14 „alle Ideen in einem Build“; Formate mit `wohnzimmer-app` für 4.0.1-b13, Postfach
+  `…-ideen-formate.md`/`…-ideen-formate-antwort.md`):
+  - `kachel_extras.IDEAS` hat 14 Ideen, `VALUES` die Zahlen-/Zeitwerte (`functions.extra_values`, nur gesetzt und ≠ Standard; ans Gerät nur für angebotene Ideen).
+  - `functions.photo_folder` (media-source, bleibt im KM).
+  - Quellen-Verben: `add_item`/`complete` (todo); `plan` „YYYY-MM-DDTHH:MM|soc“/`plan_clear` an einem `select` von `evcc_intg` → `evcc_intg.set/del_vehicle_plan`.
+  - `source_state.x.plan` aus `<ladepunkt>_effective_plan_time/_soc`; fehlt, solange der Zeit-Sensor aus ist.
+  - `MAX_SOURCES` 32, `sources`-Nachricht ≤ 3600 Bytes (Namen gekürzt, sonst weg).
+  - `kachel_ideas.py`: Asks `events`, `guest_wifi` (hausweit `/data/kachel_guest_wifi.json`, nie im Log, Editor-API ohne Passwort, Route `/api/kachel/guest_wifi`), `month_review` und `photos` (Links mit eigenem Rezept, `picture_links` nimmt aufrufbare Rezepte + `lifetime`). `live` nimmt `source`.
+  - Kacheln `screen.pv_light`/`screen.guest_wifi` (Bibliothek nur bei passender hello-Idee, `IDEA_TILES`).
+  - Editor: Werte, Ordner (`PhotoFolderPicker.vue`), WLAN im Thema Extras.
+  - Tests `tests/test_kachel_ideas.py`, `web/tests/kachel-functions.spec.ts`, `library.spec.ts`.
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab den Koordinaten von `zone.home`, 10 min je Ziel; ab 0.3.26 bei Fehlschlag

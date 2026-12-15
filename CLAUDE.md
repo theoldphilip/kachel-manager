@@ -256,7 +256,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `x.parcels` (nur bei Hello-Wort `functions` oder Vorschau). `kachel_ask.py` – Ereignis `screen_ask` {id, what, args (Objekt oder JSON-Text)}
   → `{"op":"answer",id,what,ok,data|error}` in der Sitzung; `live` (MJPEG-Link, ohne entity: Kamera der letzten `kachel_notify`),
   `picture` (JPEG-Rezept-Link); nur Entitäten der eigenen Seiten oder `alert_cameras`. Tests `tests/test_parcel_feed.py`, `tests/test_kachel_ask.py`.
-- **W6 P4 Quellen** (15.12.): `kachel_sources.VERBS` (turn_on/off, open/close/stop, lock/unlock, select mit `value` aus `options`),
+- **W6 P4 Quellen** (15.12.): `kachel_sources.VERBS` (turn_on/off, open/close/stop, lock/unlock, select mit `value` aus `options`, ab 0.3.23 `temperature` für climate mit
+  `value` als Zahl in min_temp…max_temp; `loop` arbeitet die Tasten der Reihe nach ab),
   `STATE_ATTRS` → `source_state.a`, To-do-Quelle → `source_state.x.todo` (`extras_of`; `sync_todos` abonniert Quellen-Listen). Lock hat kein
   `toggle`. Reiter „Quellen“ auch bei `kind: tiles`, sobald angeboten (`screen['kachel_sources']`, `ScreenView.vue`).
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +

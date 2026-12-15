@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.23
+
+- **Solltemperatur über eine Taste.** Eine Taste am Kachel-Gerät kann bei einer Klima-Quelle jetzt die Solltemperatur setzen, etwa fürs Vorklimatisieren des Autos am Wohnzimmer-Tablet. Der Kachel Manager nimmt nur Zahlen zwischen der kleinsten und größten Temperatur der Entität an.
+
 ## Kachel Manager 0.3.22
 
 - **Paketliste passt immer in ihre Nachricht.** Bei vielen Paketen oder langen Statustexten konnte die Paketliste größer werden, als eine Nachricht ans Gerät sein darf. Dann hätte der Kachel Manager die ganzen Seiten nicht ausgeliefert. Jetzt kürzt er lange Texte und lässt zuletzt hinten Pakete weg, bis die Liste passt.

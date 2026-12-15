@@ -42,6 +42,9 @@ export type LibraryFilter = {
   textTiles?: boolean;
   /** The board has the module call; left out, it does not. */
   callTiles?: boolean;
+  /** Kachel Manager 0.3.30: the ideas the Kachel tablet offers (its hello's `extras`); the traffic light and the guests'
+   * Wi-Fi tiles are offered only where it names them. */
+  ideaTiles?: readonly string[];
   /** The screen's board has the to-do card (boards.json `modules` has todo): to-do lists are offered there only. */
   todoLists?: boolean;
   /** Leave out what is on the screen already. */
@@ -49,6 +52,8 @@ export type LibraryFilter = {
   /** How many tiles each entity has on the screen. */
   counts: Map<string, number>;
 };
+/** Tiles a Kachel tablet draws for one of its ideas (kachel_extras): screen.<idea>. */
+export const IDEA_TILES = ["screen.pv_light", "screen.guest_wifi"];
 /** What the search and the hide switch leave over: the rooms are counted off this, the kinds off it narrowed to the room. */
 export function libraryBase(entries: readonly Entry[], filter: LibraryFilter) {
   const kinds = new Map<string, string>();
@@ -56,6 +61,7 @@ export function libraryBase(entries: readonly Entry[], filter: LibraryFilter) {
     (filter.pictures || (!["camera", "image"].includes(e.id.split(".")[0]) && e.id !== "screen.map")) &&
     (filter.textTiles || e.id !== "screen.text") &&
     (filter.callTiles || e.id !== "screen.call") &&
+    (!IDEA_TILES.includes(e.id) || Boolean(filter.ideaTiles?.includes(e.id.slice(7)))) &&
     (filter.todoLists || !e.id.startsWith("todo.")) &&
     (!filter.hidePlaced || !filter.counts.has(e.id)) && matchesQuery(filter.query, e.name, e.id, e.device, e.area, e.words, filter.query && kindWords(e.id, kinds)));
 }

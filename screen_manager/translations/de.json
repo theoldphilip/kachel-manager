@@ -1581,7 +1581,9 @@
         "energy": "Energie",
         "text": "Template",
         "call": "Anrufen",
-        "music": "Musik"
+        "music": "Musik",
+        "pv_light": "Ampel",
+        "guest_wifi": "Gäste-WLAN"
       },
       "identify": {
         "title": "Das ist {name}",
@@ -5169,6 +5171,72 @@
           "about": "Hinweis in der Kopfzeile ab 30 Minuten vor der Abfahrt zu einem Termin, für alle, die zu Hause sind",
           "gong": "Gong 10 Minuten vor der Abfahrt (nur tagsüber)",
           "car_climate": "Auto vorher klimatisieren (unter 5 °C oder über 25 °C)"
+        },
+        "shopping": {
+          "title": "Einkaufsliste",
+          "about": "Eigene Seite mit den offenen Einträgen, abhaken per Tipp, „… auf die Liste“ per Sprache. Liste unter Tasten: Einkaufsliste"
+        },
+        "bins_eve": {
+          "title": "Müll am Vorabend",
+          "about": "Karte am Abend vor einer Abholung, ohne Ton, bis „Erledigt“",
+          "at": "Uhrzeit"
+        },
+        "birthdays": {
+          "title": "Geburtstage",
+          "about": "Symbol in der Kopfzeile am Tag, Tipp zeigt die Namen. Kalender unter Tasten: Geburtstage"
+        },
+        "guest_wifi": {
+          "title": "Gäste-WLAN",
+          "about": "Seite mit QR-Code zum Einloggen. Die Daten bleiben im Kachel Manager und gehen nur verschlüsselt ans Tablet",
+          "ssid": "Netzname",
+          "security": "Verschlüsselung",
+          "security_WPA": "WPA/WPA2/WPA3",
+          "security_WEP": "WEP",
+          "security_nopass": "Ohne Passwort",
+          "password": "Passwort",
+          "password_kept": "gespeichert – neu eingeben zum Ändern",
+          "hidden": "Verstecktes Netz"
+        },
+        "window_open": {
+          "title": "Fenster zu lange offen",
+          "about": "Hinweis ohne Ton, nachts nichts, einmal je Öffnung. Fenster unter Tasten: Fenster",
+          "minutes": "Offen seit mindestens",
+          "below": "Nur unter dieser Außentemperatur"
+        },
+        "door_cam": {
+          "title": "Haustür-Kamera",
+          "about": "Kamera-Symbol in der Kopfzeile, Tipp zeigt das Live-Bild für 60 s. Kamera unter Tasten: Haustür-Kamera"
+        },
+        "welcome_back": {
+          "title": "Willkommen zurück",
+          "about": "Beim Heimkommen einmal eine Karte mit Klingeln, Post und Paketen, nur wenn etwas war"
+        },
+        "rain_soon": {
+          "title": "Regen kommt",
+          "about": "Tagsüber Hinweis „Regen in 20 min“, einmal je Regenphase, ohne Ton"
+        },
+        "pv_light": {
+          "title": "Ampel „Jetzt waschen lohnt sich“",
+          "about": "Kachel grün/gelb/rot nach Sonnenstrom-Überschuss oder Strompreis. Quellen unter Tasten: Netzleistung, Strompreis",
+          "green_w": "Grün ab Einspeisung von",
+          "yellow_w": "Gelb ab Einspeisung von",
+          "cheap": "Grün bei Strompreis bis"
+        },
+        "charge_plan": {
+          "title": "Ladeplan am Tablet",
+          "about": "Auf der Autoseite Abfahrtszeit und Ziel-% setzen, bestehender Plan sichtbar und löschbar. Fahrzeug unter Tasten: Ladeplan"
+        },
+        "month_review": {
+          "title": "Monatsrückblick",
+          "about": "Am Monatsersten bei der ersten Bewegung: Verbrauch, Eigenstrom-Anteil, ins Auto geladen, Ersparnis"
+        },
+        "photo_frame": {
+          "title": "Bilderrahmen",
+          "about": "Tagsüber nach der Ruhezeit Fotos statt dunkel, Tipp beendet. Ohne Ordner bleibt der Bildschirm dunkel",
+          "folder": "Ordner der Fotos",
+          "none": "Kein Ordner gewählt",
+          "pick": "Ordner wählen",
+          "clear": "Keinen Ordner"
         }
       }
     },

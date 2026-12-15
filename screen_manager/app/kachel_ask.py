@@ -72,10 +72,29 @@ def room(args, default=(1280, 800)):
     return found
 
 
+def chosen(manager, inbox, key, domains):
+    """The entity chosen for a source the device offered (kachel_sources), when it is of one of `domains`: else None."""
+    keeper = getattr(manager, 'kachel_sources', None)
+    if not isinstance(key, str) or keeper is None:
+        return None
+    offered = {s.get('key') for s in (keeper.offered.get(inbox) or {}).get('sources') or [] if isinstance(s, dict)}
+    entity = keeper.get(inbox)['sources'].get(key) if key in offered else None
+    return entity if isinstance(entity, str) and entity.split('.', 1)[0] in domains else None
+
+
 async def live(manager, inbox, screen, args):
-    entity = args.get('entity') or getattr(manager, 'kachel_last_camera', None)
-    if not pq.valid_entity(entity, ('camera',)) or not may_show(manager, inbox, entity):
-        raise ValueError('entity')
+    # B3 (0.3.30): `source` names a camera chosen as one of the device's sources, the front door's on a tap.
+    if args.get('source') is not None:
+        entity = chosen(manager, inbox, args.get('source'), ('camera',))
+        if entity is None:
+            raise ValueError('source')
+        # The device may name the camera too (wohnzimmer-app, its camera way): then it must be the source's own.
+        if args.get('entity') not in (None, '', entity):
+            raise ValueError('entity')
+    else:
+        entity = args.get('entity') or getattr(manager, 'kachel_last_camera', None)
+        if not pq.valid_entity(entity, ('camera',)) or not may_show(manager, inbox, entity):
+            raise ValueError('entity')
     box = room(args)
     base = await manager.link_base(screen)
     if not base:
@@ -146,7 +165,28 @@ async def _todo(manager, inbox, screen, args):
     return {'items': rows}
 
 
-ASKS = {'live': live, 'picture': picture, 'check': _check, 'travel': _travel, 'todo': _todo}
+async def _events(manager, inbox, screen, args):
+    import kachel_ideas
+    return await kachel_ideas.events(manager, inbox, args)
+
+
+async def _guest_wifi(manager, inbox, screen, args):
+    import kachel_ideas
+    return kachel_ideas.guest_wifi(manager, inbox)
+
+
+async def _month_review(manager, inbox, screen, args):
+    import kachel_ideas
+    return await kachel_ideas.month_review(manager, inbox, args)
+
+
+async def _photos(manager, inbox, screen, args):
+    import kachel_ideas
+    return await kachel_ideas.photos(manager, inbox, screen, args, room(args))
+
+
+ASKS = {'live': live, 'picture': picture, 'check': _check, 'travel': _travel, 'todo': _todo, 'events': _events,
+        'guest_wifi': _guest_wifi, 'month_review': _month_review, 'photos': _photos}
 
 
 async def answer(manager, body):

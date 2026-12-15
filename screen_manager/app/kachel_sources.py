@@ -50,7 +50,11 @@ FEATURE = 'sources'
 SPECIAL = 'special'
 EVENT = 'esphome.screen_source'
 KEEPALIVE = 60
-MAX_SOURCES = 16
+# 32 since the ideas' build (0.3.30): the living room's T510 offers more than 16 (before, the rest were left out).
+MAX_SOURCES = 32
+# The sources message is one message of the session (page_delivery's limit 4096): names are cut, then left out.
+SOURCES_BYTES = 3600
+NAME_SHORT = 24
 MAX_ROOM = 60
 _KEY = re.compile(r'^[a-z0-9_]{1,32}$')
 # What a button of the device does with the entity of its source, by the entity's domain.
@@ -72,7 +76,17 @@ VERBS = {
     # A climate's target temperature (wohnzimmer-app 2026-12-15, the car's pre-conditioning): `value` a number as text,
     # within the entity's min_temp and max_temp. The device sends it before turn_on; loop() does one button after another.
     'temperature': {'climate': 'set_temperature'},
+    # The ideas' build (0.3.30). A3 the shopping list: `add_item` with the item's text as `value`, `complete` with its uid.
+    'add_item': {'todo': 'add_item'},
+    'complete': {'todo': 'update_item'},
+    # C2 the charge plan, on the vehicle select of an evcc loadpoint (integration evcc_intg, its state the vehicle's id):
+    # `plan` with value "YYYY-MM-DDTHH:MM|soc" (local time, within PLAN_DAYS, soc 5–100), `plan_clear` without one.
+    'plan': {'select': 'set_vehicle_plan'},
+    'plan_clear': {'select': 'del_vehicle_plan'},
 }
+EVCC = 'evcc_intg'
+PLAN_DAYS = 7
+_PLAN = re.compile(r'^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\|(\d{1,3})$')
 # What `source_state` carries in `a`, by domain, where the entity has it.
 STATE_ATTRS = {'cover': ('current_position',), 'valve': ('current_position',), 'select': ('options',), 'input_select': ('options',),
                'climate': ('current_temperature', 'temperature', 'hvac_action'), 'device_tracker': ('zone', 'source_type'),
@@ -230,7 +244,12 @@ def message(manager, inbox, screen):
     sources = {k: e for k, e in sorted(choice['sources'].items()) if k in offered}
     names = {k: str(((states.get(e) or {}).get('attributes') or {}).get('friendly_name') or e) for k, e in sources.items()}
     room = choice.get('room') or area_name(manager, screen) or ''
-    return {'op': 'sources', 'sources': sources, 'names': names, 'room': room}
+    out = {'op': 'sources', 'sources': sources, 'names': names, 'room': room}
+    if len(json.dumps(out, ensure_ascii=False).encode()) > SOURCES_BYTES:
+        out['names'] = {k: n if len(n) <= NAME_SHORT else n[:NAME_SHORT - 1] + '…' for k, n in names.items()}
+        if len(json.dumps(out, ensure_ascii=False).encode()) > SOURCES_BYTES:
+            out.pop('names')
+    return out
 
 
 def value_of(entity, states):
@@ -248,6 +267,9 @@ def extras_of(manager, entity, states):
     picked = {k: attrs[k] for k in STATE_ATTRS.get(entity.split('.', 1)[0], ()) if k in attrs}
     if picked:
         out['a'] = picked
+    plan = plan_of(manager, entity, states)
+    if plan is not None:
+        out['x'] = {'plan': plan}
     todos = getattr(manager, 'todos', None)
     if entity.startswith('todo.') and todos is not None:
         import todo_feed
@@ -257,6 +279,57 @@ def extras_of(manager, entity, states):
         out['x'] = {'todo': todo_feed.card({'entity': entity, 'options': {}}, todos.of(entity), numbers.of(entity) if numbers else {},
                                            attrs.get('supported_features') or 0, tz, datetime.now(tz))}
     return out
+
+
+def is_evcc_vehicle(manager, entity):
+    """Whether an entity is the vehicle select of an evcc loadpoint (C2): a select of the integration evcc_intg."""
+    platform = getattr(manager.ha, 'platform_of', None)
+    return (isinstance(entity, str) and entity.startswith('select.') and callable(platform) and platform(entity) == EVCC)
+
+
+def plan_of(manager, entity, states):
+    """C2: the plan of an evcc vehicle select, "YYYY-MM-DDTHH:MM|soc" in local time or "" for none, from its loadpoint's
+    sensors `<loadpoint>_effective_plan_time` and `_soc` (select.evcc_wallbox_vehicle_name → sensor.evcc_wallbox_…);
+    None when it is no such select or the time sensor is missing (turned off in Home Assistant): the plan is not known."""
+    if not entity.startswith('select.') or not entity.endswith('_vehicle_name') or not is_evcc_vehicle(manager, entity):
+        return None
+    stem = 'sensor.' + entity[len('select.'):-len('_vehicle_name')]
+    when = (states.get(stem + '_effective_plan_time') or {}).get('state')
+    soc = (states.get(stem + '_effective_plan_soc') or {}).get('state')
+    if when is None:
+        return None
+    try:
+        from datetime import datetime, timezone
+        at = datetime.fromisoformat(str(when).replace('Z', '+00:00'))
+        percent = int(float(soc))
+    except (TypeError, ValueError):
+        return ''
+    if percent <= 0:
+        return ''
+    tz = getattr(manager.ha, 'time_zone', None) or timezone.utc
+    at = at.astimezone(tz) if at.tzinfo else at
+    return f"{at.strftime('%Y-%m-%dT%H:%M')}|{percent}"
+
+
+def plan_data(manager, entity, value):
+    """The data of evcc_intg.set_vehicle_plan for a `plan` button, or None for a value that is no plan."""
+    from datetime import datetime, timedelta, timezone
+    found = _PLAN.match(value) if isinstance(value, str) else None
+    if not found:
+        return None
+    tz = getattr(manager.ha, 'time_zone', None) or timezone.utc
+    try:
+        at = datetime.strptime(found.group(1), '%Y-%m-%dT%H:%M').replace(tzinfo=tz)
+    except ValueError:
+        return None
+    soc = int(found.group(2))
+    now = datetime.now(tz)
+    if not 5 <= soc <= 100 or not now < at <= now + timedelta(days=PLAN_DAYS):
+        return None
+    vehicle = ((getattr(manager.ha, 'states', {}) or {}).get(entity) or {}).get('state')
+    if not isinstance(vehicle, str) or not vehicle or vehicle in ('unknown', 'unavailable'):
+        return None
+    return {'vehicle': vehicle, 'startdate': at.strftime('%Y-%m-%d %H:%M:00'), 'soc': soc}
 
 
 def passing(error):
@@ -355,6 +428,35 @@ async def press(manager, body):
         LOG.warning('%s: no action fits %s for its button %s (%s)', inbox, entity, body.get('key'), action)
         return False
     data = {'entity_id': entity}
+    if action in ('add_item', 'complete'):
+        text = body.get('value')
+        if not isinstance(text, str) or not text.strip() or len(text) > 255:
+            LOG.warning('%s: no item for %s (button %s)', inbox, entity, body.get('key'))
+            return False
+        data['item'] = text.strip()
+        if action == 'complete':
+            data['status'] = 'completed'
+        await manager.ha.call_service('todo', service, data)
+        # What went on the list is the family's: the log says only that something did.
+        LOG.info('%s: button %s → todo.%s %s', inbox, body.get('key'), service, entity)
+        return True
+    if action in ('plan', 'plan_clear'):
+        if not is_evcc_vehicle(manager, entity):
+            LOG.warning('%s: %s is no vehicle of evcc (button %s)', inbox, entity, body.get('key'))
+            return False
+        if action == 'plan':
+            data = plan_data(manager, entity, body.get('value'))
+            if data is None:
+                LOG.warning('%s: %r is no charge plan (button %s)', inbox, body.get('value'), body.get('key'))
+                return False
+        else:
+            vehicle = ((getattr(manager.ha, 'states', {}) or {}).get(entity) or {}).get('state')
+            if not isinstance(vehicle, str) or not vehicle or vehicle in ('unknown', 'unavailable'):
+                return False
+            data = {'vehicle': vehicle}
+        await manager.ha.call_service(EVCC, service, data)
+        LOG.info('%s: button %s → %s.%s %s', inbox, body.get('key'), EVCC, service, data.get('vehicle'))
+        return True
     if action == 'select':
         options = (((getattr(manager.ha, 'states', {}) or {}).get(entity) or {}).get('attributes') or {}).get('options') or []
         if not isinstance(body.get('value'), str) or body['value'] not in options:

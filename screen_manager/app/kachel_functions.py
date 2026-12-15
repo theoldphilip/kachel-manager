@@ -138,6 +138,22 @@ def clean(data):
             raise ValueError(refused) from None
         if extras:
             out['extras'] = extras
+    # The values of the ideas (kachel_extras.VALUES: the bins' time, a window's minutes, the traffic light's thresholds).
+    if data.get('extra_values') not in (None, {}):
+        import kachel_extras
+        try:
+            values = kachel_extras.clean_values(data.get('extra_values'))
+        except ValueError:
+            raise ValueError(refused) from None
+        if values:
+            out['extra_values'] = values
+    # D1: the folder of Home Assistant's media the photo frame walks (a media source id). It stays here: the tablet asks
+    # for photos (kachel_ask `photos`) and never sees the folder.
+    folder = data.get('photo_folder')
+    if folder not in (None, ''):
+        if not isinstance(folder, str) or len(folder) > 400 or not folder.startswith('media-source://'):
+            raise ValueError(refused)
+        out['photo_folder'] = folder
     return out
 
 
@@ -225,10 +241,13 @@ def with_names(functions, states, extras=None):
     (`presence.names`, in the order of `entities`), so the tablet says which sensor steers (fire-app, test 0.0.9-dev9);
     `extras` the ideas the tablet offered, each written out on or off (kachel_extras.full), none when it offered none."""
     import kachel_extras
-    kept = functions.get('extras')
-    functions = {k: v for k, v in functions.items() if k != 'extras'}
+    kept, values = functions.get('extras'), functions.get('extra_values')
+    functions = {k: v for k, v in functions.items() if k not in ('extras', 'extra_values', 'photo_folder')}
     if extras:
         functions['extras'] = kachel_extras.full(kept, extras)
+        sent = kachel_extras.values_for(values, extras)
+        if sent:
+            functions['extra_values'] = sent
     return _names(functions, states)
 
 

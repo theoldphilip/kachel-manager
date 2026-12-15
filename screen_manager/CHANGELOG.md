@@ -1,3 +1,17 @@
+## Kachel Manager 0.3.30
+
+- **Alle freigegebenen Ideen in einem Paket.** Unter Funktionen → Extras gibt es zwölf neue Schalter: Einkaufsliste, Müll am Vorabend, Geburtstage, Gäste-WLAN, Fenster zu lange offen, Haustür-Kamera, Willkommen zurück, Regen kommt, Ampel „Jetzt waschen lohnt sich“, Ladeplan am Tablet, Monatsrückblick und Bilderrahmen. Jeder ist zunächst an. Es erscheinen nur die Ideen, die das Tablet anbietet (Wohnzimmer ab Kachel OS 4.0.1-b13).
+- **Einstellbare Werte:** die Uhrzeit für den Müll (Standard 19:00), Minuten und Außentemperatur für offene Fenster (30 min, unter 12 °C) und die Schwellen der Ampel (grün ab 1500 W Einspeisung oder bis 0,20 €/kWh, gelb ab 300 W).
+- **Gäste-WLAN:** Netzname, Verschlüsselung und Passwort trägt man einmal für das ganze Haus ein. Der Kachel Manager zeigt das Passwort danach nicht mehr an und schreibt es nie ins Protokoll. Das Tablet bekommt es nur verschlüsselt über seine Sitzung.
+- **Bilderrahmen:** Den Ordner der Fotos wählt man aus den Medien von Home Assistant. Ohne Ordner bleibt der Bildschirm wie bisher dunkel.
+- **Neue Tasten:**
+  - Einkaufsliste: Einträge hinzufügen und abhaken.
+  - Ladeplan: Fahrzeugwahl der evcc-Wallbox. Das Tablet setzt und löscht den Plan und zeigt ihn an, wenn in Home Assistant der Sensor „Effektiver Plan: Abfahrt Zeitpunkt“ aktiv ist.
+  - Für den Monatsrückblick: der Zähler der ins Auto geladenen kWh.
+- **Monatsrückblick:** Verbrauch, Eigenstrom-Anteil und Ersparnis rechnet der Kachel Manager aus den Energie-Einstellungen von Home Assistant.
+- **Zwei neue Kacheln** für das Wohnzimmer-Tablet: Ampel und Gäste-WLAN.
+- Ein Tablet darf jetzt bis zu 32 Tasten anbieten, bisher waren es 16.
+
 ## Kachel Manager 0.3.29
 
 - **Ein Tablet kann eine gewählte To-do-Liste lesen.** Bietet ein Tablet eine To-do-Liste als Quelle an (beim Wohnzimmer der „Dienstzeiten-Mitschrieb“) und ist sie unter Funktionen → Tasten gewählt, fragt es deren offene Einträge ab, höchstens die letzten 31. Andere Listen bleiben für das Tablet unerreichbar.

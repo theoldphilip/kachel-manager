@@ -24,7 +24,7 @@ class Extras(unittest.TestCase):
                 ke.clean(bad)
 
     def test_written_out_for_the_tablet_with_the_sub_points_of_an_idea_off_off(self):
-        self.assertEqual(ke.full(None), {'morning': {'on': True}, 'leave': {'on': True, 'gong': True, 'car_climate': True}})
+        self.assertEqual(ke.full(None, ['morning', 'leave']), {'morning': {'on': True}, 'leave': {'on': True, 'gong': True, 'car_climate': True}})
         self.assertEqual(ke.full({'leave': {'on': False}}, ['leave']), {'leave': {'on': False, 'gong': False, 'car_climate': False}})
         self.assertEqual(ke.full({'leave': {'car_climate': False}}, ['morning', 'leave'])['leave'], {'on': True, 'gong': True, 'car_climate': False})
 

@@ -446,9 +446,11 @@
     "call",
     "clock",
     "energy",
+    "guest_wifi",
     "map",
     "music",
     "nightstand",
+    "pv_light",
     "settings",
     "text"
   ],

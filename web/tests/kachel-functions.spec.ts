@@ -312,4 +312,45 @@ describe("the layout with topics", () => {
     expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
       { page_turn: { ways: ["swipe"] }, extras: { morning: { on: false } } });
   });
+
+  it("sets the values of an idea, keeps only what is not the default, and the photo frame's folder", async () => {
+    const wrapper = await kachelPanel({ extra_values: { window_open: { minutes: 45 } }, photo_folder: "media-source://media_source/local/fotos" }, []);
+    openScreen({ ...KACHEL, kachel_extras: ["bins_eve", "window_open", "photo_frame"] } as unknown as Screen);
+    await flushPromises();
+    const input = (key: string) => wrapper.find(`[data-extra="${key}"] input`);
+    expect((input("window_open.minutes").element as HTMLInputElement).value).toBe("45");
+    expect((input("window_open.below").element as HTMLInputElement).value).toBe("12");
+    expect((input("bins_eve.at").element as HTMLInputElement).value).toBe("19:00");
+    expect(wrapper.find("#frame-folder").text()).toContain("fotos");
+    await input("bins_eve.at").setValue("20:30");
+    await input("bins_eve.at").trigger("change");
+    await input("window_open.minutes").setValue("30");
+    await input("window_open.minutes").trigger("change");
+    await input("window_open.below").setValue("99");
+    await input("window_open.below").trigger("change");
+    vi.mocked(send).mockResolvedValue({ functions: {}, supported: true, delivered: true });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
+      { extra_values: { bins_eve: { at: "20:30" } }, photo_folder: "media-source://media_source/local/fotos" });
+  });
+
+  it("keeps the guests' Wi-Fi of the house on its own route, the password never shown, kept unless typed anew", async () => {
+    vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: [] }
+      : path === "kachel/guest_wifi" ? { ssid: "Gast", security: "WPA", hidden: false, password_set: true }
+      : { functions: {}, supported: true, delivered: true });
+    openScreen({ ...KACHEL, kachel_extras: ["guest_wifi"] } as unknown as Screen);
+    const wrapper = mount(FunctionsPanel);
+    await flushPromises();
+    expect(getJson).toHaveBeenCalledWith("kachel/guest_wifi");
+    const password = wrapper.find("#guest-wifi-password");
+    expect((password.element as HTMLInputElement).value).toBe("");
+    expect(password.attributes("placeholder")).toContain("saved");
+    await wrapper.find("#guest-wifi-ssid").setValue("Gäste");
+    vi.mocked(send).mockResolvedValue({ ssid: "Gäste", security: "WPA", hidden: false, password_set: true });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("kachel/guest_wifi", "PUT", { ssid: "Gäste", security: "WPA", hidden: false, password_set: true, password: null });
+  });
 });

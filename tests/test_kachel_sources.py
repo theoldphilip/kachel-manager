@@ -41,7 +41,7 @@ class Hello(unittest.TestCase):
         said = ks.hello({'kind': 'special', 'sources': [{'key': 'Bad Key', 'domains': ['sensor']}, {'key': 'x', 'domains': []},
                                                         {'key': 'ok', 'domains': ['sensor']}, {'key': 'ok', 'domains': ['light']}, 'junk']})
         self.assertEqual([s['key'] for s in said['sources']], ['ok'])
-        many = ks.hello({'sources': [{'key': f's{i}', 'domains': ['sensor']} for i in range(30)]})
+        many = ks.hello({'sources': [{'key': f's{i}', 'domains': ['sensor']} for i in range(40)]})
         self.assertEqual(len(many['sources']), ks.MAX_SOURCES)
 
 

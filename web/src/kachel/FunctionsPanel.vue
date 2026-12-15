@@ -22,6 +22,7 @@ type Functions = {
   assist?: { ways: string[]; pipeline?: string };
   notices?: Record<string, string | string[] | boolean>;
   check?: { extra: string[] };
+  extras?: Record<string, Record<string, boolean>>;
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -258,11 +259,32 @@ function discard() {
   deviceDraft.value = Object.fromEntries(Object.entries(device.value).map(([key, row]) => [key, row.value]));
 }
 
+// The extras (kachel_extras.py, Philip 2026-12-15: every new idea can be turned off by itself): one entry per idea with
+// its sub-points – a new idea is one more line here and in kachel_extras.IDEAS, and its texts. Shown are the ideas the
+// tablet's hello offers (screen.kachel_extras); all are on unless turned off, and only what is off is stored.
+const EXTRAS: { key: string; subs: string[] }[] = [
+  { key: "morning", subs: [] },
+  { key: "leave", subs: ["gong", "car_climate"] },
+];
+const extras = computed(() => EXTRAS.filter((idea) => (scr.currentScreen?.kachel_extras || []).includes(idea.key)));
+function extraOn(idea: string, sub?: string) {
+  const mine = draft.value.extras?.[idea] || {};
+  return mine.on !== false && (!sub || mine[sub] !== false);
+}
+function setExtra(idea: string, sub: string | null, on: boolean) {
+  const all = { ...(draft.value.extras || {}) };
+  let mine = { ...(all[idea] || {}) };
+  if (!sub) mine = on ? Object.fromEntries(Object.entries(mine).filter(([k]) => k !== "on")) : { on: false };
+  else if (on) delete mine[sub]; else mine[sub] = false;
+  if (Object.keys(mine).length) all[idea] = mine; else delete all[idea];
+  if (Object.keys(all).length) draft.value.extras = all; else delete draft.value.extras;
+}
+
 // The topics at the left, each with its state in plain words; one that is not set up says so in red.
-type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "keys";
+type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "keys" | "extras";
 const topic = ref<Topic>("presence");
 watch(() => scr.currentScreen?.id, () => { topic.value = "presence"; });
-const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", keys: "F11D9" };
+const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", keys: "F11D9", extras: "F04D2" };
 const topics = computed(() => {
   const list: { key: Topic; status: string; off: boolean }[] = [];
   const n = presence.value.length;
@@ -278,6 +300,10 @@ const topics = computed(() => {
   if (keyed.value) {
     const keys = keysPanel.value?.summary;
     list.push({ key: "keys", off: Boolean(keys) && !keys!.set, status: keys ? t("editor.kachel_functions.status.keys", { set: keys.set, offered: keys.offered }) : "" });
+  }
+  if (extras.value.length) {
+    const on = extras.value.filter((idea) => extraOn(idea.key)).length;
+    list.push({ key: "extras", off: false, status: t("editor.kachel_functions.status.extras", { on, all: extras.value.length }) });
   }
   return list;
 });
@@ -434,6 +460,22 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
             <UiSelect id="kachel-check-add" :model-value="''" :options="checkChoices"
               :placeholder="t('editor.kachel_functions.check.add')" @update:model-value="(id: string) => id && addCheck(id)" />
           </div>
+        </section>
+
+        <section v-if="extras.length" v-show="topic === 'extras'" class="kf-card" data-function="extras">
+          <h3><span class="mdi">{{ glyph(ICONS.extras) }}</span>{{ topicTitle("extras") }}</h3>
+          <template v-for="idea in extras" :key="idea.key">
+            <div class="kf-row" :data-extra="idea.key">
+              <span class="kf-label">{{ t(`editor.kachel_functions.extras.${idea.key}.title`) }}<small class="kf-id">{{ t(`editor.kachel_functions.extras.${idea.key}.about`) }}</small></span>
+              <button type="button" class="switch" role="switch" :aria-checked="extraOn(idea.key) ? 'true' : 'false'"
+                :aria-label="t(`editor.kachel_functions.extras.${idea.key}.title`)" @click="setExtra(idea.key, null, !extraOn(idea.key))"></button>
+            </div>
+            <div v-for="sub in idea.subs" :key="sub" class="kf-row kf-indent" :class="{ 'kf-muted': !extraOn(idea.key) }" :data-extra="`${idea.key}.${sub}`">
+              <span class="kf-label">{{ t(`editor.kachel_functions.extras.${idea.key}.${sub}`) }}</span>
+              <button type="button" class="switch" role="switch" :aria-checked="extraOn(idea.key, sub) ? 'true' : 'false'" :disabled="!extraOn(idea.key)"
+                :aria-label="t(`editor.kachel_functions.extras.${idea.key}.${sub}`)" @click="setExtra(idea.key, sub, !extraOn(idea.key, sub))"></button>
+            </div>
+          </template>
         </section>
 
         <section v-if="keyed" v-show="topic === 'keys'" class="kf-card" data-function="keys">

@@ -129,6 +129,15 @@ def clean(data):
             raise ValueError(refused) from None
         if check:
             out['check'] = check
+    # Each extra on or off by itself (kachel_extras, Philip 2026-12-15): kept are only those turned off.
+    if data.get('extras') not in (None, {}):
+        import kachel_extras
+        try:
+            extras = kachel_extras.clean(data.get('extras'))
+        except ValueError:
+            raise ValueError(refused) from None
+        if extras:
+            out['extras'] = extras
     return out
 
 
@@ -211,14 +220,31 @@ def battery_low(functions, registry, states):
     return any(said) if said else None
 
 
-def with_names(functions, states):
+def with_names(functions, states, extras=None):
     """The functions as they go to the tablet: the presence sensors with their names as Home Assistant shows them
-    (`presence.names`, in the order of `entities`), so the tablet says which sensor steers (fire-app, test 0.0.9-dev9)."""
+    (`presence.names`, in the order of `entities`), so the tablet says which sensor steers (fire-app, test 0.0.9-dev9);
+    `extras` the ideas the tablet offered, each written out on or off (kachel_extras.full), none when it offered none."""
+    import kachel_extras
+    kept = functions.get('extras')
+    functions = {k: v for k, v in functions.items() if k != 'extras'}
+    if extras:
+        functions['extras'] = kachel_extras.full(kept, extras)
+    return _names(functions, states)
+
+
+def _names(functions, states):
     presence = functions.get('presence')
     if not presence:
         return functions
     names = [str(((states.get(e) or {}).get('attributes') or {}).get('friendly_name') or e) for e in presence.get('entities', ())]
     return {**functions, 'presence': {**presence, 'names': names}}
+
+
+def going(manager, functions, sender):
+    """The functions as they go to this device: names of the presence sensors, and the extras its hello offered."""
+    import kachel_extras
+    offered = kachel_extras.offered(getattr(sender, 'kachel', None)) if 'extras' in (getattr(sender, 'features', None) or ()) else None
+    return with_names(functions, getattr(manager.ha, 'states', {}) or {}, offered)
 
 
 async def sync(manager, inbox):
@@ -228,7 +254,7 @@ async def sync(manager, inbox):
     if keeper is None or sender is None or not sender.session or not sender.confirmed or FEATURE not in (sender.features or ()):
         return False
     functions = keeper.get(inbox)
-    outgoing = with_names(functions, getattr(manager.ha, 'states', {}) or {})
+    outgoing = going(manager, functions, sender)
     body = json.dumps(outgoing, sort_keys=True)
     went = False
     if keeper.told.get(inbox) != (sender.session, body):
@@ -272,7 +298,7 @@ def view(manager, inbox):
     sender = manager.page_senders.get(inbox)
     can = FEATURE in (getattr(sender, 'features', None) or ())
     told = manager.kachel_functions.told.get(inbox)
-    current = json.dumps(with_names(manager.kachel_functions.get(inbox), getattr(manager.ha, 'states', {}) or {}), sort_keys=True)
+    current = json.dumps(going(manager, manager.kachel_functions.get(inbox), sender), sort_keys=True)
     return {'functions': manager.kachel_functions.get(inbox), 'supported': can,
             # A device that is only away (an update, a restart) is not one that cannot take functions (0.1.18).
             'online': bool(sender and getattr(sender, 'session', None)),

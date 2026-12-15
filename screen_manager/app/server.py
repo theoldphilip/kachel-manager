@@ -24,6 +24,7 @@ import kachel_keep
 import kachel_bare
 import kachel_board
 import kachel_functions
+import kachel_extras
 import kachel_geocode
 import kachel_installer
 import kachel_light
@@ -5083,6 +5084,8 @@ def create_app(manager, development=False):
             screen['kachel_kind'] = manager.kachel_sources.kind(screen['id'])
             # Kachel Manager: whether it offers sources at all, a tablet with pages too (W6 P4): the editor shows the tab Sources.
             screen['kachel_sources'] = bool(((manager.kachel_sources.offered.get(screen['id']) or {}).get('sources')))
+            # Kachel Manager: the extras it offers (kachel_extras, its hello): the editor shows the topic Extras with these.
+            screen['kachel_extras'] = kachel_extras.offered(manager.kachel_sources.offered.get(screen['id']))
             # Kachel Manager: whether its kacheld draws the Kachel marks (kachel.ICONS), from its hello (F3).
             screen['kachel_icons'] = kachel.ICONS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
             # A screen with 4 MB of flash that still has ESPHome's partition table (app 0.4.82): the editor says to update

@@ -289,4 +289,27 @@ describe("the layout with topics", () => {
     expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/device", "POST", { entity: "number.wz_screen_off_when_nobody_is_near", value: 10 });
     expect(wrapper.find("#kachel-functions-save").attributes("disabled")).toBeDefined();
   });
+
+  it("has the tablet's extras as a topic, each idea and sub-point on or off by itself, only what is off stored", async () => {
+    const wrapper = await kachelPanel({ extras: { leave: { gong: false } }, page_turn: { ways: ["swipe"] } }, []);
+    expect(wrapper.find("[data-topic=extras]").exists()).toBe(false);
+    openScreen({ ...KACHEL, kachel_extras: ["morning", "leave"] } as unknown as Screen);
+    await flushPromises();
+    expect(wrapper.find("[data-topic=extras] [data-status]").text()).toBe("2 of 2 on");
+    const sw = (key: string) => wrapper.find(`[data-extra="${key}"] .switch`);
+    expect(sw("leave.gong").attributes("aria-checked")).toBe("false");
+    expect(sw("leave.car_climate").attributes("aria-checked")).toBe("true");
+    await sw("leave").trigger("click");
+    expect(sw("leave.car_climate").attributes("aria-checked")).toBe("false");
+    expect(sw("leave.car_climate").attributes("disabled")).toBeDefined();
+    expect(wrapper.find("[data-topic=extras] [data-status]").text()).toBe("1 of 2 on");
+    await sw("leave").trigger("click");
+    expect(sw("leave.gong").attributes("aria-checked")).toBe("true");
+    await sw("morning").trigger("click");
+    vi.mocked(send).mockResolvedValue({ functions: {}, supported: true, delivered: true });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
+      { page_turn: { ways: ["swipe"] }, extras: { morning: { on: false } } });
+  });
 });

@@ -273,6 +273,11 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Nominatim) → direkt Waze, dann Google; sonst Waze mit den Photon-Koordinaten, dann den Text-Weg, dann Google. `FunctionsPanel` zeigt `turn_pages_with` (Bedienung), `off_when_the_room_is_empty` und
   `screen_off_when_nobody_is_near` (Anwesenheit; in echod eine Zahl 0–60 min, `SECTIONS` sagt jetzt `number`) und speichert sie per POST
   `…/kachel/device` mit dem Balken; `DevicePanel` blendet sie aus (`IN_FUNCTIONS`).
+- **Extras** (15.12., 0.3.28, Philip: jede neue Idee einzeln abschaltbar; Format mit `wohnzimmer-app`): `kachel_extras.IDEAS` (Idee,
+  Unterpunkte) + `EXTRAS` in `FunctionsPanel.vue` + Texte `editor.kachel_functions.extras.<idee>.*` – eine neue Idee ist je ein Eintrag.
+  Gespeichert in `functions.extras` nur, was aus ist; ans Gerät (`kachel_functions.going`) nur bei hello-Wort `extras` und nur die Ideen der
+  hello-Liste `extras` (`kachel_sources.hello` → `offered[inbox]['extras']`, Editor `screen.kachel_extras`), ausgeschrieben
+  `{idee: {on, unterpunkt…}}`; Idee aus → Unterpunkte aus. Test `tests/test_kachel_extras.py`.
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab den Koordinaten von `zone.home`, 10 min je Ziel; ab 0.3.26 bei Fehlschlag

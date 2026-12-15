@@ -269,7 +269,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   behält den Reiter „Quellen“). Datenformate unverändert; Test „keeps every stored setting“ in `web/tests/kachel-functions.spec.ts`.
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
-  und `travel` (`waze_travel_time.get_travel_times` ab `zone.home`, 10 min je Ziel). Editor: Karte „Gute-Nacht-Check“ im Reiter Funktionen.
+  und `travel` (`waze_travel_time.get_travel_times` ab den Koordinaten von `zone.home`, 10 min je Ziel; ab 0.3.26 bei Fehlschlag
+  `plain` (Straße + Ort, ohne Land/„D“), dann `spelled` (ohne ß/Umlaute), dann `google_travel_time.get_travel_times`, wenn eingerichtet;
+  sonst Fehler `no_route` + Warnung im Log). Editor: Karte „Gute-Nacht-Check“ im Reiter Funktionen.
   Test `tests/test_kachel_check.py`.
 - **W6 P6 Energie** (15.12.): `energy_day.py` – `x.energy_day` an `screen.energy` für Kachel-Tablets (`functions`): kWh seit
   Mitternacht je Quelle der Energie-Einstellungen (`recorder/statistics_during_period`, `day`, `change`, kWh) + `home` + Solarprognose

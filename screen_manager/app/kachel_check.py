@@ -14,7 +14,13 @@ Actions: lights off, covers closed, lock locked, media off. Openings have none (
 
 `travel` – args {to: "address"} → data {minutes, distance, route, home:{lat, lon}} through Waze
 (waze_travel_time.get_travel_times, from zone.home), kept TRAVEL_SECONDS per destination.
+Waze often finds no address given as text (zentrale 2026-12-15: "Muster-Allee-Straße 2, Neustadt" failed, coordinates
+worked), so: from zone.home's coordinates always; the address as given, then made plain (street and town, no country, no
+"D"), then that without ß and umlauts; then Google (google_travel_time.get_travel_times) when Home Assistant has it set up. Nothing found is the error
+`no_route`, and the log says what failed.
 """
+import logging
+import re
 import time
 from datetime import datetime
 
@@ -26,6 +32,9 @@ OPENING_CLASSES = ('door', 'window', 'opening', 'garage_door')
 GONE = ('unavailable', 'unknown', '')
 TRAVEL_SECONDS = 600
 MAX_ITEMS = 60
+LOG = logging.getLogger('screen_manager')
+# Parts of an address that only name the country: "D", "DE", "Deutschland", "Germany" …
+COUNTRY = re.compile(r'^(d|de|deu|ger|germany|deutschland|a|at|österreich|austria|ch|schweiz|nl|niederlande)$', re.I)
 
 
 def kind_of(entity, attrs, extra=False):
@@ -114,6 +123,57 @@ def home(manager):
     return {'lat': lat, 'lon': lon}
 
 
+def plain(address):
+    """The address made plain for Waze: street and town only – no country (", D", ", Deutschland"), no "D-" before the
+    postcode, no parts after the town. None when that is the address as it was."""
+    parts = [p.strip() for p in address.split(',') if p.strip() and not COUNTRY.match(p.strip())]
+    parts = [re.sub(r'^(?:D|DE)\s*-\s*(?=\d{5})', '', p) for p in parts]
+    town = next((p for p in parts if re.search(r'\b\d{5}\b', p)), parts[-1] if parts else None)
+    kept = parts[:1] + ([town] if town and town != parts[0] else []) if parts else []
+    text = ', '.join(kept)
+    return text if text and text != address else None
+
+
+def spelled(address):
+    """The address without ß and umlauts (Straße → Strasse), a last try for Waze's search; None when it has none."""
+    text = address
+    for a, b in (('ß', 'ss'), ('ä', 'ae'), ('ö', 'oe'), ('ü', 'ue'), ('Ä', 'Ae'), ('Ö', 'Oe'), ('Ü', 'Ue')):
+        text = text.replace(a, b)
+    return text if text != address else None
+
+
+async def waze(manager, origin, destination):
+    answer = await manager.ha.call_answer('waze_travel_time', 'get_travel_times', {
+        'origin': origin, 'destination': destination, 'region': 'eu', 'units': 'metric', 'vehicle_type': 'car', 'realtime': True})
+    routes = (answer or {}).get('routes') if isinstance(answer, dict) else None
+    best = min((r for r in routes or () if isinstance(r, dict) and isinstance(r.get('duration'), (int, float))),
+               key=lambda r: r['duration'], default=None)
+    if best is None:
+        return None
+    return {'minutes': int(round(best['duration'])), 'distance': round(float(best.get('distance') or 0), 1),
+            'route': str(best.get('name') or '')[:80]}
+
+
+async def google(manager, origin, destination):
+    """Google's way (google_travel_time.get_travel_times, Home Assistant 2025.x): only when Home Assistant offers the
+    action and has an entry of the integration. Its durations are seconds, its distances metres."""
+    services = getattr(manager.ha, 'services', None) or {}
+    if 'get_travel_times' not in (services.get('google_travel_time') or {}) or not hasattr(manager.ha, 'request'):
+        return None
+    entries = [e for e in await manager.ha.request('config_entries/get', domain='google_travel_time') or []
+               if isinstance(e, dict) and e.get('state') in (None, 'loaded')]
+    if not entries:
+        return None
+    answer = await manager.ha.call_answer('google_travel_time', 'get_travel_times', {
+        'config_entry_id': entries[0]['entry_id'], 'origin': origin, 'destination': destination, 'mode': 'driving', 'units': 'metric'})
+    routes = (answer or {}).get('routes') if isinstance(answer, dict) else None
+    best = min((r for r in routes or () if isinstance(r, dict) and isinstance(r.get('duration'), (int, float)) and r['duration'] > 0),
+               key=lambda r: r['duration'], default=None)
+    if best is None:
+        return None
+    return {'minutes': int(round(best['duration'] / 60)), 'distance': round(float(best.get('distance_meters') or 0) / 1000, 1), 'route': ''}
+
+
 async def travel(manager, inbox, screen, args):
     to = args.get('to')
     if not isinstance(to, str) or not to.strip() or len(to) > 200:
@@ -124,19 +184,25 @@ async def travel(manager, inbox, screen, args):
     hit = kept.get(to)
     if hit and time.monotonic() - hit[0] < TRAVEL_SECONDS:
         return hit[1]
-    try:
-        answer = await manager.ha.call_answer('waze_travel_time', 'get_travel_times', {
-            'origin': f"{where['lat']},{where['lon']}", 'destination': to, 'region': 'eu', 'units': 'metric',
-            'vehicle_type': 'car', 'realtime': True})
-    except Exception as error:  # noqa: BLE001 - Waze not set up, Home Assistant away
-        raise ValueError('waze') from error
-    routes = (answer or {}).get('routes') if isinstance(answer, dict) else None
-    best = min((r for r in routes or () if isinstance(r, dict) and isinstance(r.get('duration'), (int, float))),
-               key=lambda r: r['duration'], default=None)
-    if best is None:
+    origin = f"{where['lat']},{where['lon']}"
+    simple = plain(to) or to
+    tries = [('waze', to)] + ([('waze', simple)] if simple != to else []) + ([('waze', spelled(simple))] if spelled(simple) else [])
+    tries.append(('google', to))
+    failed, found = [], None
+    for way, destination in tries:
+        try:
+            found = await (waze if way == 'waze' else google)(manager, origin, destination)
+        except Exception as error:  # noqa: BLE001 - Waze or Google not set up, no answer, Home Assistant away
+            failed.append(f'{way} "{destination}": {error or type(error).__name__}')
+            continue
+        if found:
+            break
+        if way == 'waze' or getattr(manager.ha, 'services', {}).get('google_travel_time'):
+            failed.append(f'{way} "{destination}": no route')
+    if not found:
+        LOG.warning('%s: no way to "%s" (%s)', inbox, to, '; '.join(failed) or 'nothing to ask')
         raise ValueError('no_route')
-    data = {'minutes': int(round(best['duration'])), 'distance': round(float(best.get('distance') or 0), 1),
-            'route': str(best.get('name') or '')[:80], 'home': where}
+    data = {**found, 'home': where}
     kept[to] = (time.monotonic(), data)
     for old in [k for k, v in kept.items() if time.monotonic() - v[0] >= TRAVEL_SECONDS]:
         kept.pop(old, None)

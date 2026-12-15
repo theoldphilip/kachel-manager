@@ -112,5 +112,67 @@ class Travel(unittest.TestCase):
             run(kc.travel(m, 'text.wz', {}, {'to': 'Unna'}))
 
 
+class TravelFallbacks(unittest.TestCase):
+    """Waze finds no text address at times (zentrale 2026-12-15): plain, then without ß, then Google; else no_route."""
+
+    def manager(self, waze_takes=lambda destination: False, google=None):
+        m = Manager(states())
+        asked = m.ha.answers
+
+        async def call_answer(domain, service, data):
+            asked.append((domain, service, data))
+            if domain == 'waze_travel_time':
+                if not waze_takes(data['destination']):
+                    raise RuntimeError('An error occurred while retrieving data from Waze')
+                return {'routes': [{'duration': 20, 'distance': 15.04, 'name': 'B63'}]}
+            return google
+        m.ha.call_answer = call_answer
+        if google is not None:
+            m.ha.services = {'google_travel_time': {'get_travel_times': {}}}
+
+            async def request(kind, **data):
+                self.assertEqual((kind, data), ('config_entries/get', {'domain': 'google_travel_time'}))
+                return [{'entry_id': 'g1', 'domain': 'google_travel_time', 'state': 'loaded'}]
+            m.ha.request = request
+        return m
+
+    def test_plain_addresses(self):
+        self.assertEqual(kc.plain('Muster-Allee-Straße 2, D-12345 Neustadt, Deutschland'), 'Muster-Allee-Straße 2, 12345 Neustadt')
+        self.assertEqual(kc.plain('Muster-Allee-Straße 2, 12345 Neustadt, D'), 'Muster-Allee-Straße 2, 12345 Neustadt')
+        self.assertEqual(kc.plain('Musterweg 1, Hinterhaus, Unna'), 'Musterweg 1, Unna')
+        self.assertIsNone(kc.plain('Muster-Allee-Straße 2, Neustadt'))
+        self.assertIsNone(kc.plain('Dortmund Hbf'))
+        self.assertEqual(kc.spelled('Muster-Allee-Straße 2, Neustadt'), 'Muster-Allee-Strasse 2, Neustadt')
+
+    def test_the_plain_address_when_waze_fails_on_the_one_given(self):
+        m = self.manager(lambda d: d == 'Muster-Allee-Straße 2, 12345 Neustadt')
+        data = run(kc.travel(m, 'text.wz', {}, {'to': 'Muster-Allee-Straße 2, 12345 Neustadt, D'}))
+        self.assertEqual(data['minutes'], 20)
+        self.assertEqual([a[2]['destination'] for a in m.ha.answers], ['Muster-Allee-Straße 2, 12345 Neustadt, D', 'Muster-Allee-Straße 2, 12345 Neustadt'])
+        self.assertTrue(all(a[2]['origin'] == '52.51,13.23' for a in m.ha.answers), 'from home\'s coordinates')
+
+    def test_without_eszett_last(self):
+        m = self.manager(lambda d: 'ß' not in d)
+        self.assertEqual(run(kc.travel(m, 'text.wz', {}, {'to': 'Muster-Allee-Straße 2, Neustadt'}))['minutes'], 20)
+        self.assertEqual(m.ha.answers[-1][2]['destination'], 'Muster-Allee-Strasse 2, Neustadt')
+
+    def test_google_when_set_up(self):
+        m = self.manager(google={'routes': [{'duration': 1920, 'distance_meters': 27400}, {'duration': 0, 'distance_meters': 1}]})
+        data = run(kc.travel(m, 'text.wz', {}, {'to': 'Muster-Allee-Straße 2, Neustadt'}))
+        self.assertEqual(data, {'minutes': 32, 'distance': 27.4, 'route': '', 'home': {'lat': 52.51, 'lon': 13.23}})
+        self.assertEqual(m.ha.answers[-1][:2], ('google_travel_time', 'get_travel_times'))
+        self.assertEqual(m.ha.answers[-1][2], {'config_entry_id': 'g1', 'origin': '52.51,13.23', 'destination': 'Muster-Allee-Straße 2, Neustadt',
+                                               'mode': 'driving', 'units': 'metric'})
+
+    def test_no_way_is_no_route_and_logged(self):
+        m = self.manager()
+        with self.assertLogs('screen_manager', 'WARNING') as logs, self.assertRaises(ValueError) as caught:
+            run(kc.travel(m, 'text.wz', {}, {'to': 'Muster-Allee-Straße 2, Neustadt'}))
+        self.assertEqual(str(caught.exception), 'no_route')
+        self.assertIn('waze "Muster-Allee-Straße 2, Neustadt": An error occurred', logs.output[0])
+        self.assertIn('waze "Muster-Allee-Strasse 2, Neustadt"', logs.output[0])
+        self.assertEqual(m.kachel_travel, {})
+
+
 if __name__ == '__main__':
     unittest.main()

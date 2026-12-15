@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.26
+
+- **Wegzeit findet mehr Adressen.** Findet Waze eine Adresse nicht, versucht es der Kachel Manager noch einmal vereinfacht: nur Straße und Ort, ohne Land und ohne „D“, zuletzt ohne ß und Umlaute. Ist in Home Assistant Google Travel Time eingerichtet, fragt er danach Google. Findet keiner einen Weg, bekommt das Tablet „kein Weg gefunden“, und im Protokoll steht, was gescheitert ist.
+
 ## Kachel Manager 0.3.25
 
 - **Funktionen übersichtlicher.** Der Reiter „Funktionen“ zeigt links wenige Themen: Anwesenheit, Bedienung, Meldungen, Warnungen, Gute Nacht und Tasten. Jedes Thema sagt in Klartext, wie es eingerichtet ist; was fehlt, steht rot. Rechts steht nur das gewählte Thema.

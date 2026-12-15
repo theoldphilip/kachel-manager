@@ -9,11 +9,16 @@ they came. As the tablet's own template did (echod display/tessera_parcels.go, p
   `raw`), else the parcel's `raw_status`;
 - `item` is the first of that sensor's `raw.items` (or `raw.contents`);
 - `from`/`to` are `planned_from`/`planned_to` as given (RFC 3339) or "".
-At most MAX parcels.
+At most MAX parcels, and as many as fit BUDGET bytes (a state message is 4096 bytes at most).
 """
+import json
 from datetime import datetime, timedelta
 
 MAX = 20
+# Room for the list in the tile's state message, which stays under 4096 bytes (page_delivery.MAX_MESSAGE) with its name,
+# entity, state and attributes, as the calendar's (calendar_feed.BUDGET): parcels that do not fit are left out, the latest
+# first, and long texts are cut before that.
+BUDGET = 2600
 KEEP_HOURS = 24
 INCOMING, DELIVERED = '_incoming_parcels', '_delivered_parcels'
 FEATURE = 'functions'  # only a Kachel tablet (its hello names `functions`) draws the parcel page
@@ -85,4 +90,18 @@ def parcels(entity, states, now):
             out.append({'carrier': _text(str(p.get('carrier') or ''), 40), 'barcode': _text(code, 60), 'status': 'delivered',
                         'text': _text(p.get('raw_status')), 'item': _item(raw), 'sender': _text(p.get('sender'), 80),
                         'from': '', 'to': '', 'pickup': False, 'done': at.isoformat()})
-    return out[:MAX]
+    return fit(out[:MAX])
+
+
+def size(items):
+    return len(json.dumps(items, ensure_ascii=False, separators=(',', ':')).encode())
+
+
+def fit(items):
+    """The list within BUDGET: texts cut to a short line first, then parcels left out from the end."""
+    if size(items) <= BUDGET:
+        return items
+    items = [{**p, 'text': p['text'][:60], 'item': p['item'][:40], 'sender': p['sender'][:30]} for p in items]
+    while items and size(items) > BUDGET:
+        items.pop()
+    return items

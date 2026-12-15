@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.22
+
+- **Paketliste passt immer in ihre Nachricht.** Bei vielen Paketen oder langen Statustexten konnte die Paketliste größer werden, als eine Nachricht ans Gerät sein darf. Dann hätte der Kachel Manager die ganzen Seiten nicht ausgeliefert. Jetzt kürzt er lange Texte und lässt zuletzt hinten Pakete weg, bis die Liste passt.
+
 ## Kachel Manager 0.3.21
 
 - **Energie des Tages fürs Wohnzimmer-Tablet.** Die Energie-Kachel eines Kachel-Tablets bekommt jetzt die kWh des Tages bis jetzt mit: Solar, Netzbezug, Einspeisung, Akku rein und raus und was das Haus verbraucht hat. Dazu die Solarprognose für heute und morgen. Grundlage sind die Energie-Einstellungen von Home Assistant, gelesen alle fünf Minuten. Feste Sensoren am Gerät braucht es dafür nicht mehr.

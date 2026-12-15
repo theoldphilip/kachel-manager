@@ -49,5 +49,18 @@ class Parcels(unittest.TestCase):
                          [{'carrier': '', 'barcode': '5', 'status': '', 'text': '', 'item': '', 'sender': '', 'from': '', 'to': '', 'pickup': False}])
 
 
+    def test_the_list_fits_its_state_message(self):
+        long = {'sensor.p_incoming_parcels': {'attributes': {'parcels': [
+            {'carrier': 'DHL', 'barcode': f'JJD0000000000{i:04d}', 'status': 'in_transit', 'raw_status': 'Die Sendung wurde im Start-Paketzentrum bearbeitet. ' * 3,
+             'sender': 'Ein sehr langer Absendername GmbH & Co. KG', 'planned_from': '2026-12-15T10:00:00+01:00', 'planned_to': '2026-12-15T14:00:00+01:00'}
+            for i in range(20)]}}}
+        out = pf.parcels('sensor.p_incoming_parcels', long, NOW)
+        self.assertLessEqual(pf.size(out), pf.BUDGET)
+        self.assertGreater(len(out), 5)
+        self.assertEqual(out[0]['barcode'], 'JJD00000000000000', 'the first stay')
+        small = pf.parcels('sensor.parcel_aggregator_incoming_parcels', STATES, NOW)
+        self.assertEqual(small[0]['text'], 'Heute zugestellt', 'a list that fits is not cut')
+
+
 if __name__ == '__main__':
     unittest.main()

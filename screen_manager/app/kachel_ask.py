@@ -139,13 +139,23 @@ async def live(manager, inbox, screen, args):
         if not pq.valid_entity(entity, ('camera',)) or not may_show(manager, inbox, entity):
             raise ValueError('entity')
     box = room(args)
+    sound = bool((manager.caps_of_screen(screen) or {}).get('speaker')) if hasattr(manager, 'caps_of_screen') else False
+    # 0.3.36 (T510 16.12. hung at "Verbinde mit Haustür…"): camera_link's stream is Home Assistant's still stream – a
+    # Doorbird gives a new picture about every 23 s there, and its parts are cut at "--frameboundary" while the head names
+    # that as the boundary (a strict reader finds no part). Our own live stream (the camera's video, boundary "frame") goes
+    # through kachel.picture_link instead, wherever the integration offers it.
+    if kachel_proxy.is_kachel(screen) and kachel_proxy.offered(manager):
+        token = manager.live.link(entity, box, sound=sound, screen=inbox)
+        own = f'{kachel_proxy.address()}/camera/{token}.mjpeg'
+        url = await kachel_proxy.one(manager, screen, own, live_stream.LINK_SECONDS)
+        if url != own:
+            return {'url': url, 'seconds': live_stream.LINK_SECONDS}
     found = await ha_link(manager, entity, HA_STREAM_SECONDS)
     if found and isinstance(found.get('stream'), str):
         return {'url': found['stream'], 'seconds': HA_STREAM_SECONDS}
     base = await manager.link_base(screen)
     if not base:
         raise ValueError('no_address')
-    sound = bool((manager.caps_of_screen(screen) or {}).get('speaker')) if hasattr(manager, 'caps_of_screen') else False
     token = manager.live.link(entity, box, sound=sound, screen=inbox)
     url = await kachel_proxy.one(manager, screen, f'{base}/camera/{token}.mjpeg', live_stream.LINK_SECONDS)
     return {'url': url, 'seconds': live_stream.LINK_SECONDS}

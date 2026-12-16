@@ -3,6 +3,7 @@
 - **Bilder für Kachel-Geräte über Home Assistant.** Fotos des Bilderrahmens, Cover-Bilder und Kamera-Kacheln (Stand- und Livebild) holt das Tablet jetzt über Home Assistant. Bisher zeigten diese Links auf einen Anschluss, den der Kachel Manager im Heimnetz gar nicht hat (404).
   - Dafür nutzt der Kachel Manager die neue Aktion `kachel.picture_link` der Kachel-Integration 0.8.4. Das Tablet braucht weiterhin kein Token.
   - Mit einer älteren Integration bleibt alles wie bisher.
+- **Fehler behoben: Haustür-Karte bleibt bei „Verbinde mit Haustür…“ hängen.** Das Livebild kam bisher aus dem Bildstrom von Home Assistant. Der liefert bei der Doorbird nur etwa alle 23 Sekunden ein neues Bild, und seine Trennzeichen passen nicht zu dem, was er im Kopf ankündigt. Jetzt bekommt das Tablet den eigenen Livestream des Kachel Managers (das Video der Kamera) über `kachel.picture_link`. Ohne diese Aktion bleibt es beim alten Weg.
 - **Kachel-Integration 0.8.4** liegt bei. Unter Einstellungen → Kachel-Integration installieren, danach Home Assistant neu starten.
 
 ## Kachel Manager 0.3.35

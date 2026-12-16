@@ -13,6 +13,8 @@ import { glyph } from "../model/topbar";
 import UiSelect from "../components/ui/UiSelect.vue";
 import KachelSourcesPanel from "./SourcesPanel.vue";
 import PhotoFolderPicker from "./PhotoFolderPicker.vue";
+import KachelGroup from "./KachelGroup.vue";
+import { EXTRA_GROUPS, IDEA_KEYS } from "./groups";
 import { useInventoryStore } from "../stores/inventory";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
@@ -45,8 +47,6 @@ const MAX_WARNINGS = 5;
 type Notice = "doorbell" | "post" | "parcels" | "waste" | "weather";
 // The kinds of notice the tablet watches itself (an entity each) beside the topic "Warnings", which has the weather's.
 const WATCHED = ["doorbell", "post", "parcels", "waste"] as const;
-// The kinds Home Assistant's kachel_notify sends to the devices chosen (kachel_notices.KINDS) by the row they belong to.
-const SENT: Record<string, string> = { doorbell: "doorbell", post: "mailbox", parcels: "parcel" };
 
 const route = () => `screens/${encodeURIComponent(scr.currentScreen!.id)}/kachel/functions`;
 // The notices Home Assistant sends here (kachel_notify): only for a Kachel device, as the card under Device asked before.
@@ -360,6 +360,35 @@ const topics = computed(() => {
   return list;
 });
 const topicTitle = (key: Topic) => t(`editor.kachel_functions.topics.${key}`);
+// 0.3.31 (Philip 2026-12-16): the topics under three headings – using the tablet, what it tells, its keys and extras.
+const TOPIC_SECTIONS: { section: string; topics: Topic[] }[] = [
+  { section: "use", topics: ["presence", "controls", "night"] },
+  { section: "hints", topics: ["notices", "warnings"] },
+  { section: "more", topics: ["keys", "extras"] },
+];
+const topicSections = computed(() => TOPIC_SECTIONS.map((part) => ({ section: part.section,
+  items: part.topics.map((key) => topics.value.find((item) => item.key === key)).filter((item): item is (typeof topics.value)[number] => Boolean(item)) }))
+  .filter((part) => part.items.length));
+// The extras in groups (as IDEEN.md has them); an idea's own settings open as a page of their own.
+const openIdea = ref("");
+watch(() => scr.currentScreen?.id, () => { openIdea.value = ""; });
+watch(topic, () => { openIdea.value = ""; });
+const hasDetail = (idea: { key: string; subs: string[] }) => idea.subs.length > 0 || Boolean(VALUES[idea.key]) || idea.key === "photo_frame" || idea.key === "guest_wifi";
+/** The keys an idea needs that the tablet offers and that are not chosen yet. */
+function missingKeys(idea: string) {
+  const panel = keysPanel.value;
+  if (!panel) return [];
+  return (IDEA_KEYS[idea] || []).filter((key) => panel.offeredKeys.includes(key) && !panel.chosenKeys.includes(key));
+}
+function goKey(key: string) {
+  topic.value = "keys";
+  keysPanel.value?.showKey(key);
+}
+const extraGroups = computed(() => EXTRA_GROUPS.map((group) => {
+  const ideas = group.ideas.map((key) => extras.value.find((idea) => idea.key === key)).filter((idea): idea is (typeof EXTRAS)[number] => Boolean(idea));
+  return { group: group.group, ideas, on: ideas.filter((idea) => extraOn(idea.key)).length,
+    missing: ideas.some((idea) => extraOn(idea.key) && missingKeys(idea.key).length > 0) };
+}).filter((group) => group.ideas.length));
 // The assistant's switch restarts the tablet's app: said only when it is about to change.
 const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boolean(view.value!.functions?.assist));
 </script>
@@ -372,12 +401,15 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
 
     <div class="kf-split">
       <nav class="kf-topics" role="tablist" :aria-label="t('editor.kachel_functions.title')">
-        <button v-for="item in topics" :key="item.key" type="button" role="tab" class="kf-topic" :data-topic="item.key"
+        <template v-for="part in topicSections" :key="part.section">
+        <span class="kf-section" :data-topic-section="part.section">{{ t(`editor.kachel_functions.topic_sections.${part.section}`) }}</span>
+        <button v-for="item in part.items" :key="item.key" type="button" role="tab" class="kf-topic" :data-topic="item.key"
           :aria-selected="topic === item.key" :class="{ on: topic === item.key }" @click="topic = item.key">
           <span class="mdi kf-icon">{{ glyph(ICONS[item.key]) }}</span>
           <span class="kf-text"><span class="kf-name">{{ topicTitle(item.key) }}</span>
             <span class="kf-status" :class="{ off: item.off }" data-status>{{ item.off ? t("editor.kachel_functions.status.off") : item.status }}</span></span>
         </button>
+        </template>
       </nav>
 
       <div class="kf-detail">
@@ -456,30 +488,26 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
 
         <section v-show="topic === 'notices'" class="kf-card" data-function="notices">
           <h3><span class="mdi">{{ glyph(ICONS.notices) }}</span>{{ topicTitle("notices") }}</h3>
-          <div class="kf-row kf-head">
-            <span></span><span class="kf-col">{{ t("editor.kachel_functions.notices.source") }}</span>
-            <span v-if="sent" class="kf-col kf-sent">{{ t("editor.kachel_functions.notices.sent") }}</span>
-          </div>
+          <h4 class="kf-sub" data-notices="watched">{{ t("editor.kachel_functions.notices.watched") }}</h4>
           <div v-for="kind in WATCHED" :key="kind" class="kf-row kachel-notice" :data-notice="kind">
             <span class="kf-label">{{ noticeLabels[kind] }}<small v-if="notice(kind)" class="kf-id">{{ notice(kind) }}</small></span>
             <UiSelect v-if="lists.notices[kind].length || notice(kind)" :id="`kachel-notice-${kind}`" :model-value="notice(kind)"
               :options="[['', t('editor.kachel_functions.none')], ...lists.notices[kind]]" @update:model-value="(id: string) => setNotice(kind, id)" />
             <small v-else class="kf-id kf-none" :title="t('editor.kachel_functions.nothing_fits')">{{ t("editor.kachel_functions.nothing_found") }}</small>
-            <span v-if="sent" class="kf-sent">
-              <button v-if="SENT[kind] && sent.all.includes(SENT[kind])" type="button" class="switch" role="switch" :data-sent="SENT[kind]"
-                :aria-checked="sends(SENT[kind]) ? 'true' : 'false'" :aria-label="t(`editor.kachel_notices.kinds.${SENT[kind]}`)" @click="toggleSent(SENT[kind])"></button>
-            </span>
-          </div>
-          <div v-if="sent && sent.all.includes('other')" class="kf-row" data-notice="other">
-            <span class="kf-label">{{ t("editor.kachel_notices.kinds.other") }}</span><span></span>
-            <span class="kf-sent"><button type="button" class="switch" role="switch" data-sent="other" :aria-checked="sends('other') ? 'true' : 'false'"
-              :aria-label="t('editor.kachel_notices.kinds.other')" @click="toggleSent('other')"></button></span>
           </div>
           <div class="kf-row" data-notice="missed">
             <span class="kf-label">{{ t("editor.kachel_functions.notices.missed") }}</span>
             <button type="button" class="switch" role="switch" :aria-checked="draft.notices?.missed ? 'true' : 'false'"
               :aria-label="t('editor.kachel_functions.notices.missed')" @click="setNotice('missed', !draft.notices?.missed)"></button>
           </div>
+          <template v-if="sent">
+            <h4 class="kf-sub" data-notices="sent">{{ t("editor.kachel_functions.notices.sent_title") }}</h4>
+            <div v-for="kind in sent.all" :key="kind" class="kf-row" :data-sent-row="kind">
+              <span class="kf-label">{{ t(`editor.kachel_notices.kinds.${kind}`) }}</span>
+              <button type="button" class="switch" role="switch" :data-sent="kind" :aria-checked="sends(kind) ? 'true' : 'false'"
+                :aria-label="t(`editor.kachel_notices.kinds.${kind}`)" @click="toggleSent(kind)"></button>
+            </div>
+          </template>
         </section>
 
         <section v-show="topic === 'warnings'" class="kf-card" data-function="warnings">
@@ -516,12 +544,24 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
 
         <section v-if="extras.length" v-show="topic === 'extras'" class="kf-card" data-function="extras">
           <h3><span class="mdi">{{ glyph(ICONS.extras) }}</span>{{ topicTitle("extras") }}</h3>
-          <template v-for="idea in extras" :key="idea.key">
-            <div class="kf-row" :data-extra="idea.key">
-              <span class="kf-label">{{ t(`editor.kachel_functions.extras.${idea.key}.title`) }}<small class="kf-id">{{ t(`editor.kachel_functions.extras.${idea.key}.about`) }}</small></span>
-              <button type="button" class="switch" role="switch" :aria-checked="extraOn(idea.key) ? 'true' : 'false'"
-                :aria-label="t(`editor.kachel_functions.extras.${idea.key}.title`)" @click="setExtra(idea.key, null, !extraOn(idea.key))"></button>
-            </div>
+          <div v-show="!openIdea" data-extras="list">
+            <KachelGroup v-for="group in extraGroups" :key="group.group" :id="`extras-${group.group}`" :warn="group.missing"
+              :title="t(`editor.kachel_functions.extra_groups.${group.group}`)" :status="t('editor.kachel_functions.status.extras', { on: group.on, all: group.ideas.length })">
+              <div v-for="idea in group.ideas" :key="idea.key" class="kf-row" :data-extra="idea.key">
+                <span class="kf-label">{{ t(`editor.kachel_functions.extras.${idea.key}.title`) }}<small class="kf-id">{{ t(`editor.kachel_functions.extras.${idea.key}.about`) }}</small>
+                  <button v-for="key in extraOn(idea.key) ? missingKeys(idea.key).slice(0, 1) : []" :key="key" type="button" class="kf-link kf-need" :data-missing="key"
+                    @click="goKey(key)">{{ t("editor.kachel_functions.extras_key_missing") }}</button></span>
+                <button v-if="hasDetail(idea)" type="button" class="btn quiet mini" :data-open="idea.key" @click="openIdea = idea.key">{{ t("editor.kachel_functions.extras_open") }}</button>
+                <span v-else></span>
+                <button type="button" class="switch" role="switch" :aria-checked="extraOn(idea.key) ? 'true' : 'false'"
+                  :aria-label="t(`editor.kachel_functions.extras.${idea.key}.title`)" @click="setExtra(idea.key, null, !extraOn(idea.key))"></button>
+              </div>
+            </KachelGroup>
+          </div>
+          <div v-for="idea in extras" v-show="openIdea === idea.key" :key="idea.key" class="kf-page" :data-idea-page="idea.key">
+            <h4 class="kf-back-row"><button type="button" class="kf-back" :aria-label="t('editor.kachel_functions.back')" @click="openIdea = ''">
+              <span class="mdi">{{ glyph("F004D") }}</span></button>{{ t(`editor.kachel_functions.extras.${idea.key}.title`) }}</h4>
+            <p class="kf-id">{{ t(`editor.kachel_functions.extras.${idea.key}.about`) }}</p>
             <div v-for="sub in idea.subs" :key="sub" class="kf-row kf-indent" :class="{ 'kf-muted': !extraOn(idea.key) }" :data-extra="`${idea.key}.${sub}`">
               <span class="kf-label">{{ t(`editor.kachel_functions.extras.${idea.key}.${sub}`) }}</span>
               <button type="button" class="switch" role="switch" :aria-checked="extraOn(idea.key, sub) ? 'true' : 'false'" :disabled="!extraOn(idea.key)"
@@ -560,7 +600,7 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
                   :aria-label="t('editor.kachel_functions.extras.guest_wifi.hidden')" @click="wifiDraft.hidden = !wifiDraft.hidden"></button>
               </div>
             </template>
-          </template>
+          </div>
         </section>
 
         <section v-if="keyed" v-show="topic === 'keys'" class="kf-card" data-function="keys">
@@ -610,6 +650,10 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
 .kf-muted { color: var(--muted); font-weight: 400; }
 .kf-id { color: var(--muted); opacity: 0.8; font-size: 11.5px; font-weight: 400; }
 .kf-indent { padding-left: 16px; }
+.kf-section { display: block; padding: 10px 12px 2px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.kf-link { border: 0; background: none; padding: 2px 0 0; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.kf-back-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 15px; }
+.kf-back { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--ink); display: grid; place-items: center; font-size: 17px; cursor: pointer; }
 .kf-block { grid-template-columns: 1fr; }
 .kf-value { display: flex; align-items: center; gap: 6px; }
 .kf-input { min-width: 90px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }

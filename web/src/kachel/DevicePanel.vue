@@ -11,6 +11,8 @@ import { editorLanguage, editorNumber, t } from "../i18n";
 import { text, type Texts } from "../model/plugins";
 import { glyph } from "../model/topbar";
 import UiSelect from "../components/ui/UiSelect.vue";
+import KachelGroup from "./KachelGroup.vue";
+import { BATTERY_READINGS, grouped, SCREEN_GROUPS, UPDATE_MAIN } from "./groups";
 import { useConfirm } from "../composables/useConfirm";
 import { useUiStore } from "../stores/ui";
 import { useScreenStore } from "../stores/screen";
@@ -23,6 +25,10 @@ type Row = {
 };
 type Section = { section: "updates" | "battery" | "screen" | "pages" | "android"; rows: Row[]; app?: boolean };
 
+// `only` (0.3.31): the Settings tab's topic list shows one section at a time, without this card's own menu; left out, the
+// card has its menu as before. It says which sections the tablet has (`sections`), for that list.
+const props = defineProps<{ only?: string }>();
+const emit = defineEmits<{ sections: [string[]] }>();
 const ui = useUiStore();
 const scr = useScreenStore();
 const { confirm } = useConfirm();
@@ -132,7 +138,7 @@ function outcome(row: Row) {
 // design/einstellungen.png), a symbol in a circle, what is in it and how it stands now; a tap opens its rows.
 const open = ref<Section["section"] | null>(null);
 watch(() => scr.currentScreen?.id, () => { open.value = null; });
-const opened = computed(() => sections.value.find((s) => s.section === open.value) || null);
+const opened = computed(() => sections.value.find((s) => s.section === (props.only !== undefined ? props.only : open.value)) || null);
 const MENU: Record<Section["section"], { icon: string; tint: string }> = {
   screen: { icon: "F00DF", tint: "amber" }, pages: { icon: "F056E", tint: "blue" },
   updates: { icon: "F06B0", tint: "teal" }, battery: { icon: "F0084", tint: "green" }, android: { icon: "F0032", tint: "green" },
@@ -144,6 +150,24 @@ const about = computed<Record<Section["section"], string>>(() => ({
 }));
 const ORDER: Section["section"][] = ["screen", "pages", "updates", "battery", "android"];
 const menu = computed(() => ORDER.map((key) => sections.value.find((s) => s.section === key)).filter((s): s is Section => Boolean(s)));
+watch(() => menu.value.map((s) => s.section).join(","), () => emit("sections", menu.value.map((s) => s.section)), { immediate: true });
+// 0.3.31 (Philip 2026-12-16): a long section in groups. The screen's 17 rows in four (light, night, look, lock), the
+// updates' details under one group, the battery's readings said in one line above its switches.
+type Block = { group: string; rows: Row[]; open?: boolean };
+function blocks(section: Section): Block[] {
+  if (section.section === "screen") return grouped(section.rows, SCREEN_GROUPS).map((g, i) => ({ ...g, open: i === 0 }));
+  if (section.section === "updates") {
+    const main = section.rows.filter((row) => UPDATE_MAIN.includes(row.key));
+    const rest = section.rows.filter((row) => !UPDATE_MAIN.includes(row.key));
+    return [{ group: "", rows: main }, ...(rest.length ? [{ group: "details", rows: rest }] : [])];
+  }
+  if (section.section === "battery") return [{ group: "", rows: section.rows.filter((row) => !BATTERY_READINGS.includes(row.key)) }];
+  return [{ group: "", rows: section.rows }];
+}
+function batteryLine(section: Section) {
+  return section.rows.filter((row) => BATTERY_READINGS.includes(row.key) && row.value !== null && row.value !== undefined)
+    .map((row) => `${text(row.label)}: ${row.kind === "flag" ? flag(row.value) : reading(row)}`).join(" Â· ");
+}
 const rowOf = (section: Section, key: string) => section.rows.find((row) => row.key === key);
 function standing(section: Section) {
   if (section.section === "screen") {
@@ -165,10 +189,10 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
 </script>
 
 <template>
-  <section v-if="sections.length" class="set-card" id="settings-kachel-device">
-    <h4><span class="mdi">{{ glyph("F0493") }}</span>{{ t("editor.screen_settings.kachel_device.title") }}</h4>
-    <p class="hint">{{ t("editor.screen_settings.kachel_device.note") }}</p>
-    <div v-if="!opened" class="kachel-menu">
+  <section v-if="sections.length && (props.only === undefined || opened)" class="set-card" id="settings-kachel-device">
+    <h4><span class="mdi">{{ glyph(props.only ? MENU[props.only as Section["section"]]?.icon || "F0493" : "F0493") }}</span>{{ props.only ? titles[props.only as Section["section"]] : t("editor.screen_settings.kachel_device.title") }}</h4>
+    <p v-if="props.only === undefined" class="hint">{{ t("editor.screen_settings.kachel_device.note") }}</p>
+    <div v-if="!opened && props.only === undefined" class="kachel-menu">
       <button v-for="section in menu" :key="section.section" type="button" class="kachel-menu-card" :data-menu="section.section" @click="open = section.section">
         <span class="kachel-circle" :class="MENU[section.section].tint"><span class="mdi">{{ glyph(MENU[section.section].icon) }}</span></span>
         <span class="kachel-menu-text">
@@ -180,10 +204,13 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
       </button>
     </div>
     <div v-for="section in opened ? [opened] : []" :key="section.section" class="plugin-settings kachel-device" :data-section="section.section">
-      <h5 class="kachel-back-row"><button type="button" class="kachel-back" :aria-label="t('editor.screen_settings.kachel_device.menu.back')" @click="open = null"><span class="mdi">{{ glyph("F004D") }}</span></button>{{ titles[section.section] }}</h5>
+      <h5 v-if="props.only === undefined" class="kachel-back-row"><button type="button" class="kachel-back" :aria-label="t('editor.screen_settings.kachel_device.menu.back')" @click="open = null"><span class="mdi">{{ glyph("F004D") }}</span></button>{{ titles[section.section] }}</h5>
       <!-- Kachel Manager: Kachel light updates as an app (kachel_board.APP_BOARDS): a new APK, no slot, no channel. -->
       <p v-if="section.app" class="hint" data-device="app">{{ t("editor.kachel_light.update") }}</p>
-      <div v-for="row in section.rows" :key="row.key" class="srow" :class="{ inactive: !row.available, 'kachel-pin-row': row.kind === 'pin' }" :data-setting="row.key"
+      <p v-if="section.section === 'battery' && batteryLine(section)" class="hint" data-device="battery-line">{{ batteryLine(section) }}</p>
+      <component :is="block.group ? KachelGroup : 'div'" v-for="block in blocks(section)" :key="block.group || 'main'" :id="`device-${block.group || 'main'}`"
+        :title="block.group ? t(`editor.screen_settings.kachel_device.groups.${block.group}`) : undefined" :open="block.open" :data-block="block.group || 'main'">
+      <div v-for="row in block.rows" :key="row.key" class="srow" :class="{ inactive: !row.available, 'kachel-pin-row': row.kind === 'pin' }" :data-setting="row.key"
         :title="row.available ? '' : t('editor.screen_settings.unavailable')">
         <span class="s-label">{{ text(row.label) }}</span>
         <div class="s-control">
@@ -253,6 +280,7 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
           </div>
         </form>
       </div>
+      </component>
     </div>
   </section>
 </template>

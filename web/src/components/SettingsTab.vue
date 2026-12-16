@@ -107,15 +107,34 @@ watch(() => settings.spotlight, async (key) => {
 // Calibrate touch (app 0.2.117): the screen has to be there to show the crosses, whoever owns its settings.
 const calibrateReady = computed(() => Boolean(scr.currentScreen?.online));
 const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.currentScreen);
+// Kachel Manager 0.3.31 (Philip 2026-12-16, "work more with groups and sub-menus"): a Kachel tablet's settings as a list of
+// topics at the left, one shown at a time; the ESP32 screens keep Tessera's grid of cards.
+const kachelNav = computed(() => !inv.espScreens && Boolean(scr.currentScreen?.kachel || scr.currentScreen?.kachel_kind) && !scr.currentScreen?.virtual);
+const deviceSections = ref<string[]>([]);
+const settingsTopic = ref("");
+watch(() => scr.currentScreen?.id, () => { settingsTopic.value = ""; deviceSections.value = []; });
+const settingsTopics = computed(() => [...deviceSections.value, "grid", "health", ...(screenIcons.view ? ["icons"] : []), "issue"]);
+const shownTopic = computed(() => settingsTopics.value.includes(settingsTopic.value) ? settingsTopic.value : settingsTopics.value[0]);
+const showing = (topic: string) => !kachelNav.value || shownTopic.value === topic;
+const SETTINGS_ICONS: Record<string, string> = { screen: "F00DF", pages: "F056E", updates: "F06B0", battery: "F0084", android: "F0032",
+  grid: "F0570", health: "F05F6", icons: "F0832", issue: "F02D7" };
 </script>
 
 <template>
-  <div class="settings" id="general-settings" :class="{ offline }">
+  <div class="settings" id="general-settings" :class="{ offline, 'kachel-settings': kachelNav }">
+    <!-- Kachel Manager 0.3.31: the topics of a Kachel tablet's settings. -->
+    <nav v-if="kachelNav" class="kachel-settings-nav" role="tablist">
+      <button v-for="topic in settingsTopics" :key="topic" type="button" role="tab" class="kachel-settings-topic" :data-settings-topic="topic"
+        :aria-selected="shownTopic === topic" :class="{ on: shownTopic === topic }" @click="settingsTopic = topic">
+        <span class="mdi">{{ glyph(SETTINGS_ICONS[topic] || "F0493") }}</span>{{ t(`editor.screen_settings.kachel_device.nav.${topic}`) }}
+      </button>
+    </nav>
+    <div class="kachel-settings-main">
     <span v-if="!scr.currentScreen?.virtual" class="status" id="settings-status" role="status">{{ status }}</span>
     <div class="set-grid" id="settings-groups">
       <!-- The grid of the pages (GridSettings): a change of the draft, sent with the next save, so it is here also while
            the screen is offline, and the only card of a preview screen. -->
-      <GridSettings />
+      <GridSettings v-show="showing('grid')" />
       <template v-if="view && !scr.currentScreen?.virtual">
       <template v-for="group in groups" :key="group.group">
       <!-- Kachel Manager: Tessera's groups need an ESP32 screen's entities; a Kachel tablet's are under Device. -->
@@ -145,13 +164,13 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
       <ScreensaverCard v-if="group.group === 'brightness'" />
       </template>
       <!-- Kachel Manager: the tablet's updates, battery and screen (kachel/DevicePanel.vue). -->
-      <KachelDevicePanel />
+      <KachelDevicePanel :only="kachelNav ? (deviceSections.includes(shownTopic) ? shownTopic : '') : undefined" @sections="(list: string[]) => deviceSections = list" />
       <!-- Kachel Manager: the device's health and endurance test (kachel/HealthCard.vue, F1/F2). -->
-      <KachelHealthCard />
+      <KachelHealthCard v-show="showing('health')" />
       <!-- Kachel Manager: which notices this device gets moved to Functions → Notices (layout v2a, 0.3.25): Device holds only the tablet. -->
       <!-- The board's extras (docs/SETTINGS.md, "A board's own settings"): what only this board has, the same switches as
            on the screen's own settings page under Extras and in Home Assistant. -->
-      <section v-if="boardExtras" class="set-card" id="settings-extras">
+      <section v-if="boardExtras" v-show="showing('grid')" class="set-card" id="settings-extras">
         <h4><span class="mdi">{{ glyph("F0493") }}</span>{{ t("editor.screen_settings.extras.title") }}</h4>
         <p class="hint">{{ t("editor.screen_settings.extras.note") }}</p>
         <PluginSettings extras />
@@ -159,7 +178,7 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
       <!-- This screen: the group the screen's own page keeps its actions in. Only what this screen can do shows up,
            so a capacitive panel has no card here at all. -->
       <!-- The plugins' own settings (docs/PLUGINS.md) are in each plugin's details on the Plugins tab; this says where. -->
-      <section v-if="pluginsWithSettings.length" class="set-card" id="settings-plugins">
+      <section v-if="pluginsWithSettings.length" v-show="showing('grid')" class="set-card" id="settings-plugins">
         <h4><span class="mdi">{{ glyph("F0A66") }}</span>{{ t("editor.screen_settings.plugins.title") }}</h4>
         <p class="hint">{{ t("editor.screen_settings.plugins.note") }}</p>
         <div class="s-action plugin-links">
@@ -169,7 +188,7 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
         </div>
       </section>
       <!-- The icons a screen takes on top of the fixed set (ScreenIconsPanel); a board with 4 MB of flash has no room for them. -->
-      <section v-if="screenIcons.view && scr.currentScreen && !scr.currentScreen.virtual" class="set-card" id="settings-icons">
+      <section v-if="screenIcons.view && scr.currentScreen && !scr.currentScreen.virtual" v-show="showing('icons')" class="set-card" id="settings-icons">
         <h4><span class="mdi">{{ glyph("F0832") }}</span>{{ t("editor.screen_icons.card_title") }}</h4>
         <template v-if="screenIcons.view.room">
           <p class="hint">{{ t("editor.screen_icons.card_hint", { room: screenIcons.view.room }) }}</p>
@@ -180,7 +199,7 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
         </template>
         <p v-else class="hint">{{ t("editor.screen_icons.card_no_room") }}</p>
       </section>
-      <section v-if="view.calibrate" class="set-card" id="settings-this-screen">
+      <section v-if="view.calibrate" v-show="showing('grid')" class="set-card" id="settings-this-screen">
         <h4><span class="mdi">{{ glyph("F02FD") }}</span>{{ t("editor.screen_settings.groups.this_screen") }}</h4>
         <div class="s-action">
           <button type="button" class="btn quiet" id="setting-calibrate" :disabled="!calibrateReady" @click="startCalibration()">
@@ -192,7 +211,7 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
       </template>
     </div>
     <!-- Does it work as you expect (app 0.3.10): always here, also for a screen that is offline or never got its tiles. -->
-    <div v-if="scr.currentScreen && (scr.currentScreen.feedback?.available || !scr.currentScreen.virtual)" class="set-grid feedback-grid">
+    <div v-if="scr.currentScreen && (scr.currentScreen.feedback?.available || !scr.currentScreen.virtual)" v-show="showing('issue')" class="set-grid feedback-grid">
       <FeedbackPanel v-if="scr.currentScreen.feedback?.available" :key="`settings-${scr.currentScreen.id}`" :screen="scr.currentScreen" mode="settings" />
       <!-- A screen that doesn't work right: the troubleshooting report (ReportPanel), also behind the screen's menu. -->
       <!-- Kachel Manager: nothing goes to Tessera's website; a problem is reported on GitHub (src/kachel/IssueCard.vue). -->
@@ -205,11 +224,25 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
         </div>
       </section>
     </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .feedback-grid { margin-top: 14px; }
+/* Kachel Manager 0.3.31: topics at the left, the chosen one at the right. */
+.kachel-settings { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 16px; align-items: start; }
+.kachel-settings > .status { grid-column: 1 / -1; }
+.kachel-settings .set-grid { grid-template-columns: 1fr; }
+.kachel-settings .feedback-grid { margin-top: 0; }
+.kachel-settings-nav { display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.kachel-settings-topic { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 0; border-radius: 12px; background: none;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.kachel-settings-topic:hover { background: var(--surface-2); }
+.kachel-settings-topic.on { background: var(--accent-soft); font-weight: 600; }
+.kachel-settings-topic .mdi { font-size: 18px; color: var(--muted); }
+.kachel-settings-topic.on .mdi { color: var(--accent); }
+@media (max-width: 720px) { .kachel-settings { grid-template-columns: 1fr; } }
 .offline .feedback-grid { opacity: 1; }
 .settings.offline .set-grid { opacity: 1; }
 .settings.offline .set-grid > :not(.grid-card) { opacity: 0.6; }

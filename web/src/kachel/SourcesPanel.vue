@@ -6,6 +6,8 @@ import { computed, ref, watch } from "vue";
 import { getJson, send } from "../api";
 import { editorLanguage, t } from "../i18n";
 import UiSelect from "../components/ui/UiSelect.vue";
+import KachelGroup from "./KachelGroup.vue";
+import { KEY_GROUPS, keyGroup } from "./groups";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 
@@ -60,7 +62,21 @@ async function save(quiet = false) {
 function discard() { if (view.value) take(view.value); }
 // How many of the offered keys are set, for the topic's line in the Functions tab.
 const summary = computed(() => ({ set: (view.value?.offered || []).filter((s) => sources.value[s.key]).length, offered: (view.value?.offered || []).length }));
-defineExpose({ changed, save, discard, summary });
+// 0.3.31 (Philip 2026-12-16): the keys in groups (Haus & Türen, Energie & Auto, Familie & Listen, Weitere), each opened by
+// itself; a device whose keys all fall into one group shows them as one list, as before.
+const keyGroups = computed(() => KEY_GROUPS.map((group) => {
+  const list = (view.value?.offered || []).filter((source) => keyGroup(source) === group);
+  return { group, list, set: list.filter((s) => sources.value[s.key]).length, missing: list.some((s) => missing.value.includes(s.key)) };
+}).filter((g) => g.list.length));
+const groupRefs = ref<Record<string, InstanceType<typeof KachelGroup> | null>>({});
+/** Opens the group a key is in (an extra whose key is missing leads here). */
+function showKey(key: string) {
+  const source = (view.value?.offered || []).find((s) => s.key === key);
+  if (source) groupRefs.value[keyGroup(source)]?.show();
+}
+const chosenKeys = computed(() => Object.keys(sources.value));
+const offeredKeys = computed(() => (view.value?.offered || []).map((s) => s.key));
+defineExpose({ changed, save, discard, summary, showKey, chosenKeys, offeredKeys });
 </script>
 
 <template>
@@ -81,6 +97,22 @@ defineExpose({ changed, save, discard, summary });
     <section class="set-card" data-source="list">
       <h4>{{ t("editor.kachel_sources.title") }}</h4>
       <p v-if="!view.offered.length" class="hint" data-sources="none">{{ t("editor.kachel_sources.none") }}</p>
+      <template v-if="keyGroups.length > 1">
+        <KachelGroup v-for="group in keyGroups" :key="group.group" :ref="(el: any) => { groupRefs[group.group] = el; }" :id="group.group"
+          :title="t(`editor.kachel_sources.groups.${group.group}`)" :warn="group.missing"
+          :status="t('editor.kachel_sources.groups.status', { set: group.set, offered: group.list.length })">
+      <div v-for="source in group.list" :key="source.key" class="srow" :data-source="source.key">
+        <span class="s-label">{{ nameOf(source) }}<small v-if="source.required" class="req" :class="{ missing: missing.includes(source.key) }">
+          {{ t("editor.kachel_sources.required") }}</small></span>
+        <div class="s-control">
+          <UiSelect v-if="(view.choices[source.key] || []).length" :id="`kachel-source-${source.key}`" :model-value="sources[source.key] || ''"
+            :options="[['', t('editor.kachel_sources.off')], ...view.choices[source.key]]" @update:model-value="(id: string) => choose(source.key, id)" />
+          <small v-else class="hint">{{ t("editor.kachel_sources.nothing_fits") }}</small>
+        </div>
+      </div>
+        </KachelGroup>
+      </template>
+      <template v-else>
       <div v-for="source in view.offered" :key="source.key" class="srow" :data-source="source.key">
         <span class="s-label">{{ nameOf(source) }}<small v-if="source.required" class="req" :class="{ missing: missing.includes(source.key) }">
           {{ t("editor.kachel_sources.required") }}</small></span>
@@ -90,6 +122,7 @@ defineExpose({ changed, save, discard, summary });
           <small v-else class="hint">{{ t("editor.kachel_sources.nothing_fits") }}</small>
         </div>
       </div>
+      </template>
       <p class="hint">{{ t("editor.kachel_sources.off_hint") }}</p>
     </section>
 

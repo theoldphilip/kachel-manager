@@ -3507,6 +3507,25 @@
           "saved": "PIN am Gerät gesetzt.",
           "cleared": "PIN gelöscht.",
           "confirm_clear": "PIN löschen? Einstellungssperre und „Zu Android wechseln“ haben dann keine."
+        },
+        "groups": {
+          "light": "Helligkeit",
+          "night": "Nacht",
+          "look": "Anzeige",
+          "lock": "Sperre",
+          "other": "Weitere",
+          "details": "Details"
+        },
+        "nav": {
+          "grid": "Seitenraster",
+          "screen": "Bildschirm",
+          "pages": "Seiten",
+          "updates": "Updates",
+          "battery": "Akku",
+          "android": "Android",
+          "health": "Gesundheit & Protokoll",
+          "icons": "Symbole",
+          "issue": "Problem melden"
         }
       },
       "kachel_log": {
@@ -5109,8 +5128,8 @@
         "weather": "Wetterwarnungen",
         "missed": "Verpasste Meldungen",
         "weather_hint": "Eine Wetter-Entität, NINA-Warnungen (je Platz ein Sensor) oder die DWD-Warnstufe – bis zu fünf.",
-        "source": "Quelle",
-        "sent": "Hinweis"
+        "watched": "Zeigt das Tablet selbst",
+        "sent_title": "Schickt Home Assistant"
       },
       "ways": {
         "swipe": "Wischen",
@@ -5238,7 +5257,21 @@
           "pick": "Ordner wählen",
           "clear": "Keinen Ordner"
         }
-      }
+      },
+      "topic_sections": {
+        "use": "Bedienung",
+        "hints": "Hinweise",
+        "more": "Tasten & Extras"
+      },
+      "extra_groups": {
+        "everyday": "Alltag & Familie",
+        "house": "Haus & Sicherheit",
+        "energy": "Energie & Auto",
+        "tablet": "Tablet"
+      },
+      "extras_key_missing": "Taste fehlt ›",
+      "extras_open": "Einstellen ›",
+      "back": "Zurück"
     },
     "kachel_confirm": {
       "label": "Vor dem Schalten nachfragen",
@@ -5264,7 +5297,14 @@
       "saved": "Gespeichert. Das Gerät bekommt es sofort.",
       "unsaved": "Noch nicht gespeichert",
       "delivered": "Das Gerät hat es",
-      "waiting": "Das Gerät bekommt es, sobald es verbunden ist"
+      "waiting": "Das Gerät bekommt es, sobald es verbunden ist",
+      "groups": {
+        "house": "Haus & Türen",
+        "energy": "Energie & Auto",
+        "family": "Familie & Listen",
+        "other": "Weitere",
+        "status": "{set} von {offered} gewählt"
+      }
     },
     "kachel_bare": {
       "waiting": "Dieses Gerät meldet Home Assistant noch keine „Kachel inbox“. Gerät und Protokoll gehen schon; Funktionen und Quellen erreichen es, sobald es sie meldet (eine neuere Kachel-OS-Version bringt sie mit).",

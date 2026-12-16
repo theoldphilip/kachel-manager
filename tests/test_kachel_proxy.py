@@ -86,6 +86,30 @@ class Ways(unittest.TestCase):
         self.assertTrue(m.ha.calls[0][1]['urls'][0].startswith('http://km:8098/camera/'))
         self.assertTrue(ka)
 
+    def test_the_doorbell_live_of_a_kachel_device_is_our_own_stream_through_home_assistant(self):
+        """T510 16.12. hung at "Verbinde mit Haustür…": camera_link's stream is Home Assistant's still stream (a picture
+        every ~23 s at the Doorbird, parts at a boundary its head names differently); ours goes through picture_link."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_kachel_ask import Manager as AskManager, ask
+        m = AskManager()
+        m.ha = HA()
+        m.screen = lambda inbox: {'id': inbox, 'ip': '192.168.1.20', 'kachel': {'board': 'gta3xl'}}
+        with mock.patch.object(kp.socket, 'gethostname', return_value='km'):
+            _, msg = ask(m, id='l1', what='live', args={'entity': 'camera.garten', 'room': '1920x1200'})
+        self.assertEqual(msg['data'], {'url': 'http://ha:8123/api/kachel/picture/R0.mjpeg', 'seconds': 60})
+        self.assertEqual(m.ha.calls, [('kachel.picture_link', {'urls': ['http://km:8098/camera/' + 'T' * 24 + '.mjpeg'], 'seconds': 60})])
+        self.assertEqual(m.live.made[0][:2], ('camera.garten', (1920, 1200)))
+
+    def test_without_picture_link_the_live_comes_from_camera_link(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_kachel_ask import Manager as AskManager, HomeAssistantLinks, ask
+        m = AskManager()
+        m.ha = HomeAssistantLinks.HA()
+        m.ha.services = {'kachel': {'camera_link': {}}}
+        m.screen = lambda inbox: {'id': inbox, 'ip': '192.168.1.20', 'kachel': {'board': 'gta3xl'}}
+        _, msg = ask(m, id='l2', what='live', args={'entity': 'camera.garten'})
+        self.assertTrue(msg['data']['url'].endswith('/stream.mjpeg'))
+
     def test_photos_of_a_kachel_device_come_through_home_assistant(self):
         import kachel_ideas
         self.assertIn('kachel_proxy.public(manager, screen', Path(kachel_ideas.__file__).read_text(encoding='utf8'))

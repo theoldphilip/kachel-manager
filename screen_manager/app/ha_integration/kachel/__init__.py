@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from . import assist_satellite, camera_link, ffmpeg_proxy, icons
+from . import assist_satellite, camera_link, ffmpeg_proxy, icons, picture_link
 from .bluetooth import async_remove_entry_scanner
 from .const import CONF_ADOPTION_ID, DOMAIN
 from .manager import KachelData, KachelManager, async_zeroconf, client_from_entry
@@ -40,9 +40,10 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Once for all devices: ffmpeg proxy, wake words, icon set `kachel:`, camera links."""
+    """Once for all devices: ffmpeg proxy, wake words, icon set `kachel:`, camera and picture links."""
     ffmpeg_proxy.async_setup(hass)
     camera_link.async_setup(hass)
+    picture_link.async_setup(hass)
     await assist_satellite.async_setup(hass)
     await icons.async_setup(hass)
     return True

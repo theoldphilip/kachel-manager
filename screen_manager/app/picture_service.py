@@ -13,7 +13,10 @@ import hashlib
 import logging
 import time
 
+import kachel_proxy  # Kachel Manager 0.3.36
 import live_pictures
+import live_stream
+import picture_links
 import picture_paint
 import picture_question as pq
 from picture_sources import Resolved, _Drawn
@@ -91,6 +94,8 @@ class Service:
             if problem:
                 LOG.info('Picture for %s refused: %s', (screen or {}).get('name', inbox), problem)
                 return Answer(problem=problem)
+        # Kachel Manager 0.3.36: a Kachel device's links through Home Assistant (kachel_proxy), this app has no LAN port.
+        proxied = url_of is None and kachel_proxy.is_kachel(screen)
         if url_of is None:
             base = await self.manager.link_base(screen)
             if not base:
@@ -99,6 +104,8 @@ class Service:
             url_of = lambda token, suffix: f'{base}/camera/{token}.{suffix}'
         if question.live and len(question.places) == 1 and self.stream is not None:
             url = self._stream(inbox, screen, question, url_of)
+            if url and proxied:
+                url = await kachel_proxy.one(self.manager, screen, url, live_stream.LINK_SECONDS)
             if url:
                 return Answer(url, stream=True, shown=(self._entity(question.sources[0]),))
         found = await self.picture(inbox, screen, question)
@@ -114,7 +121,10 @@ class Service:
         token = self.links.add(recipe=Recipe(inbox, question), suffix=suffix, revalidate=revalidate,
                                first=(found.etag, found.body) if found.drawn else None) if volatile else \
             self.links.add(still=found.body, suffix=suffix, revalidate=revalidate)
-        return Answer(url_of(token, suffix), found.meta, found.shown)
+        url = url_of(token, suffix)
+        if proxied:
+            url = await kachel_proxy.one(self.manager, screen, url, picture_links.LINK_SECONDS if volatile else picture_links.STILL_SECONDS)
+        return Answer(url, found.meta, found.shown)
 
     def _entity(self, source):
         return source.param('entity') or source.ref

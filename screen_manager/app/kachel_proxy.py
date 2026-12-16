@@ -1,29 +1,27 @@
-"""Kachel Manager 0.3.36: the pictures of a Kachel device through Home Assistant (Philip 2026-12-16: way "B").
+"""Kachel Manager 0.3.36: a Kachel device's pictures through Home Assistant (Philip 2026-12-16: way "B").
 
 The Kachel Manager publishes no port on the LAN (config.yaml), so its camera port (picture_links, 8098) is reachable only
-inside the Supervisor's network – a link `http://<HA>:8098/camera/<token>` reached Tessera's port, which knows no token of
-ours (404 at the T510). The Kachel integration forwards instead: the action `kachel.manager_proxy` {address} tells it where
-this app's camera port is (this container's hostname) and answers {base} = `<Home Assistant>/api/kachel/km`; its view
-`/api/kachel/km/camera/<token>.jpg|.bmp|.mjpeg|/talk` passes each request on. The token stays the secret, as on the camera
-port; the device holds no Home Assistant token. Every link of a Kachel device (photos, covers, camera tiles, live) then
-starts with that base (`base_for`, hooked into Manager.link_base). Without the action (integration too old) nothing
-changes. Format agreed with kachel-verbindung-plugin (postfach …-bildlinks-proxy.md).
+inside the Supervisor's network: a link `http://<HA>:8098/camera/<token>` reached Tessera's port, which knows no token of
+ours (404 at the T510). The Kachel integration (0.8.4, format of kachel-verbindung-plugin, postfach …-picture-link.md)
+passes the loads on instead: the action `kachel.picture_link` {url | urls (≤ 64), seconds} takes this app's own address of
+a link, `http://<this container's hostname>:8098/camera/<token>.<jpg|bmp|mjpeg>`, and answers a random address of its own,
+`<Home Assistant>/api/kachel/picture/<random>.<suffix>`, that lives `seconds` after its last load, as ours do. The device
+holds no Home Assistant token. Only Kachel devices (`is_kachel`); without the action (integration before 0.8.4) the link
+stays as it was. Ways through here: photos (kachel_ideas), covers (kachel_ask.picture), camera tiles (picture_service).
 """
-import asyncio
 import logging
 import socket
-import time
 
 import picture_links
 
 LOG = logging.getLogger('kachel_manager')
-SERVICE = 'manager_proxy'
-REFRESH = 600
-RETRY = 60
+SERVICE = 'picture_link'
+MAX_URLS = 64
+SECONDS = (5, 3600)
 
 
 def address():
-    """This app's camera port as Home Assistant reaches it inside the Supervisor's network."""
+    """This app's camera port as Home Assistant reaches it inside the Supervisor's network (the add-on's hostname)."""
     return f'http://{socket.gethostname()}:{picture_links.port()}'
 
 
@@ -33,44 +31,45 @@ def is_kachel(screen):
 
 
 def offered(manager):
-    return SERVICE in ((getattr(manager.ha, 'services', None) or {}).get('kachel') or {})
+    ha = getattr(manager, 'ha', None)
+    return SERVICE in ((getattr(ha, 'services', None) or {}).get('kachel') or {})
 
 
-def base_for(manager, screen):
-    """The base of a Kachel device's picture links through Home Assistant, or None (the camera port's, as before)."""
-    if not is_kachel(screen):
-        return None
-    state = getattr(manager, 'kachel_proxy', None) or {}
-    return state.get('base')
+def inside(url):
+    """A link of the camera port with this app's own address, the base link_base gave it replaced; None for another."""
+    at = url.find('/camera/') if isinstance(url, str) else -1
+    return address() + url[at:] if at >= 0 else None
 
 
-async def refresh(manager):
-    """Tells the integration where the camera port is; keeps the base it answers (None when it cannot)."""
-    if not offered(manager):
-        manager.kachel_proxy = {'base': None, 'at': time.monotonic()}
-        return None
-    try:
-        answer = await manager.ha.call_answer('kachel', SERVICE, {'address': address()})
-    except Exception as error:  # noqa: BLE001 - Home Assistant away, the integration refusing the address
-        LOG.warning('Picture links through Home Assistant are off (%s)', error)
-        answer = None
-    base = answer.get('base') if isinstance(answer, dict) else None
-    base = base.rstrip('/') if isinstance(base, str) and base.startswith(('http://', 'https://')) else None
-    before = (getattr(manager, 'kachel_proxy', None) or {}).get('base')
-    if base != before:
-        LOG.info('Picture links of Kachel devices: %s', base or 'camera port (no kachel.manager_proxy)')
-    manager.kachel_proxy = {'base': base, 'at': time.monotonic()}
-    return base
-
-
-async def loop(manager):
-    """Asks again every REFRESH seconds (Home Assistant restarted, the integration updated), sooner while it has none."""
-    while True:
+async def public(manager, screen, urls, seconds):
+    """`urls` (camera-port links of `screen`) as Home Assistant's addresses; unchanged for a screen that is no Kachel device,
+    without the action, or when Home Assistant cannot."""
+    urls = list(urls)
+    if not urls or not is_kachel(screen) or not offered(manager):
+        return urls
+    seconds = max(SECONDS[0], min(SECONDS[1], int(seconds)))
+    out = []
+    for start in range(0, len(urls), MAX_URLS):
+        part = urls[start:start + MAX_URLS]
+        # A query of ours (a stream's ?fit=contain) is not the integration's to take: it goes on its address again and
+        # comes along at every load, as the device's own (?room=…) does.
+        queries = [url.partition('?')[2] for url in part]
+        mine = [inside(url.partition('?')[0]) for url in part]
+        if None in mine:
+            out.extend(part)
+            continue
         try:
-            base = await refresh(manager)
-        except asyncio.CancelledError:
-            raise
-        except Exception as error:  # noqa: BLE001 - never stop the loop
-            LOG.warning('kachel_proxy: %s', error)
-            base = None
-        await asyncio.sleep(REFRESH if base else RETRY)
+            answer = await manager.ha.call_answer('kachel', SERVICE, {'urls': mine, 'seconds': seconds})
+        except Exception as error:  # noqa: BLE001 - Home Assistant away, an integration refusing: the old links stay
+            LOG.warning('Picture links through Home Assistant failed (%s)', error)
+            answer = None
+        got = answer.get('urls') if isinstance(answer, dict) else None
+        if isinstance(got, list) and len(got) == len(part) and all(isinstance(u, str) and u.startswith(('http://', 'https://')) for u in got):
+            out.extend(f'{url}{"&" if "?" in url else "?"}{query}' if query else url for url, query in zip(got, queries))
+        else:
+            out.extend(part)
+    return out
+
+
+async def one(manager, screen, url, seconds):
+    return (await public(manager, screen, [url], seconds))[0]

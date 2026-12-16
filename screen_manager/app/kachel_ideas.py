@@ -367,6 +367,10 @@ async def photos(manager, inbox, screen, args, box):
         token = manager.links.add(recipe=_loader(keeper, _deck(inbox, source, folder.photos), box), suffix='jpg',
                                   lifetime=PHOTO_SECONDS)
         out.append({'url': f'{base}/camera/{token}.jpg'})
+    # 0.3.36: through Home Assistant for a Kachel device (kachel_proxy), this app has no port on the LAN.
+    import kachel_proxy
+    for photo, url in zip(out, await kachel_proxy.public(manager, screen, [p['url'] for p in out], PHOTO_SECONDS)):
+        photo['url'] = url
     return {'photos': out, 'seconds': PHOTO_SECONDS}
 
 

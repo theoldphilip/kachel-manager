@@ -24,7 +24,9 @@ class HA:
             raise ValueError('Action kachel.picture_link not found')
         if self.answer is not None:
             return self.answer
-        return {'urls': [f'http://ha:8123/api/kachel/picture/R{i}.{u.rsplit(".", 1)[1]}' for i, u in enumerate(data['urls'])], 'expires': 'x'}
+        # 0.8.5 (proposed to kachel-verbindung-plugin): …/camera/<token>/talk → <HA>/api/kachel/picture/<random>.talk
+        return {'urls': [f'http://ha:8123/api/kachel/picture/R{i}.{"talk" if u.endswith("/talk") else u.rsplit(".", 1)[1]}'
+                         for i, u in enumerate(data['urls'])], 'expires': 'x'}
 
 
 class Manager:
@@ -113,6 +115,51 @@ class Ways(unittest.TestCase):
     def test_photos_of_a_kachel_device_come_through_home_assistant(self):
         import kachel_ideas
         self.assertIn('kachel_proxy.public(manager, screen', Path(kachel_ideas.__file__).read_text(encoding='utf8'))
+
+
+class Doorbell(unittest.TestCase):
+    """0.3.37 (zentrale: a dead way, a fault): the ring's stream, its Talk and a call's links of a Kachel device came on
+    link_base (:8098 on the LAN, Tessera's) too; now through picture_link. An ESP32 screen keeps its own link."""
+
+    def setUp(self):
+        import importlib.util
+        if importlib.util.find_spec('aiohttp') is None:
+            self.skipTest('aiohttp')
+        import types
+        from server import Manager
+        self.Manager = Manager
+        made = []
+
+        async def link_base(screen):
+            return 'http://192.168.1.2:8098'
+
+        async def camera_talks(camera):
+            return True
+        self.fake = types.SimpleNamespace(
+            ha=HA(), link_base=link_base, caps_of_screen=lambda screen: {'speaker': True, 'microphone': True},
+            picture_turn_of=lambda inbox: 0, camera_talks=camera_talks, door_switch=lambda camera: None,
+            live=types.SimpleNamespace(link=lambda *a, **kw: made.append(a) or 'L' * 24),
+            talks=types.SimpleNamespace(sink=None, link=lambda camera, **kw: 'K' * 24))
+
+    def test_a_kachel_devices_ring_stream_and_talk_go_through_home_assistant(self):
+        stream = run(self.Manager.doorbell_link(self.fake, TABLET, 'camera.doorbird_live'))
+        talk = run(self.Manager.doorbell_talk(self.fake, TABLET, 'camera.doorbird_live'))
+        self.assertEqual((stream, talk), ('http://ha:8123/api/kachel/picture/R0.mjpeg', 'http://ha:8123/api/kachel/picture/R0.talk'))
+        self.assertEqual([c[1]['urls'] for c in self.fake.ha.calls],
+                         [['http://a0d7b954-kachel-manager:8098/camera/' + 'L' * 24 + '.mjpeg'],
+                          ['http://a0d7b954-kachel-manager:8098/camera/' + 'K' * 24 + '/talk']])
+
+    def test_an_esp32_screen_and_an_old_integration_keep_the_link(self):
+        self.assertEqual(run(self.Manager.doorbell_link(self.fake, ESP, 'camera.x')), 'http://192.168.1.2:8098/camera/' + 'L' * 24 + '.mjpeg')
+        self.fake.ha = HA(fail=True)  # before 0.8.5 the integration refuses a /talk address
+        self.assertEqual(run(self.Manager.doorbell_talk(self.fake, TABLET, 'camera.x')), 'http://192.168.1.2:8098/camera/' + 'K' * 24 + '/talk')
+
+    def test_the_alert_picture_and_a_calls_links_go_through_kachel_proxy(self):
+        text = (Path(__file__).resolve().parents[1] / 'screen_manager/app/server.py').read_text(encoding='utf8')
+        self.assertIn("outside = await kachel_proxy.one(self, tablet, url, picture_links.LINK_SECONDS)", text)
+        self.assertIn("message['l'] = await kachel_proxy.one(self, mine['screen']", text)
+        self.assertIn("message['tk'] = await kachel_proxy.one(self, mine['screen']", text)
+
 
 if __name__ == '__main__':
     unittest.main()

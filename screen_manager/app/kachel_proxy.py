@@ -7,7 +7,9 @@ passes the loads on instead: the action `kachel.picture_link` {url | urls (≤ 6
 a link, `http://<this container's hostname>:8098/camera/<token>.<jpg|bmp|mjpeg>`, and answers a random address of its own,
 `<Home Assistant>/api/kachel/picture/<random>.<suffix>`, that lives `seconds` after its last load, as ours do. The device
 holds no Home Assistant token. Only Kachel devices (`is_kachel`); without the action (integration before 0.8.4) the link
-stays as it was. Ways through here: photos (kachel_ideas), covers (kachel_ask.picture), camera tiles (picture_service).
+stays as it was. Ways through here: photos (kachel_ideas), covers (kachel_ask.picture), camera tiles (picture_service), the live
+picture (kachel_ask.live); from 0.3.37 an alert's picture, a ring's stream and Talk, a call's stream and voice (server.py). A Talk
+link, POST `/camera/<token>/talk`, needs integration 0.8.5; an older one refuses it and the link stays as it was.
 """
 import logging
 import socket

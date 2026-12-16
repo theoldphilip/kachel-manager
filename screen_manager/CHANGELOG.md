@@ -1,3 +1,12 @@
+## Kachel Manager 0.3.37
+
+- **Fehler behoben: Klingel und Hinweise auf Kachel-Geräten.** Auch diese Wege zeigten noch auf den Anschluss im Heimnetz, den der Kachel Manager nicht hat, und gingen ins Leere. Jetzt laufen sie über Home Assistant (`kachel.picture_link`):
+  - das Kamerabild eines Hinweises (`kachel_show_alert` mit Kamera),
+  - das Livebild beim Klingeln (`kachel_doorbell`),
+  - das Livebild eines Anrufs zwischen zwei Geräten.
+- **Gegensprechen** (Sprechen an der Haustür, Ton eines Anrufs) läuft ebenfalls über Home Assistant, sobald die Kachel-Integration 0.8.5 installiert ist. Mit 0.8.4 bleibt es beim alten Link.
+- ESP32-Bildschirme behalten ihre Links.
+
 ## Kachel Manager 0.3.36
 
 - **Bilder für Kachel-Geräte über Home Assistant.** Fotos des Bilderrahmens, Cover-Bilder und Kamera-Kacheln (Stand- und Livebild) holt das Tablet jetzt über Home Assistant. Bisher zeigten diese Links auf einen Anschluss, den der Kachel Manager im Heimnetz gar nicht hat (404).

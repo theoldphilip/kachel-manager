@@ -267,7 +267,7 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `kachel.picture_link` {urls ≤ 64, seconds 5–3600} (Integration 0.8.4 @66a9833) und kommen als `<HA>/api/kachel/picture/<zufall>.<suffix>` zurück;
   eine eigene Abfrage (`?fit=contain`) wird hinten wieder angehängt. Wege: Fotos (`kachel_ideas.photos`), Cover/Rückweg in `kachel_ask`, Kamera-
   Kacheln und Streams (`picture_service.answer`), Livebild (`kachel_ask.live`: eigener Livestream statt `camera_link`-Strom – HAs Standbild-Strom
-  bringt bei der Doorbird ~1 Bild/23 s, Kopf `boundary=--frameboundary`, Teile an `--frameboundary`; T510 hing bei „Verbinde mit Haustür…“). Ohne die Aktion: alter Weg. Tests `tests/test_kachel_proxy.py`, `test_pictures` (Kachel-Gerät).
+  bringt bei der Doorbird ~1 Bild/23 s, Kopf `boundary=--frameboundary`, Teile an `--frameboundary`; T510 hing bei „Verbinde mit Haustür…“). Ab 0.3.37 auch Alarm-Kamerabild (`alert_images`), Klingel-Stream (`doorbell_link`), Talk (`doorbell_talk`, POST `…/camera/<token>/talk`, Integration 0.8.5 → `<HA>/api/kachel/picture/<zufall>.talk`) und Anruf-Links `l`/`tk` (Test `Doorbell`). Ohne die Aktion: alter Weg. Tests `tests/test_kachel_proxy.py`, `test_pictures` (Kachel-Gerät).
 - **W6 P3 Kalender** (15.12., 0.3.24): `x.cal.c` trägt für Kachel-Tablets (`functions`) je Kalender `[Farbe, Name, Entität]`
   (`calendar_feed.card(entities=…)`), ESP-Bildschirme weiter `[Farbe, Name]`.
 - **W6 P4 Quellen** (15.12.): `kachel_sources.VERBS` (turn_on/off, open/close/stop, lock/unlock, select mit `value` aus `options`, ab 0.3.23 `temperature` für climate mit

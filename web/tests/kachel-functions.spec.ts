@@ -189,7 +189,7 @@ async function kachelPanel(functions: object, kinds: string[]) {
 describe("the layout with topics", () => {
   it("keeps every stored setting: opening each topic changes nothing, one change sends all the rest as it was", async () => {
     const wrapper = await kachelPanel(JSON.parse(JSON.stringify(STORED)), ["doorbell", "other"]);
-    expect(wrapper.findAll("[data-topic]").map((b) => b.attributes("data-topic"))).toEqual(["presence", "controls", "notices", "warnings", "night"]);
+    expect(wrapper.findAll("[data-topic]").map((b) => b.attributes("data-topic"))).toEqual(["presence", "controls", "night", "notices", "warnings"]);
     for (const topic of wrapper.findAll("[data-topic]")) await topic.trigger("click");
     expect(wrapper.find("#kachel-functions-save").attributes("disabled")).toBeDefined();
     expect(wrapper.find("[data-functions=state]").text()).toBe("The tablet has it");

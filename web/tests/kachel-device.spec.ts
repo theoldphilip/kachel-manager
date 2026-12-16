@@ -67,13 +67,17 @@ describe("the tablet's device", () => {
     expect(wrapper.find("[data-section]").exists()).toBe(false);
     await show(wrapper, "battery");
     expect(wrapper.findAll("[data-section]").map((s) => s.attributes("data-section"))).toEqual(["battery"]);
-    expect(wrapper.find("[data-setting=battery_level]").text()).toContain("71 %");
-    expect(wrapper.find("[data-setting=battery_care]").text()).toContain("Yes");
-    expect(wrapper.find("[data-setting=battery_care] button").exists()).toBe(false);
+    // 0.3.31: the battery's readings in one line above its switches, no rows of their own.
+    expect(wrapper.find("[data-device=battery-line]").text()).toContain("71 %");
+    expect(wrapper.find("[data-device=battery-line]").text()).toContain("Yes");
+    expect(wrapper.find("[data-setting=battery_care]").exists()).toBe(false);
     await show(wrapper, "screen");
     expect(wrapper.find("[data-setting=screen] output").text()).toBe("50 %");
+    expect(wrapper.find("[data-group=device-light] .kgroup-head").attributes("aria-expanded")).toBe("true");
     await show(wrapper, "updates");
     expect(wrapper.find("[data-setting=update_outcome]").text()).toContain("Rolled back · ");
+    // 0.3.31: the outcome is a detail, its group closed; the screen's rows in groups, the first open.
+    expect(wrapper.find("[data-group=device-details] .kgroup-head").attributes("aria-expanded")).toBe("false");
   });
 
   it("installs an update only after the question, and changes a switch, a choice and the brightness at once", async () => {

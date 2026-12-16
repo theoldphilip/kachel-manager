@@ -3056,6 +3056,25 @@
           "saved": "PIN set on the device.",
           "cleared": "PIN removed.",
           "confirm_clear": "Remove the PIN? The settings lock and \"Switch to Android\" then have none."
+        },
+        "groups": {
+          "light": "Brightness",
+          "night": "Night",
+          "look": "Display",
+          "lock": "Lock",
+          "other": "More",
+          "details": "Details"
+        },
+        "nav": {
+          "grid": "Page grid",
+          "screen": "Screen",
+          "pages": "Pages",
+          "updates": "Updates",
+          "battery": "Battery",
+          "android": "Android",
+          "health": "Health & log",
+          "icons": "Icons",
+          "issue": "Report a problem"
         }
       },
       "kachel_log": {
@@ -5109,8 +5128,8 @@
         "weather": "Weather warnings",
         "missed": "Missed notices",
         "weather_hint": "A weather entity, NINA warnings (one sensor per slot) or the DWD warning level – up to five.",
-        "source": "Source",
-        "sent": "Pop-up"
+        "watched": "The tablet shows itself",
+        "sent_title": "Home Assistant sends"
       },
       "ways": {
         "swipe": "Swipe",
@@ -5238,7 +5257,21 @@
           "pick": "Choose folder",
           "clear": "No folder"
         }
-      }
+      },
+      "topic_sections": {
+        "use": "Using it",
+        "hints": "Notices",
+        "more": "Keys & extras"
+      },
+      "extra_groups": {
+        "everyday": "Everyday & family",
+        "house": "House & safety",
+        "energy": "Energy & car",
+        "tablet": "Tablet"
+      },
+      "extras_key_missing": "Key missing ›",
+      "extras_open": "Settings ›",
+      "back": "Back"
     },
     "kachel_confirm": {
       "label": "Ask before switching",
@@ -5264,7 +5297,14 @@
       "saved": "Saved. The device gets it at once.",
       "unsaved": "Not saved yet",
       "delivered": "The device has it",
-      "waiting": "The device gets it as soon as it is connected"
+      "waiting": "The device gets it as soon as it is connected",
+      "groups": {
+        "house": "House & doors",
+        "energy": "Energy & car",
+        "family": "Family & lists",
+        "other": "More",
+        "status": "{set} of {offered} chosen"
+      }
     },
     "kachel_bare": {
       "waiting": "This device does not report its “Kachel inbox” to Home Assistant yet. Device and Log work already; functions and sources reach it once it does (a newer Kachel OS brings it). What you save here waits until then.",

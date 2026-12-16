@@ -290,6 +290,12 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   - Kacheln `screen.pv_light`/`screen.guest_wifi` (Bibliothek nur bei passender hello-Idee, `IDEA_TILES`).
   - Editor: Werte, Ordner (`PhotoFolderPicker.vue`), WLAN im Thema Extras.
   - Tests `tests/test_kachel_ideas.py`, `web/tests/kachel-functions.spec.ts`, `library.spec.ts`.
+- **Einstellungen gruppieren** (16.12., 0.3.31, Philip „genau so“ zum Vorschlag im Postfach): nur Darstellung, Daten unverändert.
+  `web/src/kachel/groups.ts` (Tasten-Gruppen `keyGroup` nach Schlüssel, sonst Domain; `EXTRA_GROUPS`, `IDEA_KEYS`, `SCREEN_GROUPS`,
+  `UPDATE_MAIN`, `BATTERY_READINGS`), `KachelGroup.vue` (aufklappbar, v-show, Status, rot bei Fehlendem). Funktionen: Themen unter drei
+  Überschriften, Extras-Unterseiten „Einstellen ›“, „Taste fehlt ›“ → `SourcesPanel.showKey`; Meldungen in zwei Teilen. Einstellungen eines
+  Kachel-Tablets (`!esp_screens`): Themenliste links (`SettingsTab.vue`), `DevicePanel` mit `only` und Ereignis `sections`. Test
+  `web/tests/kachel-groups.spec.ts`.
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab den Koordinaten von `zone.home`, 10 min je Ziel; ab 0.3.26 bei Fehlschlag

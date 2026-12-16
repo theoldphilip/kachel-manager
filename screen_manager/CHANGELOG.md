@@ -1,3 +1,11 @@
+## Kachel Manager 0.3.31
+
+- **Einstellungen in Gruppen.** Lange Listen sind jetzt zu Gruppen zusammengefasst, die man auf- und zuklappt. Geschlossen zeigt jede Gruppe ihren Stand, etwa „3 von 4 gewählt“; fehlt etwas Nötiges, steht das rot da und die Gruppe ist offen.
+- **Funktionen:** Die Themen links stehen unter drei Überschriften: Bedienung, Hinweise sowie Tasten & Extras. Die Tasten sind gruppiert nach Haus & Türen, Energie & Auto, Familie & Listen und Weitere. Die Extras sind gruppiert nach Alltag & Familie, Haus & Sicherheit, Energie & Auto und Tablet. Jede Idee hat eine Zeile mit Schalter; was sie zusätzlich braucht (Unterpunkte, Werte, WLAN, Ordner), öffnet „Einstellen ›“ auf einer eigenen Seite. Fehlt einer Idee eine Taste, führt „Taste fehlt ›“ direkt dorthin.
+- **Meldungen** sind getrennt in „Zeigt das Tablet selbst“ und „Schickt Home Assistant“.
+- **Geräte-Einstellungen** eines Kachel-Tablets: links eine Themenliste (Updates, Bildschirm, Akku, Seiten, Seitenraster, Gesundheit & Protokoll, Symbole, Problem melden; Android nur bei Kachel light). Der Bildschirm ist unterteilt in Helligkeit, Nacht, Anzeige und Sperre, bei den Updates stehen Kanal, Status und Ergebnis unter „Details“, beim Akku stehen die Messwerte in einer Zeile über den Schaltern.
+- Gespeichert und gesendet wird genau dasselbe wie bisher.
+
 ## Kachel Manager 0.3.30
 
 - **Alle freigegebenen Ideen in einem Paket.** Unter Funktionen → Extras gibt es zwölf neue Schalter: Einkaufsliste, Müll am Vorabend, Geburtstage, Gäste-WLAN, Fenster zu lange offen, Haustür-Kamera, Willkommen zurück, Regen kommt, Ampel „Jetzt waschen lohnt sich“, Ladeplan am Tablet, Monatsrückblick und Bilderrahmen. Jeder ist zunächst an. Es erscheinen nur die Ideen, die das Tablet anbietet (Wohnzimmer ab Kachel OS 4.0.1-b13).

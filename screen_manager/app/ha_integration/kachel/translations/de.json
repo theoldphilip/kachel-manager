@@ -132,7 +132,7 @@
       "fields": {
         "url": {
           "name": "Adresse",
-          "description": "Die Bildadresse des Kachel Managers auf seinem Kamera-Port im Add-on-Netz (Pfad /camera/, Endung .jpg, .bmp oder .mjpeg)."
+          "description": "Die Adresse des Kachel Managers auf seinem Kamera-Port im Add-on-Netz (Pfad /camera/, Endung .jpg, .bmp oder .mjpeg, oder /talk zum Sprechen)."
         },
         "urls": {
           "name": "Adressen",

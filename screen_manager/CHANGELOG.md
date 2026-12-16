@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.38
+
+- **Kachel-Integration 0.8.5** liegt bei. Mit ihr läuft auch das Gegensprechen (Sprechen an der Haustür, Ton eines Anrufs) eines Kachel-Geräts über Home Assistant. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant **einmal** neu starten. Das schließt auch 0.8.4 aus 0.3.36 ein.
+
 ## Kachel Manager 0.3.37
 
 - **Fehler behoben: Klingel und Hinweise auf Kachel-Geräten.** Auch diese Wege zeigten noch auf den Anschluss im Heimnetz, den der Kachel Manager nicht hat, und gingen ins Leere. Jetzt laufen sie über Home Assistant (`kachel.picture_link`):

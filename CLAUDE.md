@@ -264,7 +264,7 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   in `tests/test_kachel_ask.py`.
 - **Bildlinks über HA** (16.12., 0.3.36, Philip „B“, Format von `kachel-verbindung-plugin`, Postfach `…-picture-link.md`): `kachel_proxy.py` –
   Links des Bild-Ports eines Kachel-Geräts (`is_kachel`) gehen mit der eigenen Adresse `http://<Hostname>:8098/camera/<token>.<suffix>` an
-  `kachel.picture_link` {urls ≤ 64, seconds 5–3600} (Integration 0.8.4 @66a9833) und kommen als `<HA>/api/kachel/picture/<zufall>.<suffix>` zurück;
+  `kachel.picture_link` {urls ≤ 64, seconds 5–3600} (Integration 0.8.4 @66a9833, Talk ab 0.8.5 @93758d4, KM 0.3.38) und kommen als `<HA>/api/kachel/picture/<zufall>.<suffix>` zurück;
   eine eigene Abfrage (`?fit=contain`) wird hinten wieder angehängt. Wege: Fotos (`kachel_ideas.photos`), Cover/Rückweg in `kachel_ask`, Kamera-
   Kacheln und Streams (`picture_service.answer`), Livebild (`kachel_ask.live`: eigener Livestream statt `camera_link`-Strom – HAs Standbild-Strom
   bringt bei der Doorbird ~1 Bild/23 s, Kopf `boundary=--frameboundary`, Teile an `--frameboundary`; T510 hing bei „Verbinde mit Haustür…“). Ab 0.3.37 auch Alarm-Kamerabild (`alert_images`), Klingel-Stream (`doorbell_link`), Talk (`doorbell_talk`, POST `…/camera/<token>/talk`, Integration 0.8.5 → `<HA>/api/kachel/picture/<zufall>.talk`) und Anruf-Links `l`/`tk` (Test `Doorbell`). Ohne die Aktion: alter Weg. Tests `tests/test_kachel_proxy.py`, `test_pictures` (Kachel-Gerät).

@@ -296,6 +296,13 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Überschriften, Extras-Unterseiten „Einstellen ›“, „Taste fehlt ›“ → `SourcesPanel.showKey`; Meldungen in zwei Teilen. Einstellungen eines
   Kachel-Tablets (`!esp_screens`): Themenliste links (`SettingsTab.vue`), `DevicePanel` mit `only` und Ereignis `sections`. Test
   `web/tests/kachel-groups.spec.ts`.
+- **Felder über HA, Entity-IDs** (16.12., 0.3.32, Philip über zentrale): `kachel_config.py` – Ereignis `kachel_config` {action get|set,
+  device (Inbox, Name oder Node), key, value, request_id} → Antwort als Zustand `sensor.kachel_manager_config` (Attribute) und Ereignis
+  `kachel_config_result`. Schlüssel: `source.<key>`, `room`, `presence.*`, `page_turn.ways`, `assist.*`, `notices.*`, `check.extra`,
+  `extras.<idee>[.<unterpunkt>]`, `extra_values.<idee>.<name>`, `photo_folder`, `sent.<art>`. Prüfung über dieselben `clean` wie der Editor, Entität
+  muss in HA existieren; Gäste-WLAN nie. Log „gesetzt über HA-Aktion“. Kein Integrations-Dienst (die Integration gehört `kachel-verbindung`).
+  Editor: `web/src/kachel/EntitySelect.vue` (Name + Entity-ID grau, Suche auch per ID, ID kopieren) statt `UiSelect` in allen Entitäts-Auswahlen.
+  Tests `tests/test_kachel_config.py`, `web/tests/kachel-entity-select.spec.ts`.
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab den Koordinaten von `zone.home`, 10 min je Ziel; ab 0.3.26 bei Fehlschlag

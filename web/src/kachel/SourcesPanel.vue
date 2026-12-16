@@ -5,7 +5,7 @@
 import { computed, ref, watch } from "vue";
 import { getJson, send } from "../api";
 import { editorLanguage, t } from "../i18n";
-import UiSelect from "../components/ui/UiSelect.vue";
+import EntitySelect from "./EntitySelect.vue";
 import KachelGroup from "./KachelGroup.vue";
 import { KEY_GROUPS, keyGroup } from "./groups";
 import { useScreenStore } from "../stores/screen";
@@ -105,7 +105,7 @@ defineExpose({ changed, save, discard, summary, showKey, chosenKeys, offeredKeys
         <span class="s-label">{{ nameOf(source) }}<small v-if="source.required" class="req" :class="{ missing: missing.includes(source.key) }">
           {{ t("editor.kachel_sources.required") }}</small></span>
         <div class="s-control">
-          <UiSelect v-if="(view.choices[source.key] || []).length" :id="`kachel-source-${source.key}`" :model-value="sources[source.key] || ''"
+          <EntitySelect v-if="(view.choices[source.key] || []).length" :id="`kachel-source-${source.key}`" :model-value="sources[source.key] || ''"
             :options="[['', t('editor.kachel_sources.off')], ...view.choices[source.key]]" @update:model-value="(id: string) => choose(source.key, id)" />
           <small v-else class="hint">{{ t("editor.kachel_sources.nothing_fits") }}</small>
         </div>
@@ -117,7 +117,7 @@ defineExpose({ changed, save, discard, summary, showKey, chosenKeys, offeredKeys
         <span class="s-label">{{ nameOf(source) }}<small v-if="source.required" class="req" :class="{ missing: missing.includes(source.key) }">
           {{ t("editor.kachel_sources.required") }}</small></span>
         <div class="s-control">
-          <UiSelect v-if="(view.choices[source.key] || []).length" :id="`kachel-source-${source.key}`" :model-value="sources[source.key] || ''"
+          <EntitySelect v-if="(view.choices[source.key] || []).length" :id="`kachel-source-${source.key}`" :model-value="sources[source.key] || ''"
             :options="[['', t('editor.kachel_sources.off')], ...view.choices[source.key]]" @update:model-value="(id: string) => choose(source.key, id)" />
           <small v-else class="hint">{{ t("editor.kachel_sources.nothing_fits") }}</small>
         </div>

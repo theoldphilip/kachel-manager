@@ -3,7 +3,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SourcesPanel from "../src/kachel/SourcesPanel.vue";
-import UiSelect from "../src/components/ui/UiSelect.vue";
+import EntitySelect from "../src/kachel/EntitySelect.vue";
 import { getJson, send } from "../src/api";
 import { openScreen } from "./helpers/fixtures";
 import type { Screen } from "../src/types";
@@ -45,7 +45,7 @@ describe("a Spezialanzeige's sources", () => {
 
   it("are changed here and saved in one go, an empty one off", async () => {
     const wrapper = await panel(VIEW);
-    const selects = wrapper.findAllComponents(UiSelect);
+    const selects = wrapper.findAllComponents(EntitySelect);
     selects[0].vm.$emit("update:modelValue", "");
     selects[1].vm.$emit("update:modelValue", "switch.hobby_deckenlicht");
     await wrapper.find("#kachel-room").setValue(" Keller ");

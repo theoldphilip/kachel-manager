@@ -32,6 +32,7 @@ import kachel_light
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
 import kachel_notices  # Kachel Manager: doorbell and mail to the chosen devices (F4)
 import kachel_config  # Kachel Manager 0.3.32: fields set from Home Assistant (kachel_config)
+import kachel_proxy  # Kachel Manager 0.3.36: picture links through Home Assistant
 import kachel_remove
 import kachel_sources
 import calendar_feed
@@ -1673,6 +1674,10 @@ class Manager:
 
     async def link_base(self, screen):
         """Where `screen` fetches this app's pictures: Home Assistant's address on the screen's own network (GitHub #276)."""
+        # Kachel Manager 0.3.36: a Kachel device through Home Assistant (kachel_proxy), this app has no port on the LAN.
+        proxied = kachel_proxy.base_for(self, screen)
+        if proxied:
+            return proxied
         return await lan_address.base_url(self.ha.request, near=(screen or {}).get('ip'))
 
     def device_prefixes(self, device):
@@ -6594,7 +6599,7 @@ async def main():
             esp = [manager.updates.run(), manager.pairing_loop(), manager.video_loop()] if kachel.ESP_SCREENS else []
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), *esp,
                                  manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
-                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager),
+                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager), kachel_proxy.loop(manager),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
             await cameras.cleanup()

@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.36
+
+- **Bilder für Kachel-Geräte über Home Assistant.** Fotos des Bilderrahmens, Cover-Bilder und Kamera-Kacheln holt das Tablet jetzt über Home Assistant, wenn die Kachel-Integration das anbietet (Aktion `kachel.manager_proxy`). Bisher zeigten diese Links auf einen Anschluss, den der Kachel Manager im Heimnetz gar nicht hat (404). Ohne die neue Integrationsversion bleibt alles wie bisher.
+
 ## Kachel Manager 0.3.35
 
 - **Fehler behoben: Klingelbild „404 Not Found“.** Der Kachel Manager hat keinen eigenen Anschluss im Heimnetz. Seine Bild-Links zeigten deshalb auf den Bild-Anschluss von Tessera (Port 8098), und der kennt diese Links nicht. Stand- und Livebild einer Kamera kommen jetzt über Home Assistant selbst: kurzlebige, zufällige Adressen der Kachel-Integration (`kachel.camera_link`), wie schon beim Bild der Klingel-Hinweise. Fehlt diese Aktion, bleibt es beim alten Weg.

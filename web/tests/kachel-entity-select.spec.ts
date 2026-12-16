@@ -1,9 +1,12 @@
 // Kachel Manager 0.3.32: every choice of an entity shows its entity id under its name and finds it by id (src/kachel/EntitySelect.vue).
 import { flushPromises, mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import EntitySelect from "../src/kachel/EntitySelect.vue";
 
 const OPTIONS = [["", "Off"], ["sensor.evcc_grid_power", "Netz"], ["sensor.evcc_pv_power", "PV-Leistung"]] as const;
+
+// jsdom has no scrollIntoView; Reka's list scrolls its highlighted item into view (unhandled on a slow runner, CI 16.12.).
+beforeAll(() => { Element.prototype.scrollIntoView = () => {}; });
 
 describe("a choice of an entity", () => {
   it("shows the chosen one's id under its name, and copies it", async () => {

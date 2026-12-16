@@ -11,6 +11,7 @@ import { getJson, send } from "../api";
 import { t } from "../i18n";
 import { glyph } from "../model/topbar";
 import UiSelect from "../components/ui/UiSelect.vue";
+import EntitySelect from "./EntitySelect.vue";
 import KachelSourcesPanel from "./SourcesPanel.vue";
 import PhotoFolderPicker from "./PhotoFolderPicker.vue";
 import KachelGroup from "./KachelGroup.vue";
@@ -420,7 +421,7 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
             <button type="button" class="kf-x" :aria-label="t('editor.kachel_functions.remove')" @click="dropSensor(id)">×</button>
           </div>
           <div v-if="presence.length < 4" class="kf-row">
-            <UiSelect id="kachel-presence-add" :model-value="''" :options="sensors" :placeholder="t('editor.kachel_functions.presence.add')"
+            <EntitySelect id="kachel-presence-add" :model-value="''" :options="sensors" :placeholder="t('editor.kachel_functions.presence.add')"
               @update:model-value="(id: string) => id && addSensor(id)" />
           </div>
           <div v-if="device.off_when_the_room_is_empty" class="kf-row" data-device="off_when_the_room_is_empty">
@@ -491,7 +492,7 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
           <h4 class="kf-sub" data-notices="watched">{{ t("editor.kachel_functions.notices.watched") }}</h4>
           <div v-for="kind in WATCHED" :key="kind" class="kf-row kachel-notice" :data-notice="kind">
             <span class="kf-label">{{ noticeLabels[kind] }}<small v-if="notice(kind)" class="kf-id">{{ notice(kind) }}</small></span>
-            <UiSelect v-if="lists.notices[kind].length || notice(kind)" :id="`kachel-notice-${kind}`" :model-value="notice(kind)"
+            <EntitySelect v-if="lists.notices[kind].length || notice(kind)" :id="`kachel-notice-${kind}`" :model-value="notice(kind)"
               :options="[['', t('editor.kachel_functions.none')], ...lists.notices[kind]]" @update:model-value="(id: string) => setNotice(kind, id)" />
             <small v-else class="kf-id kf-none" :title="t('editor.kachel_functions.nothing_fits')">{{ t("editor.kachel_functions.nothing_found") }}</small>
           </div>
@@ -521,7 +522,7 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
                 </div>
               </div>
               <div v-if="warnings.length < MAX_WARNINGS" class="kf-row">
-                <UiSelect id="kachel-notice-weather" :model-value="''" :options="warningChoices"
+                <EntitySelect id="kachel-notice-weather" :model-value="''" :options="warningChoices"
                   :placeholder="t('editor.kachel_functions.add')" @update:model-value="(id: string) => id && addWarning(id)" />
               </div>
             </template>
@@ -537,7 +538,7 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
             <button type="button" class="kf-x" :aria-label="t('editor.kachel_functions.remove')" @click="dropCheck(id)">×</button>
           </div>
           <div v-if="checked.length < MAX_CHECK" class="kf-row">
-            <UiSelect id="kachel-check-add" :model-value="''" :options="checkChoices"
+            <EntitySelect id="kachel-check-add" :model-value="''" :options="checkChoices"
               :placeholder="t('editor.kachel_functions.check.add')" @update:model-value="(id: string) => id && addCheck(id)" />
           </div>
         </section>

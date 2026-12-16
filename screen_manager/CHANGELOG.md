@@ -1,3 +1,8 @@
+## Kachel Manager 0.3.32
+
+- **Entity-IDs sichtbar.** Jede Auswahl einer Entität (Tasten, Meldungen, Warnungen, Anwesenheit, Gute-Nacht-Check, Spezialanzeigen) zeigt unter dem Namen klein und grau die Entity-ID, im Feld und in der Liste. Die Liste hat ein Suchfeld, das auch die ID findet (z. B. „evcc_grid“). Ein kleiner Knopf neben dem Feld kopiert die ID.
+- **Felder aus Home Assistant setzen.** Mit dem Ereignis `kachel_config` lassen sich die Felder eines Tablets lesen (`action: get`) und setzen (`action: set`, `device`, `key`, `value`). Ein Token des Kachel Managers braucht es dafür nicht. Geprüft und gespeichert wird wie beim „Speichern“ im Editor. Die Antwort steht in `sensor.kachel_manager_config` und kommt als Ereignis `kachel_config_result`. Jede Änderung steht im Protokoll („gesetzt über HA-Aktion“). Das Gäste-WLAN (Netz und Passwort) gibt es darüber nicht, das bleibt im Editor.
+
 ## Kachel Manager 0.3.31
 
 - **Einstellungen in Gruppen.** Lange Listen sind jetzt zu Gruppen zusammengefasst, die man auf- und zuklappt. Geschlossen zeigt jede Gruppe ihren Stand, etwa „3 von 4 gewählt“; fehlt etwas Nötiges, steht das rot da und die Gruppe ist offen.

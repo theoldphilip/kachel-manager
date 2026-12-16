@@ -5271,7 +5271,9 @@
       },
       "extras_key_missing": "Key missing ›",
       "extras_open": "Settings ›",
-      "back": "Back"
+      "back": "Back",
+      "entity_search": "Search by name or entity id",
+      "copy_id": "Copy entity id"
     },
     "kachel_confirm": {
       "label": "Ask before switching",

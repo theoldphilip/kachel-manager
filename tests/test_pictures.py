@@ -853,6 +853,23 @@ class Service(unittest.IsolatedAsyncioTestCase):
         found = await self.service.answer('text.hall', self.manager.player, other)
         self.assertTrue(found.problem and not found.url)
 
+    async def test_a_kachel_devices_pictures_come_through_home_assistant(self):
+        # Kachel Manager 0.3.36 (kachel_proxy): no LAN port of its own, so a Kachel device's camera tile – a stream and a
+        # still – goes through Home Assistant's kachel.picture_link with this app's own address.
+        calls = []
+
+        async def call_answer(domain, service, data):
+            calls.append((f'{domain}.{service}', data))
+            return {'urls': ['http://ha:8123/api/kachel/picture/R.' + u.rsplit('.', 1)[1] for u in data['urls']]}
+        self.manager.ha = types.SimpleNamespace(states={}, services={'kachel': {'picture_link': {}}}, call_answer=call_answer)
+        self.manager.player = dict(self.manager.player, kachel={'board': 'gta3xl'})
+        with mock.patch('kachel_proxy.socket.gethostname', return_value='km'):
+            found = await self.service.answer('text.hall', self.manager.player, self.read({'entity': 'camera.porch', 'live': '1280x744'}))
+            self.assertEqual((found.url, found.stream), ('http://ha:8123/api/kachel/picture/R.mjpeg', True))
+            found = await self.service.answer('text.hall', self.manager.player, self.read({'entity': 'camera.shed', 'snap': '320x240'}))
+        self.assertEqual(found.url, 'http://ha:8123/api/kachel/picture/R.' + found.url.rsplit('.', 1)[1])
+        self.assertEqual([c[1]['urls'][0].startswith('http://km:8098/camera/') for c in calls], [True, True])
+
     async def test_a_camera_that_streams(self):
         found = await self.service.answer('text.hall', self.manager.player, self.read({'entity': 'camera.porch', 'live': '1280x744', 'sound': '1'}))
         self.assertEqual((found.url, found.stream, found.shown), (f'http://192.168.1.57:8098/camera/{"S" * 24}.mjpeg', True, ('camera.porch',)))

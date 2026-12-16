@@ -1,4 +1,4 @@
-"""Kachel Manager 0.3.36: a Kachel device's picture links through Home Assistant (screen_manager/app/kachel_proxy.py)."""
+"""Kachel Manager 0.3.36: a Kachel device's pictures through Home Assistant's kachel.picture_link (kachel_proxy.py)."""
 import asyncio
 import sys
 import unittest
@@ -8,18 +8,23 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
 import kachel_proxy as kp  # noqa: E402
 
+TABLET = {'id': 'text.wz_kachel_inbox', 'kachel': {'board': 'gta3xl'}}
+BARE = {'id': 'kachel:abc', 'kachel_kind': 'special'}
+ESP = {'id': 'text.esp32_screen'}
+
 
 class HA:
-    def __init__(self, services=True, answer=None, fail=False):
-        self.services = {'kachel': {'manager_proxy': {}}} if services else {'kachel': {'camera_link': {}}}
-        self.answer = answer if answer is not None else {'base': 'http://192.168.1.2:8123/api/kachel/km/'}
-        self.fail, self.calls = fail, []
+    def __init__(self, services=True, fail=False, answer=None):
+        self.services = {'kachel': {'picture_link': {}}} if services else {'kachel': {'camera_link': {}}}
+        self.fail, self.answer, self.calls = fail, answer, []
 
     async def call_answer(self, domain, service, data):
         self.calls.append((f'{domain}.{service}', data))
         if self.fail:
-            raise ValueError('address refused')
-        return self.answer
+            raise ValueError('Action kachel.picture_link not found')
+        if self.answer is not None:
+            return self.answer
+        return {'urls': [f'http://ha:8123/api/kachel/picture/R{i}.{u.rsplit(".", 1)[1]}' for i, u in enumerate(data['urls'])], 'expires': 'x'}
 
 
 class Manager:
@@ -27,37 +32,63 @@ class Manager:
         self.ha = ha
 
 
-TABLET = {'id': 'text.wz_kachel_inbox', 'kachel': {'board': 'gta3xl'}}
-BARE = {'id': 'kachel:abc', 'kachel_kind': 'special'}
-ESP = {'id': 'text.esp32_screen'}
+def run(coro):
+    with mock.patch.object(kp.socket, 'gethostname', return_value='a0d7b954-kachel-manager'):
+        return asyncio.run(coro)
 
 
 class Proxy(unittest.TestCase):
-    def test_the_integration_learns_the_camera_port_and_kachel_devices_take_its_base(self):
+    def test_a_kachel_devices_links_go_through_home_assistant_with_our_own_address(self):
         m = Manager(HA())
-        with mock.patch.object(kp.socket, 'gethostname', return_value='a1b2c3d4-kachel-manager'):
-            self.assertEqual(asyncio.run(kp.refresh(m)), 'http://192.168.1.2:8123/api/kachel/km')
-        self.assertEqual(m.ha.calls, [('kachel.manager_proxy', {'address': 'http://a1b2c3d4-kachel-manager:8098'})])
-        self.assertEqual(kp.base_for(m, TABLET), 'http://192.168.1.2:8123/api/kachel/km')
-        self.assertEqual(kp.base_for(m, BARE), 'http://192.168.1.2:8123/api/kachel/km')
-        self.assertIsNone(kp.base_for(m, ESP), 'an ESP32 screen keeps the camera port')
+        urls = ['http://192.168.1.2:8098/camera/' + 'a' * 24 + '.jpg', 'http://192.168.1.2:8098/camera/' + 'b' * 24 + '.mjpeg']
+        self.assertEqual(run(kp.public(m, TABLET, urls, 1800)),
+                         ['http://ha:8123/api/kachel/picture/R0.jpg', 'http://ha:8123/api/kachel/picture/R1.mjpeg'])
+        self.assertEqual(m.ha.calls, [('kachel.picture_link', {'urls': [
+            'http://a0d7b954-kachel-manager:8098/camera/' + 'a' * 24 + '.jpg',
+            'http://a0d7b954-kachel-manager:8098/camera/' + 'b' * 24 + '.mjpeg'], 'seconds': 1800})])
+        self.assertEqual(run(kp.one(m, BARE, urls[0], 9999)), 'http://ha:8123/api/kachel/picture/R0.jpg')
+        self.assertEqual(m.ha.calls[-1][1]['seconds'], 3600, 'at most an hour')
 
-    def test_without_the_action_or_when_refused_the_camera_port_stays(self):
-        for ha in (HA(services=False), HA(fail=True), HA(answer={'base': 'ftp://x'}), HA(answer={})):
-            m = Manager(ha)
-            self.assertIsNone(asyncio.run(kp.refresh(m)))
-            self.assertIsNone(kp.base_for(m, TABLET))
+    def test_a_query_of_ours_stays_on_the_new_address(self):
+        m = Manager(HA())
+        self.assertEqual(run(kp.one(m, TABLET, 'http://h:8098/camera/' + 's' * 24 + '.mjpeg?fit=contain', 60)),
+                         'http://ha:8123/api/kachel/picture/R0.mjpeg?fit=contain')
+        self.assertEqual(m.ha.calls[0][1]['urls'], ['http://a0d7b954-kachel-manager:8098/camera/' + 's' * 24 + '.mjpeg'])
+
+    def test_many_photos_in_parts_of_64(self):
+        m = Manager(HA())
+        urls = [f'http://h:8098/camera/{i:024d}.jpg' for i in range(70)]
+        self.assertEqual(len(run(kp.public(m, TABLET, urls, 120))), 70)
+        self.assertEqual([len(c[1]['urls']) for c in m.ha.calls], [64, 6])
+
+    def test_the_old_link_stays_for_an_esp32_screen_an_old_integration_or_a_failure(self):
+        url = 'http://192.168.1.2:8098/camera/' + 'a' * 24 + '.jpg'
+        for ha, screen in ((HA(), ESP), (HA(services=False), TABLET), (HA(fail=True), TABLET), (HA(answer={'urls': []}), TABLET),
+                           (HA(answer={'urls': ['ftp://x']}), TABLET)):
+            self.assertEqual(run(kp.one(Manager(ha), screen, url, 120)), url)
         self.assertEqual(HA(services=False).calls, [])
 
-    def test_nothing_learned_yet_is_the_camera_port(self):
-        self.assertIsNone(kp.base_for(Manager(HA()), TABLET))
 
-    def test_link_base_takes_it_for_a_kachel_device(self):
-        import server
-        m = mock.Mock()
-        m.kachel_proxy = {'base': 'http://ha:8123/api/kachel/km'}
-        self.assertEqual(asyncio.run(server.Manager.link_base(m, TABLET)), 'http://ha:8123/api/kachel/km')
+class Ways(unittest.TestCase):
+    """The three ways of the order: photos, covers, camera tiles."""
 
+    def test_a_cover_of_a_kachel_device_comes_through_home_assistant(self):
+        import kachel_ask as ka
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_kachel_ask import Manager as AskManager, ask
+        m = AskManager()
+        m.layouts['text.wz']['tiles'].append({'entity': 'media_player.wohnzimmer'})
+        m.ha = HA()
+        m.screen = lambda inbox: {'id': inbox, 'ip': '192.168.1.20', 'kachel': {'board': 'gta3xl'}}
+        with mock.patch.object(kp.socket, 'gethostname', return_value='km'):
+            _, msg = ask(m, id='c1', what='picture', args={'entity': 'media_player.wohnzimmer'})
+        self.assertEqual(msg['data']['url'], 'http://ha:8123/api/kachel/picture/R0.jpg')
+        self.assertTrue(m.ha.calls[0][1]['urls'][0].startswith('http://km:8098/camera/'))
+        self.assertTrue(ka)
+
+    def test_photos_of_a_kachel_device_come_through_home_assistant(self):
+        import kachel_ideas
+        self.assertIn('kachel_proxy.public(manager, screen', Path(kachel_ideas.__file__).read_text(encoding='utf8'))
 
 if __name__ == '__main__':
     unittest.main()

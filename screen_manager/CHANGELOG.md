@@ -1,6 +1,9 @@
 ## Kachel Manager 0.3.36
 
-- **Bilder für Kachel-Geräte über Home Assistant.** Fotos des Bilderrahmens, Cover-Bilder und Kamera-Kacheln holt das Tablet jetzt über Home Assistant, wenn die Kachel-Integration das anbietet (Aktion `kachel.manager_proxy`). Bisher zeigten diese Links auf einen Anschluss, den der Kachel Manager im Heimnetz gar nicht hat (404). Ohne die neue Integrationsversion bleibt alles wie bisher.
+- **Bilder für Kachel-Geräte über Home Assistant.** Fotos des Bilderrahmens, Cover-Bilder und Kamera-Kacheln (Stand- und Livebild) holt das Tablet jetzt über Home Assistant. Bisher zeigten diese Links auf einen Anschluss, den der Kachel Manager im Heimnetz gar nicht hat (404).
+  - Dafür nutzt der Kachel Manager die neue Aktion `kachel.picture_link` der Kachel-Integration 0.8.4. Das Tablet braucht weiterhin kein Token.
+  - Mit einer älteren Integration bleibt alles wie bisher.
+- **Kachel-Integration 0.8.4** liegt bei. Unter Einstellungen → Kachel-Integration installieren, danach Home Assistant neu starten.
 
 ## Kachel Manager 0.3.35
 

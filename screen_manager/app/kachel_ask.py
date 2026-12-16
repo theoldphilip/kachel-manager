@@ -24,6 +24,7 @@ import re
 import time
 
 import live_stream
+import kachel_proxy
 import picture_links
 import picture_question as pq
 from picture_service import Recipe
@@ -146,7 +147,8 @@ async def live(manager, inbox, screen, args):
         raise ValueError('no_address')
     sound = bool((manager.caps_of_screen(screen) or {}).get('speaker')) if hasattr(manager, 'caps_of_screen') else False
     token = manager.live.link(entity, box, sound=sound, screen=inbox)
-    return {'url': f'{base}/camera/{token}.mjpeg', 'seconds': live_stream.LINK_SECONDS}
+    url = await kachel_proxy.one(manager, screen, f'{base}/camera/{token}.mjpeg', live_stream.LINK_SECONDS)
+    return {'url': url, 'seconds': live_stream.LINK_SECONDS}
 
 
 async def picture(manager, inbox, screen, args):
@@ -175,7 +177,8 @@ async def picture(manager, inbox, screen, args):
     question = pq.Question(pq.Owner('alert'), (pq.Source(kind, entity),), box, (pq.Place(0, 0, *box, fit='cover'),),
                            formats=('jpeg',))
     token = manager.links.add(recipe=Recipe(inbox, question), suffix='jpg')
-    return {'url': f'{base}/camera/{token}.jpg', 'seconds': picture_links.LINK_SECONDS}
+    url = await kachel_proxy.one(manager, screen, f'{base}/camera/{token}.jpg', picture_links.LINK_SECONDS)
+    return {'url': url, 'seconds': picture_links.LINK_SECONDS}
 
 
 async def _check(manager, inbox, screen, args):

@@ -125,6 +125,24 @@
           "description": "Wie lange die Adresse gilt (5 bis 900 Sekunden)."
         }
       }
+    },
+    "picture_link": {
+      "name": "Bildlink für ein Kachel-Gerät",
+      "description": "Macht für ein Bild des Kachel Managers (sein Kamera-Port im Add-on-Netz) eine Adresse auf Home Assistant, die ein Kachel-Gerät ohne Home-Assistant-Token laden kann. Die Adresse lebt, solange sie benutzt wird.",
+      "fields": {
+        "url": {
+          "name": "Adresse",
+          "description": "Die Bildadresse des Kachel Managers auf seinem Kamera-Port im Add-on-Netz (Pfad /camera/, Endung .jpg, .bmp oder .mjpeg)."
+        },
+        "urls": {
+          "name": "Adressen",
+          "description": "Mehrere solche Adressen auf einmal (höchstens 64); die Antwort hat sie in derselben Reihenfolge."
+        },
+        "seconds": {
+          "name": "Gültig für",
+          "description": "Wie lange die Adresse nach der letzten Benutzung gilt (5 bis 3600 Sekunden)."
+        }
+      }
     }
   }
 }

@@ -125,6 +125,24 @@
           "description": "How long the address works (5 to 900 seconds)."
         }
       }
+    },
+    "picture_link": {
+      "name": "Picture link for a Kachel device",
+      "description": "Makes an address on Home Assistant for a picture of the Kachel Manager (its camera port inside the add-on network), which a Kachel device can fetch without a Home Assistant token. The address lives while it is used.",
+      "fields": {
+        "url": {
+          "name": "Address",
+          "description": "The Kachel Manager's picture address on its camera port inside the add-on network (path /camera/, ending .jpg, .bmp or .mjpeg)."
+        },
+        "urls": {
+          "name": "Addresses",
+          "description": "Several such addresses at once (at most 64); the answer has them in the same order."
+        },
+        "seconds": {
+          "name": "Valid for",
+          "description": "How long the address works after its last use (5 to 3600 seconds)."
+        }
+      }
     }
   }
 }

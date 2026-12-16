@@ -132,7 +132,7 @@
       "fields": {
         "url": {
           "name": "Address",
-          "description": "The Kachel Manager's picture address on its camera port inside the add-on network (path /camera/, ending .jpg, .bmp or .mjpeg)."
+          "description": "The Kachel Manager's address on its camera port inside the add-on network (path /camera/, ending .jpg, .bmp or .mjpeg, or /talk for speaking)."
         },
         "urls": {
           "name": "Addresses",

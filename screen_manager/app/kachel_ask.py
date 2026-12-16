@@ -55,8 +55,29 @@ def entities_of(manager, inbox):
     return out
 
 
+CAMERA_DOMAINS = ('camera', 'image')
+
+
+def own_cameras(manager, inbox):
+    """0.3.34 (T510 16.12.: "picture refused (entity)" at the doorbell): cameras that are this device's own without being on
+    its pages: one chosen for any of its sources (door_cam …), and those on the same Home Assistant device as the doorbell
+    it watches itself (functions.notices.doorbell, e.g. event.doorbird_doorbell → camera.doorbird_live)."""
+    out = set()
+    keeper = getattr(manager, 'kachel_sources', None)
+    if keeper is not None:
+        out |= {e for e in keeper.get(inbox)['sources'].values() if isinstance(e, str) and e.split('.', 1)[0] in CAMERA_DOMAINS}
+    functions = getattr(manager, 'kachel_functions', None)
+    bell = ((functions.get(inbox) if functions is not None else {}).get('notices') or {}).get('doorbell')
+    if isinstance(bell, str):
+        items = [i for i in getattr(manager.ha, 'registry', None) or () if isinstance(i, dict) and isinstance(i.get('entity_id'), str)]
+        device = next((i.get('device_id') for i in items if i['entity_id'] == bell and i.get('device_id')), None)
+        if device:
+            out |= {i['entity_id'] for i in items if i.get('device_id') == device and i['entity_id'].split('.', 1)[0] in CAMERA_DOMAINS}
+    return out
+
+
 def may_show(manager, inbox, entity):
-    if entity in entities_of(manager, inbox):
+    if entity in entities_of(manager, inbox) or entity in own_cameras(manager, inbox):
         return True
     seen = (getattr(manager, 'alert_cameras', None) or {}).get(entity)
     return seen is not None and time.monotonic() - seen <= picture_links.STILL_SECONDS
@@ -105,9 +126,17 @@ async def live(manager, inbox, screen, args):
 
 
 async def picture(manager, inbox, screen, args):
-    entity = args.get('entity')
-    if not pq.valid_entity(entity, pq.CAMERA_DOMAINS + pq.COVER_DOMAINS) or not may_show(manager, inbox, entity):
-        raise ValueError('entity')
+    # 0.3.34: `source` as with `live` (the door's camera chosen for door_cam); a named entity must then be the source's own.
+    if args.get('source') is not None:
+        entity = chosen(manager, inbox, args.get('source'), CAMERA_DOMAINS)
+        if entity is None:
+            raise ValueError('source')
+        if args.get('entity') not in (None, '', entity):
+            raise ValueError('entity')
+    else:
+        entity = args.get('entity')
+        if not pq.valid_entity(entity, pq.CAMERA_DOMAINS + pq.COVER_DOMAINS) or not may_show(manager, inbox, entity):
+            raise ValueError('entity')
     w, h = room(args)
     scale = min(1.0, STILL_SIDE / max(w, h))
     box = (max(16, int(w * scale)), max(16, int(h * scale)))

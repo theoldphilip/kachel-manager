@@ -259,7 +259,9 @@ class DoorCamera(Base):
         self.assertTrue(ask(self.m, 'live', {'source': 'door_cam', 'entity': 'camera.haustuer', 'room': '1280x800'})['ok'])
         self.assertEqual(ask(self.m, 'live', {'source': 'door_cam', 'entity': 'camera.garten'})['error'], 'entity')
         self.assertEqual(ask(self.m, 'live', {'source': 'garage'})['error'], 'source')
-        self.assertEqual(ask(self.m, 'live', {'entity': 'camera.haustuer'})['error'], 'entity', 'by entity only from its pages')
+        # 0.3.34 (T510 16.12.): a camera chosen as a source shows also when the device names it by entity.
+        self.assertTrue(ask(self.m, 'live', {'entity': 'camera.haustuer'})['ok'], 'a chosen source camera by entity')
+        self.assertEqual(ask(self.m, 'live', {'entity': 'camera.nachbar'})['error'], 'entity', 'by entity only its own cameras')
 
 
 class GuestWifiAsk(Base):

@@ -225,5 +225,46 @@ class DoorbellCamera(unittest.TestCase):
         self.assertFalse(ka.may_show(m, 'text.wz', 'cover.garage'))
 
 
+class HomeAssistantLinks(unittest.TestCase):
+    """0.3.35 (T510 16.12.: "picture: 404 Not Found"): the add-on has no LAN port, so a camera's still and stream come from
+    Home Assistant's kachel.camera_link, not from a link on :8098 (Tessera's port, which knows no token of ours)."""
+
+    class HA:
+        def __init__(self, fail=False):
+            self.calls, self.fail = [], fail
+
+        async def call_answer(self, domain, service, data):
+            self.calls.append((f'{domain}.{service}', data))
+            if self.fail:
+                raise ValueError('Service not found')
+            token = 'x' * 8
+            return {'picture': f'http://ha:8123/api/kachel/camera/{token}/picture.jpg?camera={data["entity_id"]}',
+                    'stream': f'http://ha:8123/api/kachel/camera/{token}/stream.mjpeg', 'expires': 'later'}
+
+    def test_still_and_live_of_a_camera_come_from_home_assistant(self):
+        m = Manager()
+        m.ha = self.HA()
+        _, msg = ask(m, id='h1', what='picture', args={'entity': 'camera.garten'})
+        self.assertEqual(msg['data'], {'url': 'http://ha:8123/api/kachel/camera/xxxxxxxx/picture.jpg?camera=camera.garten', 'seconds': ka.HA_PICTURE_SECONDS})
+        _, msg = ask(m, id='h2', what='live', args={'entity': 'camera.garten'})
+        self.assertEqual(msg['data'], {'url': 'http://ha:8123/api/kachel/camera/xxxxxxxx/stream.mjpeg', 'seconds': ka.HA_STREAM_SECONDS})
+        self.assertEqual(m.ha.calls, [('kachel.camera_link', {'entity_id': 'camera.garten', 'seconds': ka.HA_PICTURE_SECONDS}),
+                                      ('kachel.camera_link', {'entity_id': 'camera.garten', 'seconds': ka.HA_STREAM_SECONDS})])
+        self.assertEqual(m.live.made, [], 'no link on the camera port')
+
+    def test_a_refused_camera_asks_home_assistant_nothing(self):
+        m = Manager()
+        m.ha = self.HA()
+        _, msg = ask(m, id='h3', what='picture', args={'entity': 'camera.nachbar'})
+        self.assertEqual((msg['ok'], msg['error']), (False, 'entity'))
+        self.assertEqual(m.ha.calls, [])
+
+    def test_without_the_integrations_action_the_old_way_stays(self):
+        m = Manager()
+        m.ha = self.HA(fail=True)
+        _, msg = ask(m, id='h4', what='live', args={'entity': 'camera.garten'})
+        self.assertTrue(msg['data']['url'].startswith('http://192.168.1.2:8098/camera/'))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -258,7 +258,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `picture` (JPEG-Rezept-Link); nur Entitäten der eigenen Seiten oder `alert_cameras`. Ab 0.3.29 `todo` {source} → `{items:[{uid,summary}]}`:
   offene Einträge (needs_action) der To-do-Liste, die für eine angebotene Quelle gewählt ist, die letzten 31, ≤ 3400 Bytes; Fehler `source`/`entity`. Tests `tests/test_parcel_feed.py`, `tests/test_kachel_ask.py`.
 - **Klingelbild** (16.12., 0.3.34, Fehler am T510 „picture refused (entity)“): `kachel_ask.may_show` lässt auch `own_cameras` durch –
-  Kameras (camera/image) einer gewählten Quelle und die Kameras auf demselben HA-Gerät wie `functions.notices.doorbell`; `picture` nimmt wie `live` auch `source`. Test `DoorbellCamera`
+  Kameras (camera/image) einer gewählten Quelle und die Kameras auf demselben HA-Gerät wie `functions.notices.doorbell`; `picture` nimmt wie `live` auch `source`. Ab 0.3.35 (404 am T510: der KM hat keinen LAN-Port, `link_base` zeigt auf Tesseras :8098)
+  kommen Standbild/Livebild einer `camera.*` über `kachel.camera_link` (`ha_link`, 300 s/600 s), alter Weg nur ohne die Aktion. Tests `DoorbellCamera`,
+  `HomeAssistantLinks`
   in `tests/test_kachel_ask.py`.
 - **W6 P3 Kalender** (15.12., 0.3.24): `x.cal.c` trägt für Kachel-Tablets (`functions`) je Kalender `[Farbe, Name, Entität]`
   (`calendar_feed.card(entities=…)`), ESP-Bildschirme weiter `[Farbe, Name]`.

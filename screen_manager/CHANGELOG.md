@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.35
+
+- **Fehler behoben: Klingelbild „404 Not Found“.** Der Kachel Manager hat keinen eigenen Anschluss im Heimnetz. Seine Bild-Links zeigten deshalb auf den Bild-Anschluss von Tessera (Port 8098), und der kennt diese Links nicht. Stand- und Livebild einer Kamera kommen jetzt über Home Assistant selbst: kurzlebige, zufällige Adressen der Kachel-Integration (`kachel.camera_link`), wie schon beim Bild der Klingel-Hinweise. Fehlt diese Aktion, bleibt es beim alten Weg.
+
 ## Kachel Manager 0.3.34
 
 - **Fehler behoben: Klingelbild verweigert.** Beim Klingeln zeigte das Wohnzimmer-Tablet statt des Bildes „picture refused (entity)“, wenn die Klingel über Funktionen → Meldungen eingerichtet ist und die Kamera auf keiner Seite liegt. Jetzt darf das Tablet auch die Kameras zeigen, die zu seiner eigenen Klingel gehören (gleiches Gerät in Home Assistant, z. B. Doorbird), und jede Kamera, die als Taste gewählt ist (z. B. Haustür-Kamera). Andere Kameras bleiben gesperrt. Das gilt für das Standbild und das Livebild, egal ob das Tablet die Kamera über die Taste (`source`) oder über die Entität anfragt.

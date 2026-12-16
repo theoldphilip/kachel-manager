@@ -103,6 +103,27 @@ def chosen(manager, inbox, key, domains):
     return entity if isinstance(entity, str) and entity.split('.', 1)[0] in domains else None
 
 
+# 0.3.35 (T510 16.12.: "kachel manager picture: 404 Not Found"): the Kachel Manager has no port on the LAN (config.yaml),
+# so a link on the camera port (link_base, :8098) reaches Tessera's, which knows no token of ours. A camera's still and
+# stream come from Home Assistant itself instead, through the Kachel integration's `kachel.camera_link` (as kachel_notices
+# does since 0.8.0): a random, time-limited address under /api/kachel/camera/<token>/, no token on the device.
+HA_PICTURE_SECONDS = 300
+HA_STREAM_SECONDS = 600
+
+
+async def ha_link(manager, entity, seconds):
+    """{picture, stream} of `entity` from kachel.camera_link, or None when Home Assistant cannot give one."""
+    call = getattr(manager.ha, 'call_answer', None) if getattr(manager, 'ha', None) is not None else None
+    if call is None:
+        return None
+    try:
+        answer = await call('kachel', 'camera_link', {'entity_id': entity, 'seconds': seconds})
+    except Exception as error:  # noqa: BLE001 - integration before 0.8.0, camera away
+        LOG.warning('kachel_ask: no camera link for %s from Home Assistant (%s)', entity, error)
+        return None
+    return answer if isinstance(answer, dict) else None
+
+
 async def live(manager, inbox, screen, args):
     # B3 (0.3.30): `source` names a camera chosen as one of the device's sources, the front door's on a tap.
     if args.get('source') is not None:
@@ -117,6 +138,9 @@ async def live(manager, inbox, screen, args):
         if not pq.valid_entity(entity, ('camera',)) or not may_show(manager, inbox, entity):
             raise ValueError('entity')
     box = room(args)
+    found = await ha_link(manager, entity, HA_STREAM_SECONDS)
+    if found and isinstance(found.get('stream'), str):
+        return {'url': found['stream'], 'seconds': HA_STREAM_SECONDS}
     base = await manager.link_base(screen)
     if not base:
         raise ValueError('no_address')
@@ -138,6 +162,10 @@ async def picture(manager, inbox, screen, args):
         if not pq.valid_entity(entity, pq.CAMERA_DOMAINS + pq.COVER_DOMAINS) or not may_show(manager, inbox, entity):
             raise ValueError('entity')
     w, h = room(args)
+    if entity.startswith('camera.'):
+        found = await ha_link(manager, entity, HA_PICTURE_SECONDS)
+        if found and isinstance(found.get('picture'), str):
+            return {'url': found['picture'], 'seconds': HA_PICTURE_SECONDS}
     scale = min(1.0, STILL_SIDE / max(w, h))
     box = (max(16, int(w * scale)), max(16, int(h * scale)))
     base = await manager.link_base(screen)

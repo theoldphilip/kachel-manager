@@ -49,6 +49,7 @@ import camera_source
 import live_stream
 import parcel_feed  # Kachel Manager: x.parcels (W6 P2)
 import kachel_ask  # Kachel Manager: screen_ask → answer (W6)
+import kachel_proxy  # Kachel Manager 0.3.37: links of a Kachel device through kachel.picture_link
 import energy_day  # Kachel Manager: x.energy_day (W6 P6)
 import talk_bridge
 import calls
@@ -4312,7 +4313,12 @@ class Manager:
             if not base:
                 LOG.warning('Camera images: no address for this app on the LAN; set SCREEN_CAMERA_URL')
             message = {'v': 1, 'op': 'camera', 't': 'alert', 'e': camera, 'u': url}
-            results = await asyncio.gather(*(self.send_auxiliary(screen['id'], message, self.transport(screen['id'], screen), scopes.get(screen['id'], {})) for screen in group),
+            # Kachel Manager 0.3.37: a Kachel device reaches no camera port of ours on the LAN, its picture comes through
+            # Home Assistant (kachel.picture_link); an ESP32 screen of the same group keeps the link as it is.
+            tablet = next((screen for screen in group if kachel_proxy.is_kachel(screen)), None)
+            outside = await kachel_proxy.one(self, tablet, url, picture_links.LINK_SECONDS) if url and tablet else url
+            messages = {screen['id']: {**message, 'u': outside} if kachel_proxy.is_kachel(screen) else message for screen in group}
+            results = await asyncio.gather(*(self.send_auxiliary(screen['id'], messages[screen['id']], self.transport(screen['id'], screen), scopes.get(screen['id'], {})) for screen in group),
                                            return_exceptions=True)
             failed = sum(isinstance(result, BaseException) for result in results)
             LOG.info('Alert image of %s: %d of %d screens%s', camera, len(group) - failed, len(group), '' if url else ' (no image)')
@@ -4504,7 +4510,8 @@ class Manager:
             return None
         sound = bool((self.caps_of_screen(screen) or {}).get('speaker'))
         token = self.live.link(camera, None, sound=sound, screen=screen['id'], turn=self.picture_turn_of(screen['id']))
-        return f'{base}/camera/{token}.mjpeg'
+        # Kachel Manager 0.3.37: through Home Assistant for a Kachel device (kachel_proxy); unchanged for any other.
+        return await kachel_proxy.one(self, screen, f'{base}/camera/{token}.mjpeg', live_stream.LINK_SECONDS)
 
     async def doorbell_talk(self, screen, camera):
         """The Talk link of `camera` for the ring's view on `screen`, or None when the view has no Talk key: a screen without
@@ -4514,7 +4521,11 @@ class Manager:
         if not (self.caps_of_screen(screen) or {}).get('microphone') or not talks:
             return None
         base = await self.link_base(screen)
-        return f'{base}/camera/{self.talks.link(camera, screen=screen["id"], turned=self.door_switch(camera))}/talk' if base else None
+        if not base:
+            return None
+        # Kachel Manager 0.3.37: a Kachel device's voice comes through Home Assistant (kachel.picture_link, integration 0.8.5).
+        url = f'{base}/camera/{self.talks.link(camera, screen=screen["id"], turned=self.door_switch(camera))}/talk'
+        return await kachel_proxy.one(self, screen, url, talk_bridge.LINK_SECONDS)
 
     def door_switch(self, camera):
         """The doorbell's Talk is always switched: while someone speaks at the door the screen's microphone goes down, so the
@@ -4805,11 +4816,12 @@ class Manager:
                     video = out.video and out.peer not in self.call_cameras_off and peer.get('films')
                     source = (screen_source.PREFIX if video else screen_source.VOICE_PREFIX) + out.peer
                     token = self.live.link(source, None, sound=True, screen=mine['screen']['id'], turn=self.picture_turn_of(mine['screen']['id']), talk=True, cover=True)
-                    message['l'] = f'{base}/camera/{token}.mjpeg'
+                    # Kachel Manager 0.3.37: a Kachel device's call through Home Assistant (kachel_proxy), each link by itself.
+                    message['l'] = await kachel_proxy.one(self, mine['screen'], f'{base}/camera/{token}.mjpeg', live_stream.LINK_SECONDS)
                     message['vd'] = int(bool(video))
                     message['pc'] = int(bool(video))
                     talk = self.talks.link(f'call:{out.node}', screen=mine['screen']['id'], into=self.call_voice_to(out.node, out.key, known))
-                    message['tk'] = f'{base}/camera/{talk}/talk'
+                    message['tk'] = await kachel_proxy.one(self, mine['screen'], f'{base}/camera/{talk}/talk', talk_bridge.LINK_SECONDS)
                     # The call's voice switching and echo cancelling, for the small keys (docs/CALLS.md, "Echo").
                     switch = self.call_switch(out.key, known)
                     if switch is not None:

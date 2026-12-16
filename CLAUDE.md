@@ -262,6 +262,10 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   kommen Standbild/Livebild einer `camera.*` über `kachel.camera_link` (`ha_link`, 300 s/600 s), alter Weg nur ohne die Aktion. Tests `DoorbellCamera`,
   `HomeAssistantLinks`
   in `tests/test_kachel_ask.py`.
+- **Bildlinks über HA** (16.12., 0.3.36, Philip „B“, Vorschlag an `kachel-verbindung-plugin` im Postfach `…-bildlinks-proxy.md`):
+  `kachel_proxy.py` ruft `kachel.manager_proxy` {address: `http://<Hostname>:8098`} (Start, alle 10 min, sonst jede Minute) und merkt sich
+  `base` (`<HA>/api/kachel/km`); `Manager.link_base` gibt sie Kachel-Geräten (`is_kachel`). Die Integration leitet `/api/kachel/km/camera/<token>…`
+  an den Bild-Port im Container weiter. Ohne die Aktion: alter Weg. Test `tests/test_kachel_proxy.py`.
 - **W6 P3 Kalender** (15.12., 0.3.24): `x.cal.c` trägt für Kachel-Tablets (`functions`) je Kalender `[Farbe, Name, Entität]`
   (`calendar_feed.card(entities=…)`), ESP-Bildschirme weiter `[Farbe, Name]`.
 - **W6 P4 Quellen** (15.12.): `kachel_sources.VERBS` (turn_on/off, open/close/stop, lock/unlock, select mit `value` aus `options`, ab 0.3.23 `temperature` für climate mit

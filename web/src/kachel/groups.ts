@@ -18,20 +18,22 @@ const BY_DOMAIN: Record<string, KeyGroup> = {
   todo: "family", calendar: "family", person: "family",
 };
 export function keyGroup(source: { key: string; domains: string[] }): KeyGroup {
+  // B7: the parcels' calendars (parcel_cal, parcel_cal_2, …) go with the front door.
+  if (/^parcel_cal(_\d+)?$/.test(source.key)) return "house";
   return BY_KEY[source.key] || BY_DOMAIN[source.domains[0]] || "other";
 }
 
 /** The groups of the extras (Functions → Extras), as IDEEN.md has them. */
 export const EXTRA_GROUPS: { group: string; ideas: string[] }[] = [
   { group: "everyday", ideas: ["morning", "leave", "shopping", "bins_eve", "birthdays", "guest_wifi"] },
-  { group: "house", ideas: ["window_open", "door_cam", "welcome_back", "rain_soon"] },
+  { group: "house", ideas: ["window_open", "door_cam", "welcome_back", "rain_soon", "parcel_brief"] },
   { group: "energy", ideas: ["pv_light", "charge_plan", "month_review"] },
   { group: "tablet", ideas: ["photo_frame"] },
 ];
 /** The keys an idea needs on the tablet (its sources): one not chosen is said in the idea's line. */
 export const IDEA_KEYS: Record<string, string[]> = {
   shopping: ["shopping"], birthdays: ["birthdays"], window_open: ["window_open"], door_cam: ["door_cam"],
-  pv_light: ["pv_grid", "pv_tariff"], charge_plan: ["charge_plan"],
+  pv_light: ["pv_grid", "pv_tariff"], charge_plan: ["charge_plan"], parcel_brief: ["parcel_cal"],
 };
 
 /** The tablet's screen settings (kachel_device.SECTIONS "screen") in sub-groups instead of 17 rows. */

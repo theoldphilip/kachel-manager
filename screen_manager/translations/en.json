@@ -5256,6 +5256,13 @@
           "none": "No folder chosen",
           "pick": "Choose folder",
           "clear": "No folder"
+        },
+        "parcel_brief": {
+          "title": "Parcel briefing",
+          "about": "When the doorbell rings while the parcel calendar expects a delivery today, the doorbell notice says \"Parcel expected\". In the evening a card \"Parcels today\", only when there are some. No sound, nothing at night.",
+          "doorbell": "\"Parcel expected\" when the doorbell rings",
+          "evening": "Evening list \"Parcels today\"",
+          "at": "Time of the evening list"
         }
       },
       "topic_sections": {

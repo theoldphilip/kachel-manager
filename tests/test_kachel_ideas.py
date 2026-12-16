@@ -63,7 +63,7 @@ class HA:
 
 OFFERED = [{'key': k, 'name': {}, 'domains': d, 'device_class': [], 'required': False} for k, d in (
     ('shopping', ['todo']), ('birthdays', ['calendar']), ('door_cam', ['camera']), ('charge_plan', ['select', 'sensor']),
-    ('car_energy', ['sensor']), ('garage', ['cover']))]
+    ('car_energy', ['sensor']), ('garage', ['cover']), ('parcel_cal', ['calendar']), ('parcel_cal_2', ['calendar']), ('parcel_cal_3', ['calendar']))]
 
 
 class Manager:
@@ -75,7 +75,7 @@ class Manager:
         self.kachel_sources.chosen['text.wz'] = {'sources': {
             'shopping': 'todo.einkauf', 'birthdays': 'calendar.geburtstage', 'door_cam': 'camera.haustuer',
             'charge_plan': 'select.evcc_wallbox_vehicle_name', 'car_energy': 'sensor.evcc_stat_total_charged_kwh',
-            'garage': 'cover.garage'}, 'room': None}
+            'garage': 'cover.garage', 'parcel_cal': 'calendar.dhl', 'parcel_cal_2': 'calendar.dpd'}, 'room': None}
         self.kachel_functions = kf.Functions(folder)
         self.kachel_guest_wifi = ki.GuestWifi(folder)
         self.page_senders = {'text.wz': Sender()}
@@ -111,7 +111,7 @@ class Base(unittest.TestCase):
 
 class ExtrasOfTheBuild(unittest.TestCase):
     KEYS = ['shopping', 'bins_eve', 'birthdays', 'guest_wifi', 'window_open', 'door_cam', 'welcome_back', 'rain_soon',
-            'pv_light', 'charge_plan', 'month_review', 'photo_frame']
+            'pv_light', 'charge_plan', 'month_review', 'photo_frame', 'parcel_brief']
 
     def test_twelve_new_ideas_each_on_or_off(self):
         self.assertEqual([idea for idea, _ in ke.IDEAS], ['morning', 'leave', *self.KEYS])
@@ -213,9 +213,9 @@ class Events(Base):
         msg = ask(self.m, 'events', {'source': 'birthdays', 'from': '2026-12-15', 'days': 2})
         self.assertTrue(msg['ok'], msg)
         self.assertEqual(msg['data'], {'events': [
-            {'summary': 'Anna', 'start': '2026-12-15', 'end': '2026-12-16', 'all_day': True},
-            {'summary': 'Oma 80', 'start': '2026-12-16', 'end': '2026-12-17', 'all_day': True},
-            {'summary': 'Feier', 'start': '2026-12-16T18:00+01:00', 'end': '2026-12-16T22:00+01:00', 'all_day': False}]})
+            {'summary': 'Anna', 'start': '2026-12-15', 'end': '2026-12-16', 'all_day': True, 'source': 'birthdays', 'status': ''},
+            {'summary': 'Oma 80', 'start': '2026-12-16', 'end': '2026-12-17', 'all_day': True, 'source': 'birthdays', 'status': ''},
+            {'summary': 'Feier', 'start': '2026-12-16T18:00+01:00', 'end': '2026-12-16T22:00+01:00', 'all_day': False, 'source': 'birthdays', 'status': ''}]})
         start = self.m.ha.asked[-1][1]['start']
         self.assertEqual((start.isoformat(), self.m.ha.asked[-1][1]['end'] - start), ('2026-12-15T00:00:00+01:00', timedelta(days=2)))
 
@@ -227,6 +227,28 @@ class Events(Base):
         self.assertTrue(all(len(e['summary']) == 80 for e in msg['data']['events']))
         for args, word in (({'source': 'garage'}, 'source'), ({'source': 'birthdays', 'days': 8}, 'days'), ({'source': 'birthdays', 'from': '15.12.'}, 'from')):
             self.assertEqual(ask(self.m, 'events', args)['error'], word, args)
+
+
+class ParcelCalendars(Base):
+    def test_several_calendars_at_once_each_row_with_its_source(self):
+        self.m.ha.answers['events'] = {'calendar.dhl': [{'summary': 'DHL Zustellung', 'start': '2026-12-16T14:00:00+01:00', 'end': '2026-12-16T16:00:00+01:00',
+                                                         'description': 'Sendung 00340434\nStatus: Out_For_Delivery\nAbsender: Shop'}],
+                                       'calendar.dpd': [{'summary': 'DPD', 'start': '2026-12-16T10:00:00+01:00', 'end': '2026-12-16T11:00:00+01:00'}]}
+        msg = ask(self.m, 'events', {'source': ['parcel_cal', 'parcel_cal_2', 'parcel_cal_3'], 'from': '2026-12-16'})
+        self.assertTrue(msg['ok'], msg)
+        self.assertEqual([(e['summary'], e['source'], e['status']) for e in msg['data']['events']],
+                         [('DPD', 'parcel_cal_2', ''), ('DHL Zustellung', 'parcel_cal', 'out_for_delivery')])
+        self.assertNotIn('description', msg['data']['events'][1])
+        self.assertEqual(sorted(self.m.ha.asked[-1][1]['entities']), ['calendar.dhl', 'calendar.dpd'])
+        self.assertEqual(ask(self.m, 'events', {'source': ['parcel_cal_3']})['error'], 'source')
+        self.assertEqual(ask(self.m, 'events', {'source': []})['error'], 'source')
+
+    def test_the_briefing_is_an_idea_with_its_time(self):
+        self.assertEqual(ke.full(None, ['parcel_brief']), {'parcel_brief': {'on': True, 'doorbell': True, 'evening': True}})
+        self.assertEqual(ke.clean_values({'parcel_brief': {'at': '18:00'}}), None)
+        self.assertEqual(ke.clean_values({'parcel_brief': {'at': '19:30'}}), {'parcel_brief': {'at': '19:30'}})
+        with self.assertRaises(ValueError):
+            ke.clean_values({'parcel_brief': {'at': '23:00'}})
 
 
 class DoorCamera(Base):

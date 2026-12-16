@@ -1,3 +1,11 @@
+## Kachel Manager 0.3.33
+
+- **Paket-Briefing (B7).** Neues Extra unter „Haus & Sicherheit“ mit zwei Schaltern:
+  - Klingelt es, während laut Paket-Kalender heute ein Paket kommt, steht beim Klingel-Hinweis „Paket erwartet“.
+  - Abends erscheint die Karte „Pakete heute“, aber nur, wenn es welche gibt. Die Uhrzeit ist einstellbar, Standard 18:00.
+  - Kein Ton, nachts nichts. Es erscheint, sobald das Tablet die Idee anbietet (Wohnzimmer ab Kachel OS 4.0.1-b16).
+- **Paket-Kalender als Tasten:** bis zu drei Kalender (`parcel_cal`, `parcel_cal_2`, `parcel_cal_3`) in der Gruppe „Haus & Türen“. Das Tablet fragt die Termine aller gewählten Paket-Kalender auf einmal ab. Den Stand der Sendung (zugestellt, in Zustellung, unterwegs) liest der Kachel Manager aus der Zeile „Status: …“ des Termins.
+
 ## Kachel Manager 0.3.32
 
 - **Entity-IDs sichtbar.** Jede Auswahl einer Entität (Tasten, Meldungen, Warnungen, Anwesenheit, Gute-Nacht-Check, Spezialanzeigen) zeigt unter dem Namen klein und grau die Entity-ID, im Feld und in der Liste. Die Liste hat ein Suchfeld, das auch die ID findet (z. B. „evcc_grid“). Ein kleiner Knopf neben dem Feld kopiert die ID.

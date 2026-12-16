@@ -303,6 +303,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   muss in HA existieren; Gäste-WLAN nie. Log „gesetzt über HA-Aktion“. Kein Integrations-Dienst (die Integration gehört `kachel-verbindung`).
   Editor: `web/src/kachel/EntitySelect.vue` (Name + Entity-ID grau, Suche auch per ID, ID kopieren) statt `UiSelect` in allen Entitäts-Auswahlen.
   Tests `tests/test_kachel_config.py`, `web/tests/kachel-entity-select.spec.ts`.
+- **B7 Paket-Briefing** (16.12., 0.3.33, Format mit `wohnzimmer-app`, Postfach `…-b7-paket-formate.md`): Idee `parcel_brief` (Unterpunkte
+  `doorbell`, `evening`; Wert `at` 18:00, 12:00–22:00), Quellen `parcel_cal`, `parcel_cal_2`, `parcel_cal_3` (Gruppe Haus & Türen). Ask `events` nimmt
+  `source` auch als Liste; jede Zeile trägt `source` und `status` (aus „Status: …“ der description, klein, sonst ""). Test `tests/test_kachel_ideas.py`.
 - **W6 P5 Fragen** (15.12.): `kachel_check.py` – `screen_ask` `check` (Lichter/Rollläden/Schloss/Öffnungen der eigenen Seiten +
   `functions.check.extra` Fernseher/Geräte; `{items:[{entity,name,state,kind,ok,changed?}], actions}`; `action` je Art oder `all`)
   und `travel` (`waze_travel_time.get_travel_times` ab den Koordinaten von `zone.home`, 10 min je Ziel; ab 0.3.26 bei Fehlschlag

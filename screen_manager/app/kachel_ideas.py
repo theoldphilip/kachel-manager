@@ -69,9 +69,29 @@ def _when(value, tz):
     return at, at.isoformat(timespec='minutes'), False
 
 
+_STATUS = re.compile(r'^\s*status\s*:\s*([A-Za-z_]{1,32})\s*$', re.I | re.M)
+
+
+def _status(description):
+    """B7 (format with wohnzimmer-app, 2026-12-16): the parcel calendars' "Status: delivered|out_for_delivery|in_transit…" line
+    of an event's description, in small letters; "" without one. The rest of the description stays here."""
+    found = _STATUS.search(description) if isinstance(description, str) else None
+    return found.group(1).lower() if found else ''
+
+
 async def events(manager, inbox, args):
-    entity = _chosen(manager, inbox, args.get('source'), ('calendar',))
-    if entity is None:
+    # B7 (0.3.33): `source` may be a list (the parcels' calendars parcel_cal, parcel_cal_2, …): the events of each chosen
+    # one together, each row with its source's key; a key without a calendar is left out, none at all is `source`.
+    keys = args.get('source')
+    keys = keys if isinstance(keys, list) else [keys]
+    if not keys or len(keys) > 8:
+        raise ValueError('source')
+    chosen = {}
+    for key in keys:
+        entity = _chosen(manager, inbox, key, ('calendar',)) if isinstance(key, str) else None
+        if entity is not None:
+            chosen.setdefault(entity, key)
+    if not chosen:
         raise ValueError('source')
     tz = _tz(manager)
     first = args.get('from')
@@ -89,11 +109,11 @@ async def events(manager, inbox, args):
         raise ValueError('days')
     start = datetime(day.year, day.month, day.day, tzinfo=tz)
     try:
-        found = (await manager.ha.events([entity], start, start + timedelta(days=days))).get(entity) or []
+        found_by = await manager.ha.events(list(chosen), start, start + timedelta(days=days))
     except Exception:  # noqa: BLE001 - Home Assistant away, a calendar that does not answer
         raise ValueError('entity') from None
     rows = []
-    for event in found:
+    for event, key in [(event, key) for entity, key in chosen.items() for event in (found_by.get(entity) or [])]:
         if not isinstance(event, dict):
             continue
         try:
@@ -102,7 +122,8 @@ async def events(manager, inbox, args):
         except (TypeError, ValueError):
             continue
         summary = str(event.get('summary') or '').strip()
-        rows.append((begin, {'summary': summary[:SUMMARY], 'start': begin_text, 'end': end_text, 'all_day': all_day}))
+        rows.append((begin, {'summary': summary[:SUMMARY], 'start': begin_text, 'end': end_text, 'all_day': all_day, 'source': key,
+                             'status': _status(event.get('description'))}))
     rows.sort(key=lambda row: row[0])
     out = [row for _, row in rows]
     more = len(out) > MAX_EVENTS

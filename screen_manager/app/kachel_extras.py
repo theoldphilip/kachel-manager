@@ -28,6 +28,8 @@ IDEAS = (
     ('charge_plan', ()),
     ('month_review', ()),
     ('photo_frame', ()),
+    # B7 (Philip 2026-12-16 "Ja"): the parcels' briefing – a note at the doorbell when a parcel is due today, the evening's list.
+    ('parcel_brief', ('doorbell', 'evening')),
 )
 SUBS = dict(IDEAS)
 
@@ -35,6 +37,7 @@ SUBS = dict(IDEAS)
 # are only values set and not the default; the tablet takes its default for one that is missing.
 VALUES = {
     'bins_eve': {'at': ('time', '19:00', '15:00', '22:00')},
+    'parcel_brief': {'at': ('time', '18:00', '12:00', '22:00')},
     'window_open': {'minutes': ('int', 30, 5, 240), 'below': ('number', 12, -20, 30)},
     'pv_light': {'green_w': ('int', 1500, 0, 20000), 'yellow_w': ('int', 300, 0, 20000), 'cheap': ('number', 0.20, 0, 1)},
 }

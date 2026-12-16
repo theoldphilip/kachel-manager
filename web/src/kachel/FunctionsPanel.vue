@@ -277,11 +277,14 @@ const EXTRAS: { key: string; subs: string[] }[] = [
   // The ideas' build (0.3.30, Philip 2026-12-15 20:14).
   ...["shopping", "bins_eve", "birthdays", "guest_wifi", "window_open", "door_cam", "welcome_back", "rain_soon", "pv_light",
     "charge_plan", "month_review", "photo_frame"].map((key) => ({ key, subs: [] })),
+  // B7 the parcels' briefing (0.3.33, Philip 2026-12-16).
+  { key: "parcel_brief", subs: ["doorbell", "evening"] },
 ];
 // The values of an idea (kachel_extras.VALUES): kept only when set and not the default; the tablet takes its default.
 type ExtraValue = { name: string; kind: "time" | "int" | "number"; def: string | number; min: string | number; max: string | number; step?: number; unit?: string };
 const VALUES: Record<string, ExtraValue[]> = {
   bins_eve: [{ name: "at", kind: "time", def: "19:00", min: "15:00", max: "22:00" }],
+  parcel_brief: [{ name: "at", kind: "time", def: "18:00", min: "12:00", max: "22:00" }],
   window_open: [{ name: "minutes", kind: "int", def: 30, min: 5, max: 240, unit: "min" }, { name: "below", kind: "number", def: 12, min: -20, max: 30, step: 0.5, unit: "°C" }],
   pv_light: [{ name: "green_w", kind: "int", def: 1500, min: 0, max: 20000, step: 100, unit: "W" }, { name: "yellow_w", kind: "int", def: 300, min: 0, max: 20000, step: 100, unit: "W" },
     { name: "cheap", kind: "number", def: 0.2, min: 0, max: 1, step: 0.01, unit: "€/kWh" }],

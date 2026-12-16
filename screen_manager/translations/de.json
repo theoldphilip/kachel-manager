@@ -5256,6 +5256,13 @@
           "none": "Kein Ordner gewählt",
           "pick": "Ordner wählen",
           "clear": "Keinen Ordner"
+        },
+        "parcel_brief": {
+          "title": "Paket-Briefing",
+          "about": "Klingelt es, während laut Paket-Kalender heute ein Paket kommt, zeigt der Klingel-Hinweis „Paket erwartet“. Abends eine Karte „Pakete heute“, nur wenn es welche gibt. Ohne Ton, nachts nichts.",
+          "doorbell": "„Paket erwartet“ beim Klingeln",
+          "evening": "Abendliste „Pakete heute“",
+          "at": "Uhrzeit der Abendliste"
         }
       },
       "topic_sections": {

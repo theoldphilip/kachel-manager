@@ -41,6 +41,9 @@ describe("the groups", () => {
     expect(keyGroup(source("pool_cover", ["cover"]))).toBe("house");
     expect(keyGroup(source("chores", ["todo"]))).toBe("family");
     expect(keyGroup(source("tv", ["media_player"]))).toBe("other");
+    // B7: every parcel calendar goes with the front door.
+    expect(keyGroup(source("parcel_cal", ["calendar"]))).toBe("house");
+    expect(keyGroup(source("parcel_cal_3", ["calendar"]))).toBe("house");
   });
 
   it("keep every row of a section, in its order, what no group names under More", () => {

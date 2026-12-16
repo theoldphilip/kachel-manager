@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.34
+
+- **Fehler behoben: Klingelbild verweigert.** Beim Klingeln zeigte das Wohnzimmer-Tablet statt des Bildes „picture refused (entity)“, wenn die Klingel über Funktionen → Meldungen eingerichtet ist und die Kamera auf keiner Seite liegt. Jetzt darf das Tablet auch die Kameras zeigen, die zu seiner eigenen Klingel gehören (gleiches Gerät in Home Assistant, z. B. Doorbird), und jede Kamera, die als Taste gewählt ist (z. B. Haustür-Kamera). Andere Kameras bleiben gesperrt. Das gilt für das Standbild und das Livebild, egal ob das Tablet die Kamera über die Taste (`source`) oder über die Entität anfragt.
+
 ## Kachel Manager 0.3.33
 
 - **Paket-Briefing (B7).** Neues Extra unter „Haus & Sicherheit“ mit zwei Schaltern:

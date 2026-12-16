@@ -176,5 +176,54 @@ class TodoAsk(unittest.TestCase):
         self.assertEqual((msg['ok'], msg['error']), (False, 'entity'))
 
 
+class DoorbellCamera(unittest.TestCase):
+    """0.3.34 (T510 16.12.): the doorbell the tablet watches itself (notices.doorbell) brings no alert camera, and the camera
+    is on none of its pages: its picture must come all the same, as must a camera chosen as one of its sources."""
+
+    def manager(self, folder, sources=None, bell='event.doorbird_doorbell'):
+        import kachel_functions
+        m = Manager()
+        m.ha = type('HA', (), {'registry': [
+            {'entity_id': 'event.doorbird_doorbell', 'device_id': 'doorbird'}, {'entity_id': 'camera.doorbird_live', 'device_id': 'doorbird'},
+            {'entity_id': 'camera.garage', 'device_id': 'garage'}]})()
+        m.kachel_sources = kachel_sources.Sources(folder)
+        m.kachel_sources.chosen['text.wz'] = {'sources': sources or {}, 'room': None}
+        m.kachel_functions = kachel_functions.Functions(folder)
+        if bell:
+            m.kachel_functions.put('text.wz', {'notices': {'doorbell': bell}})
+        return m
+
+    def setUp(self):
+        import tempfile
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def test_the_camera_of_the_watched_doorbell_shows(self):
+        m = self.manager(self.folder.name)
+        _, msg = ask(m, id='d1', what='live', args={'entity': 'camera.doorbird_live'})
+        self.assertTrue(msg['ok'], msg)
+        self.assertTrue(ka.may_show(m, 'text.wz', 'camera.doorbird_live'))
+        self.assertFalse(ka.may_show(m, 'text.wz', 'camera.garage'), 'another device\'s camera stays refused')
+
+    def test_still_and_live_of_the_chosen_door_cam_by_source_or_by_entity(self):
+        """The T510's case (zentrale 16.12.): source.door_cam = camera.doorbird_live, on no page, no alert camera."""
+        m = self.manager(self.folder.name, sources={'door_cam': 'camera.doorbird_live'}, bell=None)
+        m.kachel_sources.offered['text.wz'] = {'kind': 'tiles', 'sources': [{'key': 'door_cam', 'domains': ['camera']}]}
+        for what in ('picture', 'live'):
+            for args in ({'source': 'door_cam'}, {'entity': 'camera.doorbird_live'}, {'source': 'door_cam', 'entity': 'camera.doorbird_live'}):
+                _, msg = ask(m, id='d2', what=what, args=args)
+                self.assertTrue(msg['ok'], (what, args, msg))
+            _, msg = ask(m, id='d3', what=what, args={'source': 'door_cam', 'entity': 'camera.garage'})
+            self.assertEqual((msg['ok'], msg['error']), (False, 'entity'), what)
+            _, msg = ask(m, id='d4', what=what, args={'entity': 'camera.garage'})
+            self.assertEqual((msg['ok'], msg['error']), (False, 'entity'), what)
+
+    def test_a_camera_chosen_as_a_source_shows(self):
+        m = self.manager(self.folder.name, sources={'door_cam': 'camera.garage', 'garage': 'cover.garage'}, bell=None)
+        self.assertTrue(ka.may_show(m, 'text.wz', 'camera.garage'))
+        self.assertFalse(ka.may_show(m, 'text.wz', 'camera.doorbird_live'))
+        self.assertFalse(ka.may_show(m, 'text.wz', 'cover.garage'))
+
+
 if __name__ == '__main__':
     unittest.main()

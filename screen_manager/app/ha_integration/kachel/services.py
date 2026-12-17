@@ -2,6 +2,9 @@
 
 - **Actions into the device:** each action echod offers (for example `screen_message`, `show_alert`) becomes
   `kachel.<node>_<action>`, answering where echod answers (`screen_message`: the Kachel Manager's protocol 2).
+  They are kept (0.8.6, as ESPHome keeps them): registered again from storage as the entry loads, so they
+  are there while the device is away (after a restart of Home Assistant, a flat battery); called then, they
+  say "<device> is not connected" instead of Home Assistant's "action not found".
 - **Events from the device:** echod sends `esphome.screen_*`; they go on the bus as `kachel.screen_*`, with the
   Home Assistant device id, data unchanged (agreed with kachel-manager-addon, 2026-11-19).
 - **Actions from the device:** performed when the entry's option `allow_service_calls` is on (Philip: default
@@ -48,6 +51,7 @@ from homeassistant.helpers.issue_registry import (
 )
 from homeassistant.helpers.json import json_bytes
 from homeassistant.helpers.service import async_set_service_schema
+from homeassistant.helpers.storage import Store
 from homeassistant.util.json import json_loads_object
 import probatio
 
@@ -211,6 +215,58 @@ def _register(hass: HomeAssistant, data: KachelData, node: str, service: UserSer
     return True
 
 
+_STORE_VERSION = 1
+# A change of the device's actions is written after this many seconds (several in a row: once).
+_SAVE_DELAY = 1
+
+
+def actions_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    """Where one entry's actions are kept: .storage/kachel.actions.<entry id>."""
+    return Store(hass, _STORE_VERSION, f"{DOMAIN}.actions.{entry_id}")
+
+
+async def async_restore_device_actions(hass: HomeAssistant, data: KachelData) -> None:
+    """Offer the actions the device had when it was last connected, before it connects again."""
+    if data.actions_store is None:
+        return
+    stored = await data.actions_store.async_load()
+    if not isinstance(stored, dict) or not isinstance(node := stored.get("node"), str) or not node:
+        return
+    keep: dict[str, UserService] = {}
+    for raw in stored.get("services") or []:
+        try:
+            service = UserService.from_dict(raw)
+        except (TypeError, ValueError, KeyError) as err:
+            _LOGGER.debug("Kachel: a kept action could not be read: %s", err)
+            continue
+        if not service.name:
+            continue
+        name = action_name(node, service)
+        if hass.services.has_service(DOMAIN, name):
+            continue  # another entry's (the same device twice): theirs stays
+        if _register(hass, data, node, service):
+            keep[name] = service
+    data.services = keep
+    data.actions_node = node
+    _LOGGER.debug("Kachel %s: %d actions kept from the last connection", data.name, len(keep))
+
+
+@callback
+def _async_save_actions(data: KachelData, node: str) -> None:
+    if data.actions_store is None:
+        return
+    services = list(data.services.values())
+    data.actions_store.async_delay_save(
+        lambda: {"node": node, "services": [service.to_dict() for service in services]},
+        _SAVE_DELAY,
+    )
+
+
+async def async_remove_stored_actions(hass: HomeAssistant, entry_id: str) -> None:
+    """A deleted entry's kept actions go too."""
+    await actions_store(hass, entry_id).async_remove()
+
+
 @callback
 def async_setup_device_actions(
     hass: HomeAssistant, data: KachelData, services: list[UserService]
@@ -231,7 +287,11 @@ def async_setup_device_actions(
             keep[name] = service
     for name in old:
         hass.services.async_remove(DOMAIN, name)
+    changed = keep != data.services or data.actions_node != node
     data.services = keep
+    if changed:
+        data.actions_node = node
+        _async_save_actions(data, node)
 
 
 @callback

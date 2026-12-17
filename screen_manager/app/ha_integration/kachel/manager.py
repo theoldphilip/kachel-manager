@@ -98,6 +98,12 @@ class KachelData:
     availability_listeners: list[Callable[[], None]] = field(default_factory=list)
     # The device's actions, by name in Home Assistant (services.py).
     services: dict[str, UserService] = field(default_factory=dict)
+    # The entry's title, the device's name in messages before it ever connected since Home Assistant started.
+    title: str = ""
+    # Where the device's actions are kept between starts of Home Assistant (services.py, 0.8.6).
+    actions_store: Any = None
+    # The node the kept actions are named after (services.py).
+    actions_node: str = ""
     # The device in Home Assistant's device registry (for events: device_id).
     main_device_id: str | None = None
     # Undone when the connection ends (state forwarding).
@@ -137,7 +143,7 @@ class KachelData:
     def name(self) -> str:
         """The device's name for messages."""
         if self.device_info is None:
-            return "Kachel device"
+            return self.title or "Kachel device"
         return self.device_info.friendly_name or self.device_info.name
 
     @property

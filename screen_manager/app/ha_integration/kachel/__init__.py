@@ -18,7 +18,12 @@ from .bluetooth import async_remove_entry_scanner
 from .const import CONF_ADOPTION_ID, DOMAIN
 from .manager import KachelData, KachelManager, async_zeroconf, client_from_entry
 from .media_flow import MediaFlow
-from .services import async_remove_device_actions
+from .services import (
+    actions_store,
+    async_remove_device_actions,
+    async_remove_stored_actions,
+    async_restore_device_actions,
+)
 
 PLATFORMS: list[Platform] = [
     Platform.ASSIST_SATELLITE,
@@ -55,8 +60,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: KachelConfigEntry) -> bo
     data = KachelData(
         client=client_from_entry(entry, zeroconf_instance, hass.config.time_zone),
         adoption_id=entry.data.get(CONF_ADOPTION_ID, ""),
+        title=entry.title,
+        actions_store=actions_store(hass, entry.entry_id),
     )
     entry.runtime_data = data
+    # The device's actions from the last time it was connected, there from now on (0.8.6): an automation that
+    # calls one while the device is away gets "not connected", not "action not found" (and no repair issue).
+    await async_restore_device_actions(hass, data)
     data.media_flow = MediaFlow(hass, entry, data)
     data.media_flow.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -77,3 +87,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: KachelConfigEntry) -> b
 async def async_remove_entry(hass: HomeAssistant, entry: KachelConfigEntry) -> None:
     """A deleted device leaves nothing behind: its Bluetooth scanner goes with it."""
     async_remove_entry_scanner(hass, entry)
+    await async_remove_stored_actions(hass, entry.entry_id)

@@ -1,3 +1,7 @@
+## Kachel Manager 0.3.40
+
+- **Kachel-Integration 0.8.6** liegt bei. Die Aktionen eines Geräts bleiben nach einem Neustart von Home Assistant erhalten. Ist das Gerät offline, meldet die Aktion „nicht verbunden“ statt „nicht gefunden“. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant neu starten.
+
 ## Kachel Manager 0.3.39
 
 - **Fehler behoben: Die Wege über Home Assistant aus 0.3.36–0.3.38 griffen nicht.** Der Kachel Manager hat Kachel-Tablets an der falschen Stelle erkannt. Darum blieben Livebild, Klingel, Hinweis-Bild, Anruf und Gegensprechen beim alten Weg, und das Livebild kam aus dem langsamen Bildstrom von Home Assistant. Jetzt erkennt er jedes Gerät mit „Kachel inbox“ oder „Kachel version“.

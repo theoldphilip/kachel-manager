@@ -28,8 +28,13 @@ def address():
 
 
 def is_kachel(screen):
+    """0.3.39 (T510 17.12.: `live` fell back to camera_link): `kachel`/`kachel_kind` sit only on the editor's copies
+    (light_payload); `Manager.screen(inbox)` carries the inbox ("Kachel inbox" → `text.<node>_kachel_inbox`) and the
+    "Kachel version" sensor (`kachel_version`, core) instead."""
     screen = screen or {}
-    return bool(screen.get('kachel') or screen.get('kachel_kind') or str(screen.get('id') or '').startswith('kachel:'))
+    ident = str(screen.get('id') or '')
+    return bool(screen.get('kachel') or screen.get('kachel_kind') or screen.get('kachel_version')
+                or ident.startswith('kachel:') or ident.endswith('_kachel_inbox'))
 
 
 def offered(manager):

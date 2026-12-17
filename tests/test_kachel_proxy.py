@@ -8,7 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
 import kachel_proxy as kp  # noqa: E402
 
-TABLET = {'id': 'text.wz_kachel_inbox', 'kachel': {'board': 'gta3xl'}}
+TABLET = {'id': 'text.wohnzimmer_display_seiten_kachel_inbox', 'ip': '172.30.200.40'}  # as Manager.screen gives it (no kachel flag)
 BARE = {'id': 'kachel:abc', 'kachel_kind': 'special'}
 ESP = {'id': 'text.esp32_screen'}
 
@@ -40,6 +40,12 @@ def run(coro):
 
 
 class Proxy(unittest.TestCase):
+    def test_a_screen_as_the_manager_holds_it_is_a_kachel_device(self):
+        # T510 17.12.: Manager.screen(inbox) has neither `kachel` nor `kachel_kind` (only the editor's copies).
+        self.assertTrue(kp.is_kachel({'id': 'text.wohnzimmer_display_seiten_kachel_inbox', 'ip': '172.30.200.40'}))
+        self.assertTrue(kp.is_kachel({'id': 'text.x', 'kachel_version': '4.0.1-b22'}))
+        self.assertFalse(kp.is_kachel({'id': 'text.esp32_screen', 'kachel_version': None}))
+
     def test_a_kachel_devices_links_go_through_home_assistant_with_our_own_address(self):
         m = Manager(HA())
         urls = ['http://192.168.1.2:8098/camera/' + 'a' * 24 + '.jpg', 'http://192.168.1.2:8098/camera/' + 'b' * 24 + '.mjpeg']
@@ -101,6 +107,27 @@ class Ways(unittest.TestCase):
         self.assertEqual(msg['data'], {'url': 'http://ha:8123/api/kachel/picture/R0.mjpeg', 'seconds': 60})
         self.assertEqual(m.ha.calls, [('kachel.picture_link', {'urls': ['http://km:8098/camera/' + 'T' * 24 + '.mjpeg'], 'seconds': 60})])
         self.assertEqual(m.live.made[0][:2], ('camera.garten', (1920, 1200)))
+
+    def test_the_t510_as_the_manager_holds_it_gets_our_own_live_stream(self):
+        """T510 17.12.: the screen as Manager.screen(inbox) gives it – the inbox, its address, its Kachel version, no
+        `kachel`/`kachel_kind` (those sit only on the editor's copies) – must still get our own stream through picture_link."""
+        import kachel_ask as ka
+        import kachel_sources
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_kachel_ask import Manager as AskManager
+        inbox = 'text.wohnzimmer_display_seiten_kachel_inbox'
+        m = AskManager()
+        m.page_senders = {inbox: m.page_senders['text.wz']}
+        m.layouts = {inbox: m.layouts['text.wz']}
+        m.ha = HA()
+        m.screen = lambda i: {'id': i, 'ip': '172.30.200.40', 'node': 'wohnzimmer_display_seiten', 'kachel_version': '4.0.1-b22'}
+        with mock.patch.object(kachel_sources, 'screen_of_device', lambda m, d: inbox), \
+                mock.patch.object(kp.socket, 'gethostname', return_value='8d4b84c9-kachel-manager'):
+            asyncio.run(ka.answer(m, {'device_id': 'dev1', 'id': 'r1', 'what': 'live', 'args': {'entity': 'camera.garten'}}))
+        msg = m.page_senders[inbox].sent[-1][0]
+        self.assertEqual(msg['data'], {'url': 'http://ha:8123/api/kachel/picture/R0.mjpeg', 'seconds': 60})
+        self.assertEqual(m.ha.calls[0][0], 'kachel.picture_link')
+        self.assertEqual(m.ha.calls[0][1]['urls'][0].split('/camera/')[0], 'http://8d4b84c9-kachel-manager:8098')
 
     def test_without_picture_link_the_live_comes_from_camera_link(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent))

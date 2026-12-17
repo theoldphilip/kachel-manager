@@ -110,6 +110,8 @@ def chosen(manager, inbox, key, domains):
 # does since 0.8.0): a random, time-limited address under /api/kachel/camera/<token>/, no token on the device.
 HA_PICTURE_SECONDS = 300
 HA_STREAM_SECONDS = 600
+CONFIRM_WAIT = 10.0    # an ask waits this long for its session (0.3.39)
+CONFIRM_STEP = 0.25
 
 
 async def ha_link(manager, entity, seconds):
@@ -272,10 +274,18 @@ async def answer(manager, body):
     if inbox is None:
         LOG.info('An ask came from a device this app does not know (%s)', body.get('device_id'))
         return False
-    sender = manager.page_senders.get(inbox)
-    if sender is None or not sender.session or not sender.confirmed:
-        LOG.info('%s: asked %s before its session was confirmed', inbox, what)
-        return False
+    # 0.3.39 (T510 17.12. 10:13:22, live refused): an ask that comes as the session is made again (a new hello, the pages
+    # on their way) waits up to CONFIRM_WAIT for it, instead of going unanswered while the device waits.
+    waited = 0.0
+    while True:
+        sender = manager.page_senders.get(inbox)
+        if sender is not None and sender.session and sender.confirmed:
+            break
+        if waited >= CONFIRM_WAIT:
+            LOG.info('%s: asked %s before its session was confirmed (waited %.0f s)', inbox, what, waited)
+            return False
+        await asyncio.sleep(CONFIRM_STEP)
+        waited += CONFIRM_STEP
     args = args_of(body)
     message = {'op': 'answer', 'id': ask_id, 'what': what}
     handler = ASKS.get(what)

@@ -1,3 +1,8 @@
+## Kachel Manager 0.3.39
+
+- **Fehler behoben: Die Wege über Home Assistant aus 0.3.36–0.3.38 griffen nicht.** Der Kachel Manager hat Kachel-Tablets an der falschen Stelle erkannt. Darum blieben Livebild, Klingel, Hinweis-Bild, Anruf und Gegensprechen beim alten Weg, und das Livebild kam aus dem langsamen Bildstrom von Home Assistant. Jetzt erkennt er jedes Gerät mit „Kachel inbox“ oder „Kachel version“.
+- **Fehler behoben: Livebild abgewiesen, während die Sitzung neu aufgebaut wird.** Eine Frage des Tablets („live“ usw.) wartet jetzt bis zu 10 Sekunden auf die bestätigte Sitzung, statt unbeantwortet zu bleiben.
+
 ## Kachel Manager 0.3.38
 
 - **Kachel-Integration 0.8.5** liegt bei. Mit ihr läuft auch das Gegensprechen (Sprechen an der Haustür, Ton eines Anrufs) eines Kachel-Geräts über Home Assistant. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant **einmal** neu starten. Das schließt auch 0.8.4 aus 0.3.36 ein.

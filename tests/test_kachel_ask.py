@@ -113,9 +113,30 @@ class Asks(unittest.TestCase):
     def test_nothing_before_a_confirmed_session(self):
         m = Manager()
         m.page_senders['text.wz'].confirmed = None
-        went, msg = ask(m, id='a1', what='live', args={'entity': 'camera.garten'})
+        with mock.patch.object(ka, 'CONFIRM_WAIT', 0.05), mock.patch.object(ka, 'CONFIRM_STEP', 0.01):
+            went, msg = ask(m, id='a1', what='live', args={'entity': 'camera.garten'})
         self.assertFalse(went)
         self.assertIsNone(msg)
+
+    def test_an_ask_waits_for_its_session_made_again(self):
+        # T510 17.12. 10:13:22: `live` came while the session was made again and went unanswered.
+        m = Manager()
+        sender = m.page_senders['text.wz']
+        sender.confirmed = None
+
+        async def confirm_later():
+            await asyncio.sleep(0.03)
+            sender.confirmed = 'rev2'
+
+        async def both():
+            with mock.patch.object(kachel_sources, 'screen_of_device', lambda m, d: 'text.wz'):
+                went, _ = await asyncio.gather(ka.answer(m, {'device_id': 'dev1', 'id': 'w1', 'what': 'live',
+                                                             'args': {'entity': 'camera.garten'}}), confirm_later())
+            return went
+        with mock.patch.object(ka, 'CONFIRM_STEP', 0.01):
+            self.assertTrue(asyncio.run(both()))
+        self.assertEqual(sender.sent[-1][2], 'rev2')
+        self.assertTrue(sender.sent[-1][0]['ok'])
 
 
 class TodoAsk(unittest.TestCase):

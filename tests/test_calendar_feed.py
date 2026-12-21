@@ -68,6 +68,30 @@ class Card(unittest.TestCase):
         # Without it (an ESP screen) each stays colour and name.
         self.assertEqual([len(row) for row in card(calendars=['calendar.family'])['c']], [2, 2])
 
+    def test_a_kachel_tablet_gets_the_nearest_places_whole_with_their_lines(self):
+        # Philip, 2026-12-21: the T510 read "Muster GmbH & Co Beispielw 2, 12" and found no way to it.
+        place = 'Muster GmbH & Co\nBeispielw 2, 12345 Stadt, Deutschland'
+        now = datetime(2026, 12, 21, 1, 0, tzinfo=TZ)
+        events = {'calendar.x': [{'start': '2026-12-21T10:00:00+01:00', 'end': '2026-12-21T11:00:00+01:00',
+                                  'summary': 'Termin', 'location': place}]}
+        tile, states = {'entity': 'calendar.x', 'options': {}}, {'calendar.x': {'attributes': {}}}
+        kachel = cf.card(tile, events, states, {}, TZ, now, entities=True)
+        self.assertEqual(kachel['e'][0][5], place)
+        # An ESP screen keeps its short place on one line.
+        esp = cf.card(tile, events, states, {}, TZ, now)
+        self.assertEqual(esp['e'][0][5], 'Muster GmbH & Co Beispielw 2, 12')
+        # Only the nearest PLACED events: those further off keep the short place.
+        many = {'calendar.x': [{'start': f'2026-12-{21 + i // 4:02d}T{8 + i % 4 * 3:02d}:00:00+01:00',
+                                'end': f'2026-12-{21 + i // 4:02d}T{9 + i % 4 * 3:02d}:00:00+01:00',
+                                'summary': f'e{i}', 'location': place} for i in range(cf.PLACED + 4)]}
+        rows = cf.card(tile, many, states, {}, TZ, now, entities=True)['e']
+        self.assertEqual(sum(row[5] == place for row in rows), cf.PLACED)
+        self.assertTrue(all(row[5] in (place, 'Muster GmbH & Co Beispielw 2, 12') for row in rows))
+
+    def test_short_lines_keeps_lines_within_its_bytes(self):
+        self.assertEqual(cf.short_lines(' a \r\n\n b, c ', 96), 'a\nb, c')
+        self.assertEqual(len(cf.short_lines('ß' * 100, 9).encode()), 8)
+
     def test_registry_colour_wins(self):
         self.assertEqual(cf.colour_of('calendar.work', {'options': {'calendar': {'color': '#123456'}}}, list(DATA['states'])), 0x123456)
         self.assertEqual(cf.colour_of('calendar.work', {'options': {'calendar': {'color': 'red'}}}, list(DATA['states'])), 0xF44336)

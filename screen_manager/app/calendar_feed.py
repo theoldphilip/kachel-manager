@@ -54,6 +54,10 @@ TITLE_BYTES, PLACE_BYTES, NOTES_BYTES = 48, 32, 160
 # Only the nearest few carry their place (the agenda's rows and up next draw it; the week and the month do not).
 SHORT_TITLE, SHORT_PLACE, PLACED = 28, 20, 8
 DETAIL_TITLE, DETAIL_PLACE, DETAIL_NOTES = 120, 96, 480
+# A Kachel tablet (`entities`) gets the place of its nearest few events whole, lines kept (Philip, 2026-12-21: the
+# physio's place read "Isomed GmbH & Co Wahrbrink 2, 59" on the T510, and its way could not be worked out): the
+# tablet draws the street from the second line and asks Waze with the whole address. The rest stay PLACE_BYTES long.
+KACHEL_PLACE = 96
 # The screen's feature for compact events and the questions of a tap; the event it asks with, and the op it is answered by.
 FEATURE = 'calendar_detail'
 EVENT = 'esphome.screen_calendar'
@@ -129,6 +133,13 @@ def moment(value, tz):
 
 def short(text, limit):
     return str(text or '').replace('\n', ' ').strip().encode('utf-8')[:limit].decode('utf-8', errors='ignore')
+
+
+def short_lines(text, limit):
+    """`text` within `limit` bytes with its lines kept (a Kachel tablet reads the street from the second one)."""
+    lines = [line.strip() for line in str(text or '').replace('\r', '').split('\n')]
+    whole = '\n'.join(line for line in lines if line)
+    return whole.encode('utf-8')[:limit].decode('utf-8', errors='ignore')
 
 
 def cut(text, limit):
@@ -210,6 +221,7 @@ def card(tile, fetched, states, entries, tz, now, compact=False, most=None, enti
             rows.append({'s': minutes(begin), 'e': minutes(finish), 'f': flags, 'c': index,
                          't': '' if private else cut(title, SHORT_TITLE) if compact else short(title, TITLE_BYTES),
                          'p': '' if private else cut(place, SHORT_PLACE) if compact else short(place, PLACE_BYTES),
+                         'whole': '' if private or compact or not entities else short_lines(place, KACHEL_PLACE),
                          'n': '' if private else short(event.get('description') or '', NOTES_BYTES)})
     rows.sort(key=lambda r: (r['s'], r['e']))
     # The detail list: from the Monday of this week through `ahead` days.
@@ -249,6 +261,12 @@ def card(tile, fetched, states, entries, tz, now, compact=False, most=None, enti
         r = rows[i]
         if compact and rank >= PLACED:
             r['p'] = ''
+        whole = r.pop('whole', '')
+        if whole and rank < PLACED:
+            item = [r['s'], r['e'], r['f'], r['c'], r['t'], whole]
+            cost = len(json.dumps(item, separators=(',', ':'), ensure_ascii=False).encode('utf-8')) + 1
+            if size + cost <= BUDGET:
+                r['p'] = whole  # else the short place, as before
         item = [r['s'], r['e'], r['f'], r['c'], r['t'], r['p']]
         cost = len(json.dumps(item, separators=(',', ':'), ensure_ascii=False).encode('utf-8')) + 1
         if size + cost > BUDGET:

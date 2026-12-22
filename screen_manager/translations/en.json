@@ -1047,6 +1047,11 @@
         "no_answer": "The device did not send its log. Is it online?",
         "source": "There is no such log."
       },
+      "kachel_faces": {
+        "address": "That is not an address in your home network. Example: http://192.168.1.20:8770",
+        "key": "That is not a key: 8 to 256 characters without spaces.",
+        "key_again": "Type the key again for the new address."
+      },
       "kachel_integration": {
         "not_written": "Could not write the Kachel integration to {folder}: {reason}"
       },
@@ -3242,6 +3247,23 @@
         "forget_confirm": "Forget {name}? Screens build here again. To remove Tessera there too, remove it from the paired devices of the build server.",
         "forget_go": "Forget",
         "unavailable": "This Tessera can't talk to a build server."
+      },
+      "kachel_faces": {
+        "title": "Who is ringing?",
+        "text": "A small service in your home recognises faces at the front door. If it does not know somebody for certain, you can give the name right on the tablet's doorbell card. Leave the address empty to turn this off.",
+        "address": "Address of the service",
+        "key_label": "Key",
+        "key_kept": "A key is saved",
+        "save": "Save",
+        "check": "Check connection",
+        "state": {
+          "off": "Off",
+          "set": "Set up",
+          "ok": "Connected",
+          "key": "The key does not fit",
+          "away": "Not reachable"
+        },
+        "note": "Only remember people who agree to it. The key stays here and is never shown again. Pictures and names stay in your home network, and a name never opens a door."
       },
       "kachel_integration": {
         "title": "Kachel integration",

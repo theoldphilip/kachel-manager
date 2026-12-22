@@ -25,6 +25,7 @@ import kachel_bare
 import kachel_board
 import kachel_functions
 import kachel_extras
+import kachel_faces
 import kachel_geocode
 import kachel_ideas
 import kachel_installer
@@ -1129,6 +1130,8 @@ class Manager:
         self.kachel_functions = kachel_functions.Functions(self.path.parent)
         # Kachel Manager: addresses found as coordinates, for the way's time (kachel_geocode.py, Photon/OpenStreetMap).
         self.kachel_geocode = kachel_geocode.Geocode(self.path.parent)
+        # Kachel Manager: the service that knows the faces at the door, its address and key (kachel_faces.py).
+        self.kachel_faces = kachel_faces.Faces(self.path.parent)
         # Kachel Manager: the guests' Wi-Fi of the house (A6, kachel_ideas.py), never logged.
         self.kachel_guest_wifi = kachel_ideas.GuestWifi(self.path.parent)
         # Kachel Manager: the sources of each Spezialanzeige (kachel_sources.py).
@@ -6499,6 +6502,7 @@ def create_app(manager, development=False):
     kachel_installer.routes(app)  # Kachel Manager: the first install from the browser (read-only trial for now)
     kachel_light.routes(app)  # Kachel Manager: Kachel light set up from the browser, the checked APK (L1)
     kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)
+    kachel_faces.routes(app, manager)  # Kachel Manager: who rang (kachel_faces.py)
     kachel_notices.routes(app, manager)  # Kachel Manager: which notices each device gets (F4)
     app.router.add_get('/', index)
     app.router.add_get('/api/inventory', inventory)

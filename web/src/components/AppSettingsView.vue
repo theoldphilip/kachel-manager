@@ -8,6 +8,7 @@ import BuildLog from "./BuildLog.vue";
 import BuildServerCard from "./BuildServerCard.vue";
 import Icon from "./ui/Icon.vue";
 import KachelIntegrationCard from "../kachel/IntegrationCard.vue";
+import KachelFacesCard from "../kachel/FacesCard.vue";
 import KachelLogShortcut from "../kachel/LogShortcut.vue";
 import { useUiStore } from "../stores/ui";
 import { useRegionStore } from "../stores/region";
@@ -223,6 +224,8 @@ const useProfile = () => whileSaving(() => region.saveLanguage(different.value))
       <!-- Kachel Manager: the Home Assistant integration `kachel`, written on request (src/kachel/IntegrationCard.vue); not
            with Tessera's ESP32 parts on, as in Tessera's own tests. -->
       <KachelIntegrationCard v-if="!inv.espScreens" />
+      <!-- Kachel Manager: the service that knows who rings (src/kachel/FacesCard.vue). -->
+      <KachelFacesCard v-if="!inv.espScreens" />
       <!-- Kachel Manager: the way to each device's log (src/kachel/LogShortcut.vue). -->
       <KachelLogShortcut v-if="!inv.espScreens" />
       <section v-if="inv.pluginsEnabled && inv.espScreens" class="card" id="video">

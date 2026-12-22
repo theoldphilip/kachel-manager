@@ -11,7 +11,7 @@
 
 ## Kachel-Integration
 
-Die Kachel-Geräte verbinden sich künftig über die eigene Integration **Kachel** mit Home Assistant statt über ESPHome.
+Die Kachel-Geräte verbinden sich über die eigene Integration **Kachel** mit Home Assistant statt über ESPHome.
 Der Kachel Manager bringt sie mit. Unter **Einstellungen → Kachel-Integration** tippst du auf **Installieren**, dann
 schreibt er sie nach `/homeassistant/custom_components/kachel`. Vorher schreibt er nichts dorthin. Danach Home Assistant
 neu starten (das macht der Kachel Manager nicht selbst) und das Gerät unter **Einstellungen → Geräte & Dienste**
@@ -19,11 +19,12 @@ aufnehmen. Bringt eine neue Version des Kachel Managers eine neuere Integration 
 
 ## Ein Tablet verbinden
 
-Ein Kachel-Gerät hat in Home Assistant die Auswahl **Managed by**. Steht sie auf **Kachel Manager**, meldet das Tablet
-sein Postfach als Text „Kachel inbox“, und der Kachel Manager zeigt es in der Seitenleiste. Steht sie auf
-**Tessera**, gehört es dem Tessera-Add-on. So nimmt keiner das Gerät des anderen.
+Ist ein Kachel-Gerät über die Kachel-Integration in Home Assistant aufgenommen, erscheint es von selbst in der Seitenleiste
+des Kachel Managers. Er erkennt es an seinem Postfach, dem Text „Kachel inbox“.
 
-Beim Umstellen bleibt das bisherige Layout auf dem Tablet stehen, bis der Kachel Manager ein neues schickt.
+Geräte mit einem älteren Stand haben in Home Assistant noch die Auswahl **Managed by**. Dort muss **Kachel Manager** stehen,
+bei **Tessera** gehört das Gerät dem Tessera-Add-on. Beim Umstellen bleibt das bisherige Layout auf dem Tablet stehen, bis
+der Kachel Manager ein neues schickt.
 
 Setzt du ein Kachel-Gerät auf Werkseinstellungen zurück (mit „Auch aus Home Assistant entfernen“), nimmt der Kachel Manager es
 ganz aus Home Assistant: unter ESPHome, unter Kachel und einen alten Bluetooth-Eintrag desselben Geräts – auch eine

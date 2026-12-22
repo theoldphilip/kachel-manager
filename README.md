@@ -40,8 +40,9 @@ an einen PC gehängt. Das Einrichten Schritt für Schritt im Kachel Manager ist 
 |---|---|---|
 | Samsung Galaxy Tab A 10.1 (2019, SM-T510) | Exynos 7904 | ✅ läuft im Alltag |
 | Samsung Galaxy Tab A11 (SM-X130) | MediaTek Helio G99 | 🧪 Kachel light, Testversion |
-| Samsung Galaxy A12 (SM-A127F) | Exynos 850 | ✅ läuft im Alltag |
-| Amazon Fire HD 8 Plus (12. Generation) | MediaTek MT8169A | 🛠️ in Arbeit |
+| Samsung Galaxy A12 (SM-A127F) | Exynos 850 | ✅ läuft im Alltag, als Spezialanzeige (Laufband-Display) |
+| Amazon Fire HD 8 Plus (12. Generation) | MediaTek MT8169A | ✅ Kachel OS 1.0 stabil |
+| Amazon Echo Show 5 (1. Generation) | MediaTek MT8163 | 🛠️ in Arbeit |
 
 **Prognose für weitere Geräte** (noch nicht ausprobiert):
 
@@ -76,6 +77,12 @@ Der Kachel Manager ist kostenlos. Wenn er dir nützt, freue ich mich über eine
 
 Fork von [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) von Max Gramser (AGPL-3.0) ·
 Quelle: [theoldphilip/kachel-manager](https://github.com/theoldphilip/kachel-manager)
+
+## Dokumentation
+
+- [Anleitung des Kachel Managers](screen_manager/DOCS.md): Installieren, Tablet verbinden, Seiten, Funktionen, Meldungen
+- [Änderungen](screen_manager/CHANGELOG.md)
+- [Wegweiser durch `docs/`](docs/README.md): vor allem die übernommenen Unterlagen von Tessera
 
 ## Für Entwickler
 

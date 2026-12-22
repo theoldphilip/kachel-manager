@@ -50,8 +50,9 @@ an einen PC gehängt. Das Einrichten Schritt für Schritt im Kachel Manager ist 
 |---|---|---|
 | Amazon Fire HD 8 Plus (12. Generation) | MediaTek MT8169A | ✅ Kachel OS 1.0 stabil |
 | Samsung Galaxy A12 (SM-A127F) | Exynos 850 | ✅ Kachel OS 1.0 stabil, als Spezialanzeige (Laufband-Display) |
-| Samsung Galaxy Tab A 10.1 (2019, SM-T510) | Exynos 7904 | ✅ läuft im Alltag, Umzug auf Kachel OS 1.0 in Planung |
+| Samsung Galaxy Tab A 10.1 (2019, SM-T510) | Exynos 7904 | ✅ läuft im Alltag |
 | Samsung Galaxy Tab A11 (SM-X130) | MediaTek Helio G99 | 🧪 Kachel light, Testversion |
+| Amazon Echo Show 5 (1. Generation) | MediaTek MT8163 | 🛠️ in Arbeit |
 
 **Prognose für weitere Geräte** (noch nicht ausprobiert):
 

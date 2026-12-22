@@ -79,6 +79,15 @@ Kopfzeile ist der Bereich des Geräts in Home Assistant, außer du trägst einen
 ihr Knopf fehlt dann am Gerät. Der Kachel Manager schickt dem Gerät die Werte und schaltet, wenn du dort einen Knopf
 drückst. Meldet der Akku eines Präsenz-Sensors (Reiter Funktionen) „leer“, sagt er das dem Gerät mit.
 
+## Wer klingelt?
+
+Ein eigener kleiner Dienst im Haus kann Gesichter an der Haustür erkennen. Unter Einstellungen → **Wer klingelt?** trägst
+du seine Adresse und seinen Schlüssel ein; **Verbindung prüfen** sagt, ob beides passt. Leere Adresse = aus.
+
+Kennt der Dienst jemanden nicht sicher, zeigt die Klingelkarte am Tablet die Taste „Wer ist das?“. Dort wählst du einen
+Namen, gibst einen neuen ein oder tippst auf „Nicht merken“. Es geht immer nur um das letzte Klingeln. Merke nur Personen,
+die einverstanden sind. Ein Name öffnet nie eine Tür und löst nichts aus. Der Schlüssel wird nie wieder angezeigt.
+
 ## Vor dem Schalten nachfragen
 
 Bei Kacheln für Rollläden, Schalter, Licht, Lüfter oder Ventile kannst du in den Einstellungen der Kachel **Vor dem Schalten

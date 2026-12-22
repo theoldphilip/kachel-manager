@@ -1047,6 +1047,11 @@
         "no_answer": "Das Gerät hat kein Protokoll geschickt. Ist es online?",
         "source": "Dieses Protokoll gibt es nicht."
       },
+      "kachel_faces": {
+        "address": "Das ist keine Adresse in deinem Heimnetz. Beispiel: http://192.168.1.20:8770",
+        "key": "Das ist kein Schlüssel: 8 bis 256 Zeichen ohne Leerzeichen.",
+        "key_again": "Gib den Schlüssel für die neue Adresse noch einmal ein."
+      },
       "kachel_integration": {
         "not_written": "Die Kachel-Integration ließ sich nicht nach {folder} schreiben: {reason}"
       },
@@ -3693,6 +3698,23 @@
         "forget_confirm": "{name} vergessen? Bildschirme werden wieder hier gebaut. Um Tessera auch dort zu entfernen, entferne es aus den gekoppelten Geräten des Build-Servers.",
         "forget_go": "Vergessen",
         "unavailable": "Dieses Tessera kann nicht mit einem Build-Server sprechen."
+      },
+      "kachel_faces": {
+        "title": "Wer klingelt?",
+        "text": "Ein kleiner Dienst bei dir zu Hause erkennt Gesichter an der Haustür. Kennt er jemanden nicht sicher, kannst du den Namen direkt auf der Klingelkarte am Tablet eingeben. Leere Adresse = aus.",
+        "address": "Adresse des Dienstes",
+        "key_label": "Schlüssel",
+        "key_kept": "Ein Schlüssel ist gespeichert",
+        "save": "Speichern",
+        "check": "Verbindung prüfen",
+        "state": {
+          "off": "Aus",
+          "set": "Eingerichtet",
+          "ok": "Verbunden",
+          "key": "Der Schlüssel passt nicht",
+          "away": "Nicht erreichbar"
+        },
+        "note": "Merke nur Personen, die einverstanden sind. Der Schlüssel bleibt hier und wird nie wieder angezeigt. Bilder und Namen bleiben im Heimnetz, und ein Name öffnet nie eine Tür."
       },
       "kachel_integration": {
         "title": "Kachel-Integration",

@@ -1,4 +1,4 @@
-## Unreleased
+## Kachel Manager 1.0.1
 
 - **Neu: „Wer klingelt?“ mit Namen am Tablet.** Kennt der Gesichter-Dienst im Haus jemanden an der Haustür nicht sicher, kann das Tablet auf der Klingelkarte nach dem Namen fragen. Adresse und Schlüssel des Dienstes stehen unter Einstellungen → Wer klingelt?; ohne sie ist alles aus. Der Schlüssel bleibt im Kachel Manager. Antwortet der Dienst nicht, kommt die Klingelkarte wie bisher. Ein Name öffnet nie eine Tür und löst nichts aus. Braucht ein Kachel-Update auf dem Tablet.
 

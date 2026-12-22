@@ -13,6 +13,7 @@ import tempfile
 import time
 import unittest
 import urllib.parse
+from email.utils import formatdate
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -160,8 +161,15 @@ class TheFaces(Base):
         self.assertEqual(self.service.calls, [('GET', '/offen')])
 
     async def test_the_services_clock_dates_the_faces(self):
-        with mock.patch.object(kf.time, 'time', lambda: time.monotonic()):
-            self.assertEqual(len((await self.ask('faces', {'age': 4}))['data']['faces']), 2)
+        # Its clock is an hour slow: by this app's own, every face would be an old ring's.
+        slow = 3600
+        for row in self.service.open.values():
+            row['zeit'] -= slow
+        rows = [{'id': i, **o} for i, o in self.service.open.items()]
+        dated = {'Date': formatdate(time.time() - slow, usegmt=True)}
+        plain = web.json_response
+        self.service.break_with = lambda: plain(rows, headers=dated)
+        self.assertEqual([i for i, _ in await self.m.kachel_faces.open(4)], [ONE, TWO])
 
     async def test_what_the_service_says_is_checked(self):
         row = self.service.open[ONE]

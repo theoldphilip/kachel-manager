@@ -1,3 +1,8 @@
+## Kachel Manager 1.0.0
+
+- **Erste stabile Version.** Inhaltlich gleich mit 0.3.41, nichts Neues. Gehört zu Kachel 4.0.1 auf dem Wohnzimmer-Tablet.
+- **Kachel-Integration 1.0.0** liegt bei (Code wie 0.8.6). Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant neu starten.
+
 ## Kachel Manager 0.3.41
 
 - **Fehler behoben: Termin-Orte am Kachel-Tablet abgeschnitten.** Bisher kam jeder Ort auf 32 Zeichen gekürzt und ohne Zeilen an („Muster GmbH & Co Beispielw 2, 12“). Deshalb konnte das Tablet auch keine Wegzeit berechnen. Jetzt bekommen die nächsten 8 Termine ihren Ort ganz (bis 96 Zeichen, mit Zeilen). Das Tablet zeigt dann „Muster GmbH & Co, Beispielw 2“ und fragt die Wegzeit mit der ganzen Adresse ab. Die übrigen Termine behalten den kurzen Ort, damit die Karte in eine Nachricht passt.

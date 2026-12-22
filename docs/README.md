@@ -1,5 +1,10 @@
 # The documents in docs/
 
+> **Kachel Manager:** Die deutsche Anleitung ist [screen_manager/DOCS.md](../screen_manager/DOCS.md). Die Texte in diesem
+> Ordner stammen von [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) und beschreiben ESP32-Bildschirme. Bauen,
+> Flashen und die Seiten je Board gelten nicht für Kachel-Geräte. Für die Arbeit am gemeinsamen Code bleiben sie die
+> Referenz. Was dieser Fork anders macht, steht in [CLAUDE.md](../CLAUDE.md).
+
 ## For users
 
 - [EASY_SETUP.md](EASY_SETUP.md): install Tessera Screen Manager, add a screen, flash it and give it tiles.

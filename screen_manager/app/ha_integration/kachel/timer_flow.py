@@ -23,6 +23,7 @@ from homeassistant.helpers.intent import IntentHandleError
 from .const import DOMAIN
 
 if TYPE_CHECKING:
+    from homeassistant.components.intent.timers import TimerManager
     from homeassistant.config_entries import ConfigEntry
 
     from .manager import KachelData
@@ -66,7 +67,16 @@ class TimerFlow:
         if timer is None or timer.device_id != device_id:
             _LOGGER.warning("Kachel %s: no timer %r of this device", self.data.name, timer_id)
             return
+        self.entry.async_create_task(
+            self.hass, self._async_cancel(manager, timer_id), "kachel_timer_cancel"
+        )
+
+    async def _async_cancel(self, manager: TimerManager, timer_id: str) -> None:
+        """End the timer; Home Assistant 2026.12 renamed the manager's method and made it a coroutine."""
         try:
-            manager.cancel_timer(timer_id)
+            if hasattr(manager, "async_cancel_timer"):
+                await manager.async_cancel_timer(timer_id)
+            else:
+                manager.cancel_timer(timer_id)
         except IntentHandleError as err:
             _LOGGER.warning("Kachel %s: timer %r not cancelled: %s", self.data.name, timer_id, err)

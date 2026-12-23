@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.3
+
+- **Kachel-Integration 1.0.2** liegt bei. „Stopp“ neben einem per Sprache gestellten Timer beendet ihn jetzt auch unter Home Assistant 2026.12; bisher stand dort „nicht beendet“. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant neu starten. Am Gerät ist kein Update nötig.
+
 ## Kachel Manager 1.0.2
 
 - **Kachel-Integration 1.0.1** liegt bei. Mit ihr lässt sich ein per Sprache gestellter Timer auch am Display beenden: auf den Timer oben neben der Uhr tippen, dann „Stopp“ neben dem Timer. Es endet genau dieser Timer. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant neu starten. Das Gerät braucht dafür einen passenden Stand, am Echo ab 0.0.1-dev5.

@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.4
+
+- **Kachel „Mehr Warmwasser“ für NIBE-Wärmepumpen.** Eine Kachel mit „More hot water“ (Register 40698 der Home-Assistant-Integration NIBE) bekommt jetzt mit, ob die Pumpe gerade zusätzlich Warmwasser macht und wie viele Minuten noch. Der Kachel Manager liest das nur und schaltet nichts. Die Karte dazu kommt mit einem Update des Geräts.
+
 ## Kachel Manager 1.0.3
 
 - **Kachel-Integration 1.0.2** liegt bei. „Stopp“ neben einem per Sprache gestellten Timer beendet ihn jetzt auch unter Home Assistant 2026.12; bisher stand dort „nicht beendet“. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant neu starten. Am Gerät ist kein Update nötig.

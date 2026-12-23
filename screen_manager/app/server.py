@@ -25,6 +25,7 @@ import kachel_bare
 import kachel_board
 import kachel_functions
 import kachel_extras
+import kachel_hot_water
 import kachel_faces
 import kachel_geocode
 import kachel_ideas
@@ -2973,6 +2974,8 @@ class Manager:
             if output:
                 related |= set(speakers.members(output, self.ha.states))
             return tuple(sorted(related - {entity}))
+        if tile['entity'].startswith('number.'):  # Kachel Manager: whether a heat pump makes more hot water, and how long
+            return tuple((kachel_hot_water.related(tile['entity'], self.device_entries(tile['entity'])) or {}).values())
         if tile['entity'].startswith('light.'):
             # The selects and numbers of its device (effects page), and a group's lamps (lamp page, app 0.3.16).
             return (tuple(light_effects.related(tile['entity'], self.device_entries(tile['entity']), self.ha.states)) +
@@ -3502,6 +3505,10 @@ class Manager:
         if tile['entity'].startswith('alarm_control_panel.'):
             for key,value in alarm_extras(state,entry).items():
                 message.setdefault('x',{})[key]=value
+        if tile['entity'].startswith('number.'):  # Kachel Manager (kachel_hot_water.py)
+            water=kachel_hot_water.block(tile['entity'],self.device_entries(tile['entity']),states)
+            if water:
+                message.setdefault('x',{})['hw']=water
         if tile['entity'].startswith('lock.'):
             for key,value in lock_extras(entry).items():
                 message.setdefault('x',{})[key]=value

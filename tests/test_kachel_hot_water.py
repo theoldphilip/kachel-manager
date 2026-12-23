@@ -85,6 +85,18 @@ class Sync(unittest.IsolatedAsyncioTestCase):
             tiles = m.layouts['text.screen']['tiles']
             first = await m.tile_message(0, tiles[0])
             self.assertEqual((first['state'], first['x']['hw']), ('1.0', {'status': '1', 'minutes': 37}))
+            # Home Assistant's range is -128 to 127: no slider and no steps may reach the pump from this tile.
+            wide = {'min': -128, 'max': 127, 'step': 1, 'mode': 'box'}
+            for eid in (HOURS, 'number.plain'):
+                ha.states[eid] = {**ha.states[eid], 'attributes': wide}
+            slider = {**tiles[0], 'options': {'controls': 'slider', 'inline': 'slider', 'tap': 'none'}}
+            for tile in (tiles[0], slider):
+                sent = await m.tile_message(0, tile)
+                self.assertEqual((sent['a'], sent['x']['hw']['status']), ({}, '1'))
+                self.assertFalse({'controls', 'inline'} & set(sent.get('o') or {}))
+            self.assertEqual((await m.tile_message(0, slider))['o']['tap'], 'none')
+            self.assertEqual((await m.tile_message(1, tiles[1]))['a'], {'min': -128, 'max': 127, 'step': 1}, 'others keep theirs')
+            first = await m.tile_message(0, tiles[0])
             ha.states[MINUTES] = {'state': '36', 'attributes': {}}
             self.assertNotEqual(await m.tile_message(0, tiles[0]), first, 'a minute less is a new message')
             self.assertNotIn('hw', (await m.tile_message(1, tiles[1])).get('x', {}))

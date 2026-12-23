@@ -3509,6 +3509,7 @@ class Manager:
             water=kachel_hot_water.block(tile['entity'],self.device_entries(tile['entity']),states)
             if water:
                 message.setdefault('x',{})['hw']=water
+                kachel_hot_water.fixed(message)
         if tile['entity'].startswith('lock.'):
             for key,value in lock_extras(entry).items():
                 message.setdefault('x',{})[key]=value

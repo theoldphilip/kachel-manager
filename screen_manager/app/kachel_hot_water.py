@@ -6,6 +6,10 @@ cannot read itself. They travel in the tile's extras: `hw` = {"status": "1" | "0
 `status` is always there and always a text; `minutes` is left out while the pump does not say it.
 
 Only read here. The registers are told by their number, never by an entity's name.
+
+Home Assistant gives the register the range -128 to 127, and a Kachel device draws a slider on any number with a range:
+one swipe across the tile would write anything in it to the pump. Only 0, 1 and 2 may ever be sent (Philip), so the tile
+goes out without its range and without controls (`fixed`), and the device has nothing to slide or to step.
 """
 import math
 
@@ -54,3 +58,11 @@ def block(entity, device, states):
     if minutes is not None and minutes >= 0:
         out['minutes'] = minutes
     return out
+
+
+def fixed(message):
+    """Take the range and the controls out of the tile's state message, so no slider and no steps are drawn for it."""
+    for key in ('min', 'max', 'step'):
+        message.get('a', {}).pop(key, None)
+    for key in ('controls', 'inline'):
+        message.get('o', {}).pop(key, None)

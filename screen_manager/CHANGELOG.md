@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.5
+
+- **Fehler behoben: Regler an der Kachel „Mehr Warmwasser“.** Seit 1.0.4 zeichnete das Gerät dort einen Regler von −128 bis 127, ein Wisch über die Kachel hätte so einen Wert an die Wärmepumpe geschickt. Die Kachel hat jetzt weder Regler noch Plus und Minus. Bitte 1.0.4 überspringen.
+
 ## Kachel Manager 1.0.4
 
 - **Kachel „Mehr Warmwasser“ für NIBE-Wärmepumpen.** Eine Kachel mit „More hot water“ (Register 40698 der Home-Assistant-Integration NIBE) bekommt jetzt mit, ob die Pumpe gerade zusätzlich Warmwasser macht und wie viele Minuten noch. Der Kachel Manager liest das nur und schaltet nichts. Die Karte dazu kommt mit einem Update des Geräts.

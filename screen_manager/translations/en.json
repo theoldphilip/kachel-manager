@@ -5412,6 +5412,91 @@
         "failed": "The file {file} could not be fetched ({reason}). Nothing was written to the device. Try again."
       }
     },
+    "kachel_install_fire": {
+      "title": "Install Kachel OS on the Fire HD 8 Plus",
+      "card": "Fire HD 8 Plus (12th generation) – not tested on a tablet yet",
+      "intro": "For the unlocked Fire HD 8 Plus of the 12th generation (raspite). The tablet is connected to this PC by USB. The Kachel Manager first saves the tablet's boot partition and then writes only two partitions: cache and boot.",
+      "untested": {
+        "title": "Not tested on a tablet yet.",
+        "text": "So far this has only run against a simulated tablet. Switch it on only while you are testing it."
+      },
+      "switch": "Switch on installing on the Fire (test)",
+      "busy": "Working …",
+      "nothing": "Nothing was written to the tablet.",
+      "again": "To go on: if the tablet no longer answers, hold the power key for about 15 seconds. Then hold volume down and plug in the USB cable until fastboot appears, and repeat the step.",
+      "leave": "To stop without installing:",
+      "release": {
+        "title": "Kachel OS for the Fire",
+        "none": "There is no release with an install profile for the Fire yet.",
+        "refresh": "Check again"
+      },
+      "connect": {
+        "no_device": "No tablet chosen. Is TWRP running and the cable plugged in?",
+        "busy": "The tablet is in use, usually by an adb on this PC. Run \"adb kill-server\", then try again.",
+        "no_usb": "This browser has no WebUSB. Use Chrome or Edge on a PC."
+      },
+      "twrp": {
+        "title": "Check and save (TWRP)",
+        "unlocked": "The bootloader must already be unlocked, with kaeru and TWRP. The Kachel Manager does not do that.",
+        "hint": "The browser reads the model and the battery (at least {min} %) and saves boot and recovery in the Kachel Manager. Then the tablet starts fastboot. Nothing is written by this.",
+        "start": "Check, save and start fastboot",
+        "read": "Model {model}, battery {battery} %.",
+        "reading": "Reading {part}: {mb} MB",
+        "saving": "Saving {part}: {mb} MB",
+        "done": "Saved. The tablet now starts fastboot; go on with step 2.",
+        "saved": "Saved."
+      },
+      "refused": {
+        "model": "This is no Fire HD 8 Plus of the 12th generation (it says: {detail}).",
+        "battery": "The battery is too low (it says: {detail}). At least {min} % are needed.",
+        "size": "A partition has another size than expected ({detail}).",
+        "read": "The backup is not complete ({detail}).",
+        "serial": "The tablet gives no serial number. Without it there is no way to check that the same tablet is written later."
+      },
+      "backup": {
+        "title": "Saved boot partitions:",
+        "hint": "The kernel for Kachel OS comes from the chosen one. The backups stay in the Kachel Manager.",
+        "tablet": "Tablet",
+        "fireos": "Fire OS original",
+        "kachel": "from Kachel OS, no way back to Fire OS",
+        "unknown": "unknown, no way back to Fire OS",
+        "kernel": "Kachel OS is only known to run with the kernel of Fire OS 8.3.3.8. This tablet has another one, so nothing is installed here."
+      },
+      "check": {
+        "title": "Check the tablet in fastboot (reads only)",
+        "hint": "The browser compares model, unlock, sizes and tablet with the fixed values in the Kachel Manager.",
+        "start": "Connect and check the tablet",
+        "first": "Do step 1 first, or choose a backup above.",
+        "match": "The tablet fits.",
+        "mismatch": "The tablet does not fit. Nothing is installed.",
+        "no_device": "No tablet chosen. Is it in fastboot and the cable plugged in?"
+      },
+      "prepare": {
+        "title": "Prepare the files",
+        "hint": "The Kachel Manager fetches and checks the release and builds boot from your tablet's kernel. The browser checks both files again.",
+        "start": "Fetch the files and build boot",
+        "building": "The Kachel Manager is fetching and building; this can take a few minutes.",
+        "ready": "Files checked ✓",
+        "failed": "The files are not ready ({reason}). Nothing was written to the tablet."
+      },
+      "write": {
+        "title": "Install",
+        "hint": "Before writing, the browser checks the tablet once more. Then it writes cache first and boot last.",
+        "no_way_back": "No Fire OS original is chosen for this tablet here. The chosen backup does not lead back to Fire OS.",
+        "ask": "Write Kachel OS {version} to {device} now? This has not been tested on a tablet yet.",
+        "start": "Install Kachel OS",
+        "sending": "sending … {mb} MB",
+        "writing": "writing …",
+        "leave_it": "Leave the cable plugged in and keep this page open.",
+        "done": "Done. cache and boot are written.",
+        "not_restarted": "The tablet did not confirm the restart. If it does not start by itself, hold the power key for about 15 seconds.",
+        "failed": "Stopped while writing {part}: {reason}.",
+        "written": "Written completely: {parts}.",
+        "cache_open": "cache may be written in part. boot is unchanged; the tablet still starts the system it had.",
+        "boot_untouched": "boot is unchanged; the tablet still starts the system it had.",
+        "boot_open": "It is unclear whether boot is written completely. The tablet may not start until the installation is repeated. fastboot (volume down) and TWRP (volume up) can still be reached."
+      }
+    },
     "kachel_health": {
       "title": "Health",
       "uptime": "Running for",

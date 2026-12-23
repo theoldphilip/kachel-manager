@@ -1,0 +1,177 @@
+{
+ "after": {
+  "first_boot_minutes": 10,
+  "reboot": true,
+  "text": {
+   "de": "Das Tablet richtet sich jetzt ein (bis zu 10 Minuten). Danach erscheint die Kachel-Ersteinrichtung.",
+   "en": "The tablet is now setting itself up (up to 10 minutes). The Kachel setup appears afterwards."
+  }
+ },
+ "board": "fire8",
+ "build": {
+  "boot": {
+   "avb": {
+    "algorithm": "SHA256_RSA2048",
+    "key": "ephemeral-rsa2048",
+    "partition_name": "boot",
+    "partition_size": 33554432,
+    "props": {
+     "com.android.build.boot.fingerprint": "kachel/fire/raspite:16.1.0/kachel:eng/kachel-keys",
+     "com.android.build.boot.os_version": "16.1.0",
+     "com.android.build.boot.security_patch": "2099-12-31"
+    },
+    "rollback_index": 10
+   },
+   "cmdline": "bootopt=64S3,32N2,64N2 androidboot.selinux=permissive enforcing=0 printk.devkmsg=on buildvariant=eng",
+   "header_version": 3,
+   "kernel_from": "backup:boot",
+   "os_version": "0x2004063c",
+   "ramdisk": "kachel-ramdisk.cpio",
+   "ramdisk_format": "gzip"
+  }
+ },
+ "confirm": [
+  {
+   "id": "unlocked",
+   "text": {
+    "de": "Das Tablet ist entsperrt, und TWRP ist als Rettung installiert.",
+    "en": "The tablet is unlocked and TWRP is installed as recovery."
+   }
+  },
+  {
+   "id": "battery",
+   "text": {
+    "de": "Der Akku ist mindestens zu 50 % geladen.",
+    "en": "The battery is charged to at least 50 %."
+   }
+  },
+  {
+   "id": "wipe",
+   "text": {
+    "de": "Fire OS und seine Daten werden gelöscht. Ist schon Kachel OS installiert, bleiben dessen Daten.",
+    "en": "Fire OS and its data will be erased. If Kachel OS is already installed, its data is kept."
+   }
+  }
+ ],
+ "erst": {
+  "file": "cache.img",
+  "header": "KACHEL-ERST",
+  "header_version": 1,
+  "max_payload": 566226944
+ },
+ "files": {
+  "cache.img": {
+   "url": "https://github.com/theoldphilip/kachel-fire-releases/releases/download/v0.9.0/cache.img",
+   "sha256": "9226a40b1d915cc987c478e127b2ceeffe4ac45db36f3298196227048639772f",
+   "size": 8192
+  },
+  "kachel-ramdisk.cpio": {
+   "url": "https://github.com/theoldphilip/kachel-fire-releases/releases/download/v0.9.0/kachel-ramdisk.cpio",
+   "sha256": "ad80c0d48cf7bcd66d9723bc76cdd5426663991a9dcbd8dd0f31c3da85a19af1",
+   "size": 153
+  }
+ },
+ "format": "kachel-install-profile",
+ "format_version": 1,
+ "leave_mode": [
+  {
+   "text": {
+    "de": "Ein/Aus etwa 15 Sekunden halten, bis das Tablet neu startet.",
+    "en": "Hold the power button for about 15 seconds until the tablet restarts."
+   }
+  }
+ ],
+ "match": {
+  "fastboot": {
+   "getvar": {
+    "product": "raspite",
+    "unlocked": "yes"
+   },
+   "getvar_present": [
+    "kaeru-version"
+   ],
+   "partition_size": {
+    "boot": "0x2000000",
+    "cache": "0x21c00000"
+   }
+  }
+ },
+ "mode_entry": [
+  {
+   "text": {
+    "de": "Tablet ausschalten und das USB-Kabel abziehen.",
+    "en": "Switch the tablet off and unplug the USB cable."
+   }
+  },
+  {
+   "text": {
+    "de": "Lauter gedrückt halten und das USB-Kabel einstecken, bis TWRP erscheint.",
+    "en": "Hold volume up and plug in the USB cable until TWRP appears."
+   }
+  }
+ ],
+ "name": {
+  "de": "Amazon Fire HD 8 Plus (12. Gen)",
+  "en": "Amazon Fire HD 8 Plus (12th gen)"
+ },
+ "never": [
+  "preloader",
+  "lk",
+  "lk_real",
+  "tee1",
+  "tee2",
+  "vbmeta",
+  "vendor_boot",
+  "dtbo",
+  "super",
+  "recovery",
+  "nvcfg",
+  "boot_para",
+  "kb",
+  "dkb",
+  "metadata",
+  "misc",
+  "misc_ext",
+  "spmfw",
+  "sspm",
+  "userdata"
+ ],
+ "prepare": {
+  "protocol": "adb",
+  "steps": [
+   "check_model",
+   "battery",
+   "backup"
+  ],
+  "usb": [
+   {
+    "pid": "d001",
+    "vid": "18d1"
+   },
+   {
+    "pid": "4ee2",
+    "vid": "18d1"
+   }
+  ]
+ },
+ "protocol": "fastboot",
+ "usb": [
+  {
+   "pid": "0650",
+   "vid": "1949"
+  }
+ ],
+ "version": "0.9.0",
+ "write": [
+  {
+   "file": "cache.img",
+   "max_size": 566231040,
+   "partition": "cache"
+  },
+  {
+   "file": "boot.built",
+   "max_size": 33554432,
+   "partition": "boot"
+  }
+ ]
+}

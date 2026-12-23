@@ -9,6 +9,7 @@ import CommandPalette from "./components/CommandPalette.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import ConnectionBar from "./components/ConnectionBar.vue";
 import KachelInstallerView from "./kachel/InstallerView.vue";
+import KachelFireInstallView from "./kachel/FireInstallView.vue";
 import KachelLightSetupView from "./kachel/LightSetupView.vue";
 import ScreenView from "./components/ScreenView.vue";
 import EmptyState from "./components/EmptyState.vue";
@@ -48,6 +49,7 @@ const view = computed(() => {
   if (ui.route === "#plugins" && plugins.pluginsEnabled) return PluginsView;
   // Kachel Manager: the first install of Kachel OS from this browser (src/kachel/InstallerView.vue).
   if ((ui.route as string) === "#install") return KachelInstallerView;
+  if ((ui.route as string) === "#install-fire") return KachelFireInstallView;
   // Kachel Manager: Kachel light set up from this browser over adb (src/kachel/LightSetupView.vue).
   if ((ui.route as string) === "#kachel-light") return KachelLightSetupView;
   // Nothing chosen is the overview of every screen (app 0.4.0); a house without screens starts with the first.

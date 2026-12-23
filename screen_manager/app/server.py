@@ -29,6 +29,7 @@ import kachel_faces
 import kachel_geocode
 import kachel_ideas
 import kachel_installer
+import kachel_installer_fire
 import kachel_light
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
 import kachel_notices  # Kachel Manager: doorbell and mail to the chosen devices (F4)
@@ -6500,6 +6501,7 @@ def create_app(manager, development=False):
     kachel_sources.routes(app, manager)  # Kachel Manager: a Spezialanzeige's sources
     kachel_ideas.routes(app, manager)  # Kachel Manager: the guests' Wi-Fi (A6)
     kachel_installer.routes(app)  # Kachel Manager: the first install from the browser (read-only trial for now)
+    kachel_installer_fire.routes(app)  # Kachel Manager: the Fire's first install, behind its own switch (not tested on a tablet)
     kachel_light.routes(app)  # Kachel Manager: Kachel light set up from the browser, the checked APK (L1)
     kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)
     kachel_faces.routes(app, manager)  # Kachel Manager: who rang (kachel_faces.py)

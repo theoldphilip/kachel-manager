@@ -243,6 +243,38 @@ def allowed(url):
     return parts.scheme == 'https' and (parts.hostname or '') in HOSTS and parts.port in (None, 443)
 
 
+async def fetch(url, limit, sink, session=None):
+    """GET url (https, HOSTS only, redirects checked by hand) into sink(chunk); at most `limit` bytes. Returns how many.
+    Also used for the Fire's releases (kachel_installer_fire.py)."""
+    own = session is None
+    session = session or ClientSession(timeout=ClientTimeout(total=600, sock_read=60))
+    try:
+        for _ in range(6):
+            if not allowed(url):
+                raise Refused(f'not an allowed address: {urlsplit(url).hostname}')
+            async with session.get(url, allow_redirects=False) as response:
+                if response.status in (301, 302, 303, 307, 308):
+                    url = urljoin(url, response.headers.get('Location', ''))
+                    continue
+                if response.status != 200:
+                    raise Refused(f'{urlsplit(url).path.rsplit("/", 1)[-1]}: HTTP {response.status}')
+                if (response.content_length or 0) > limit:
+                    raise Refused('too big')
+                got = 0
+                async for chunk in response.content.iter_chunked(1 << 16):
+                    got += len(chunk)
+                    if got > limit:
+                        raise Refused('too big')
+                    sink(chunk)
+                return got
+        raise Refused('too many redirects')
+    except ClientError as error:
+        raise Refused(f'download failed: {error}') from None
+    finally:
+        if own:
+            await session.close()
+
+
 class Release:
     """The newest release, fetched and checked; the APK is kept in `folder` (only the newest one)."""
 
@@ -260,33 +292,7 @@ class Release:
         self.asked = 0.0
 
     async def _get(self, url, limit, sink):
-        """GET url (https, HOSTS only, redirects checked by hand) into sink(chunk); at most `limit` bytes."""
-        session = self.session or ClientSession(timeout=ClientTimeout(total=600, sock_read=60))
-        try:
-            for _ in range(6):
-                if not allowed(url):
-                    raise Refused(f'not an allowed address: {urlsplit(url).hostname}')
-                async with session.get(url, allow_redirects=False) as response:
-                    if response.status in (301, 302, 303, 307, 308):
-                        url = urljoin(url, response.headers.get('Location', ''))
-                        continue
-                    if response.status != 200:
-                        raise Refused(f'{urlsplit(url).path.rsplit("/", 1)[-1]}: HTTP {response.status}')
-                    if (response.content_length or 0) > limit:
-                        raise Refused('too big')
-                    got = 0
-                    async for chunk in response.content.iter_chunked(1 << 16):
-                        got += len(chunk)
-                        if got > limit:
-                            raise Refused('too big')
-                        sink(chunk)
-                    return got
-            raise Refused('too many redirects')
-        except ClientError as error:
-            raise Refused(f'download failed: {error}') from None
-        finally:
-            if self.session is None:
-                await session.close()
+        return await fetch(url, limit, sink, self.session)
 
     async def _version(self):
         parts = []

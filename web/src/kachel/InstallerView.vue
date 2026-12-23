@@ -185,6 +185,9 @@ async function installNow() {
       <p v-else class="hint" data-browser="ok">{{ t("editor.kachel_install.browser.ok") }}</p>
     </div>
 
+    <!-- The Fire has a page of its own (TWRP and fastboot, FireInstallView.vue), behind a switch. -->
+    <p class="hint"><a href="#/install-fire" id="kachel-install-fire-open">{{ t("editor.kachel_install_fire.card") }}</a></p>
+
     <p v-if="failed" class="hint warn">{{ failed }}</p>
     <template v-else-if="view">
       <div class="set-card" data-install="profile">

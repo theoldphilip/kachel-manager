@@ -26,6 +26,8 @@ export const router = createRouter({
     { path: "/plugins", name: "plugins", component: Nothing },
     // Kachel Manager: the first install of Kachel OS from this browser (src/kachel/InstallerView.vue).
     { path: "/install", name: "install", component: Nothing },
+    // Kachel Manager: the same for the Fire, over TWRP and fastboot (src/kachel/FireInstallView.vue).
+    { path: "/install-fire", name: "install-fire", component: Nothing },
     // Kachel Manager: Kachel light set up from this browser over adb (src/kachel/LightSetupView.vue).
     { path: "/kachel-light", name: "kachel-light", component: Nothing },
     // The Override YAML of a screen's ESPHome profile (kitchen.yaml); without a profile the page says so.

@@ -7,18 +7,27 @@ import AdbWebCredentialStore from "@yume-chan/adb-credential-web";
 import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from "@yume-chan/adb-daemon-webusb";
 import type { AdbLink } from "./adb";
 
+/** A connection that also gives a command's raw output, for images (adb-twrp.ts). */
+export interface AdbReader extends AdbLink {
+  read(argv: readonly string[], sink: (chunk: Uint8Array) => void): Promise<void>;
+}
+
 /** Why connecting failed, for the page to say it in words: none chosen, held by another adb, or anything else. */
 export class AdbConnectError extends Error {
   constructor(public reason: "no_device" | "busy" | "no_usb" | "other", message: string = reason) { super(message); }
 }
 
 /** Ask the browser for the device (its own chooser), connect and authenticate. */
-export async function connect(): Promise<AdbLink> {
+export const connect = (): Promise<AdbLink> => open();
+/** The same for a tablet in TWRP, only the USB ids of the profile's `prepare` offered. */
+export const connectTwrp = (filters: USBDeviceFilter[]): Promise<AdbReader> => open(filters);
+
+async function open(filters?: USBDeviceFilter[]): Promise<AdbReader> {
   const manager = AdbDaemonWebUsbDeviceManager.BROWSER;
   if (!manager) throw new AdbConnectError("no_usb");
   let device;
   try {
-    device = await manager.requestDevice();
+    device = await manager.requestDevice(filters ? { filters } : undefined);
   } catch (error: any) {
     if (error?.name === "NotFoundError") throw new AdbConnectError("no_device");
     throw new AdbConnectError("other", String(error?.message || error));
@@ -38,6 +47,16 @@ export async function connect(): Promise<AdbLink> {
   return {
     serial: device.serial,
     run: (argv) => adb.subprocess.noneProtocol.spawnWaitText(argv),
+    read: async (argv, sink) => {
+      const reader = (await adb.subprocess.noneProtocol.spawn(argv)).output.getReader();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return;
+          sink(value);
+        }
+      } finally { await reader.cancel().catch(() => undefined); }
+    },
     close: () => adb.close(),
   };
 }

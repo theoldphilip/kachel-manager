@@ -77,4 +77,9 @@ libmjolnir (https://github.com/lineageos-infra/libmjolnir), version 0.7.4
 Tango (ya-webadb, https://github.com/yume-chan/ya-webadb): @yume-chan/adb 2.6.4, @yume-chan/adb-daemon-webusb 2.3.2,
 @yume-chan/adb-credential-web 2.1.0 and their helpers (@yume-chan/stream-extra, struct, async, event, no-data-view)
   Copyright (c) Simon Chan. MIT License (as above). The Kachel Manager's Kachel light page (web/src/kachel/adb-webusb.ts)
-  uses it to talk adb to an Android tablet over WebUSB.
+  and its Fire page (web/src/kachel/adb-twrp.ts) use it to talk adb to a tablet over WebUSB.
+
+The Fire installer's boot image and fastboot parts (screen_manager/app/kachel_bootimg.py, web/src/kachel/fastboot.ts) contain
+no third-party code: they are written from the formats the Android Open Source Project documents (boot image header v3,
+Android Verified Boot, fastboot). avbtool is not included. A `boot` is built on the user's own Home Assistant from the
+kernel of the user's own tablet; no Amazon file is part of this app.

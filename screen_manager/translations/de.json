@@ -5412,6 +5412,91 @@
         "failed": "Die Datei {file} konnte nicht geladen werden ({reason}). Am Gerät wurde nichts geschrieben. Noch einmal versuchen."
       }
     },
+    "kachel_install_fire": {
+      "title": "Kachel OS auf dem Fire HD 8 Plus installieren",
+      "card": "Fire HD 8 Plus (12. Generation) – noch nicht am Gerät getestet",
+      "intro": "Für das entsperrte Fire HD 8 Plus der 12. Generation (raspite). Das Tablet hängt per USB an diesem PC. Der Kachel Manager sichert zuerst den Startbereich des Tablets und schreibt danach nur zwei Bereiche: cache und boot.",
+      "untested": {
+        "title": "Noch nicht am Gerät getestet.",
+        "text": "Dieser Weg lief bisher nur gegen ein nachgebildetes Tablet. Schalte ihn nur ein, wenn du ihn gerade testest."
+      },
+      "switch": "Installation auf dem Fire einschalten (Test)",
+      "busy": "Läuft …",
+      "nothing": "Am Tablet wurde nichts geschrieben.",
+      "again": "So geht es weiter: Antwortet das Tablet nicht mehr, Ein/Aus etwa 15 Sekunden halten. Dann Leiser halten und das USB-Kabel einstecken, bis fastboot erscheint, und den Schritt wiederholen.",
+      "leave": "Ohne Installation beenden:",
+      "release": {
+        "title": "Kachel OS für das Fire",
+        "none": "Es gibt noch kein Release mit Installationsprofil für das Fire.",
+        "refresh": "Neu nachsehen"
+      },
+      "connect": {
+        "no_device": "Kein Tablet gewählt. Läuft TWRP und steckt das Kabel?",
+        "busy": "Das Tablet ist belegt, meist von einem adb am PC. „adb kill-server“ ausführen, dann noch einmal.",
+        "no_usb": "Dieser Browser kann kein WebUSB. Nimm Chrome oder Edge am PC."
+      },
+      "twrp": {
+        "title": "Prüfen und sichern (TWRP)",
+        "unlocked": "Der Bootloader muss schon entsperrt sein, mit kaeru und TWRP. Das macht der Kachel Manager nicht.",
+        "hint": "Der Browser liest Modell und Akku (mindestens {min} %) und sichert boot und recovery im Kachel Manager. Danach startet das Tablet in fastboot. Geschrieben wird dabei nichts.",
+        "start": "Prüfen, sichern und fastboot starten",
+        "read": "Modell {model}, Akku {battery} %.",
+        "reading": "Lese {part}: {mb} MB",
+        "saving": "Sichere {part}: {mb} MB",
+        "done": "Gesichert. Das Tablet startet jetzt in fastboot, weiter mit Schritt 2.",
+        "saved": "Gesichert."
+      },
+      "refused": {
+        "model": "Das ist kein Fire HD 8 Plus der 12. Generation (gemeldet: {detail}).",
+        "battery": "Der Akku hat zu wenig Ladung (gemeldet: {detail}). Nötig sind mindestens {min} %.",
+        "size": "Ein Bereich hat eine andere Größe als erwartet ({detail}).",
+        "read": "Die Sicherung ist nicht vollständig ({detail}).",
+        "serial": "Das Tablet meldet keine Seriennummer. Ohne sie lässt sich nicht prüfen, ob später dasselbe Tablet beschrieben wird."
+      },
+      "backup": {
+        "title": "Gesicherte Startbereiche:",
+        "hint": "Aus dem gewählten kommt der Kernel für Kachel OS. Die Sicherungen bleiben im Kachel Manager.",
+        "tablet": "Tablet",
+        "fireos": "Original von Fire OS",
+        "kachel": "von Kachel OS, kein Rückweg zu Fire OS",
+        "unknown": "unbekannt, kein Rückweg zu Fire OS",
+        "kernel": "Kachel OS läuft bisher nur mit dem Kernel von Fire OS 8.3.3.8. Dieses Tablet hat einen anderen, deshalb wird hier nichts installiert."
+      },
+      "check": {
+        "title": "Tablet in fastboot prüfen (liest nur)",
+        "hint": "Der Browser vergleicht Modell, Entsperrung, Größen und Tablet mit den festen Werten im Kachel Manager.",
+        "start": "Tablet verbinden und prüfen",
+        "first": "Erst Schritt 1 machen oder oben eine Sicherung wählen.",
+        "match": "Das Tablet passt.",
+        "mismatch": "Das Tablet passt nicht. Es wird nichts installiert.",
+        "no_device": "Kein Tablet gewählt. Ist es in fastboot und steckt das Kabel?"
+      },
+      "prepare": {
+        "title": "Dateien vorbereiten",
+        "hint": "Der Kachel Manager lädt und prüft das Release und baut boot aus dem Kernel deines Tablets. Der Browser prüft beide Dateien noch einmal.",
+        "start": "Dateien laden und boot bauen",
+        "building": "Der Kachel Manager lädt und baut, das dauert bis zu einigen Minuten.",
+        "ready": "Dateien geprüft ✓",
+        "failed": "Die Dateien sind nicht bereit ({reason}). Am Tablet wurde nichts geschrieben."
+      },
+      "write": {
+        "title": "Installieren",
+        "hint": "Vor dem Schreiben prüft der Browser das Tablet noch einmal. Dann schreibt er zuerst cache, zuletzt boot.",
+        "no_way_back": "Für dieses Tablet ist hier kein Original von Fire OS gewählt. Die gewählte Sicherung führt nicht zu Fire OS zurück.",
+        "ask": "Kachel OS {version} jetzt auf {device} schreiben? Dieser Weg ist noch nicht am Gerät getestet.",
+        "start": "Kachel OS installieren",
+        "sending": "überträgt … {mb} MB",
+        "writing": "schreibt …",
+        "leave_it": "Kabel stecken lassen und diese Seite offen halten.",
+        "done": "Fertig. cache und boot sind geschrieben.",
+        "not_restarted": "Den Neustart hat das Tablet nicht bestätigt. Startet es nicht von selbst, Ein/Aus etwa 15 Sekunden halten.",
+        "failed": "Beim Schreiben von {part} abgebrochen: {reason}.",
+        "written": "Vollständig geschrieben: {parts}.",
+        "cache_open": "cache kann zum Teil geschrieben sein. boot ist unverändert, das Tablet startet noch mit dem bisherigen System.",
+        "boot_untouched": "boot ist unverändert, das Tablet startet noch mit dem bisherigen System.",
+        "boot_open": "Ob boot vollständig geschrieben ist, ist unklar. Das Tablet startet vielleicht nicht, bis die Installation wiederholt ist. fastboot (Leiser) und TWRP (Lauter) bleiben erreichbar."
+      }
+    },
     "kachel_health": {
       "title": "Gesundheit",
       "uptime": "Läuft seit",

@@ -8,11 +8,16 @@ export type Step = { text: Text; image?: string };
 export type InstallProfile = {
   format: string; format_version: number; board: string; name: Text; version: string; protocol: string;
   usb: { vid: string; pid: string }[];
-  match: { odin?: { pit_entries: number; block_size: number; partitions: Record<string, number> } };
+  match: { odin?: { pit_entries: number; block_size: number; partitions: Record<string, number> };
+    fastboot?: { getvar: Record<string, string>; getvar_present: string[]; partition_size: Record<string, string> } };
   confirm: { id: string; text: Text }[]; mode_entry: Step[]; leave_mode?: Step[];
   files: Record<string, { url: string; sha256: string; size: number }>;
   write: { partition: string; file: string; max_size: number }[]; never: string[];
   after: { reboot: boolean; first_boot_minutes?: number; text: Text };
+  // Only the Fire (format v1, F): what is read over adb before, and the boot built in the add-on.
+  prepare?: { protocol: string; usb: { vid: string; pid: string }[]; steps: string[] };
+  build?: { boot: { kernel_from: string; ramdisk: string; header_version: number; avb: Record<string, string | number | Record<string, string>>;
+    ramdisk_format?: string; cmdline?: string; os_version?: string } };
 };
 export type Channel = { channel: string; present: boolean; profile: InstallProfile | null; problems: string[] };
 

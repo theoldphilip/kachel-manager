@@ -24,6 +24,7 @@ from .services import (
     async_remove_stored_actions,
     async_restore_device_actions,
 )
+from .timer_flow import TimerFlow
 
 PLATFORMS: list[Platform] = [
     Platform.ASSIST_SATELLITE,
@@ -69,6 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KachelConfigEntry) -> bo
     await async_restore_device_actions(hass, data)
     data.media_flow = MediaFlow(hass, entry, data)
     data.media_flow.async_start()
+    TimerFlow(hass, entry, data).async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     manager = KachelManager(hass, entry, data, zeroconf_instance)
     entry.async_on_unload(manager.async_stop)

@@ -99,6 +99,24 @@
           "aggressive": "Schnell",
           "relaxed": "Entspannt"
         }
+      },
+      "pipeline_n": {
+        "name": "Assistent {index}",
+        "state": {
+          "preferred": "Bevorzugt"
+        }
+      },
+      "wake_word": {
+        "name": "Weckwort",
+        "state": {
+          "no_wake_word": "Kein Weckwort"
+        }
+      },
+      "wake_word_n": {
+        "name": "Weckwort {index}",
+        "state": {
+          "no_wake_word": "Kein Weckwort"
+        }
       }
     }
   },

@@ -111,6 +111,10 @@ class KachelData:
     # Called after every connect, once the device is registered and its states are followed: what
     # needs the connection itself (the voice assistant subscribes to the device's audio here).
     connect_listeners: list[Callable[[], None]] = field(default_factory=list)
+    # The voice assistant (assist_satellite.KachelAssistSatellite) once it exists, and who wants to know
+    # when its wake words were read from the device (select.py).
+    satellite: Any = None
+    wake_word_listeners: list[Callable[[], None]] = field(default_factory=list)
     # What the speaker was last told to play (media id, type), for "Play on …" (media_flow.py).
     last_media: tuple[str, str] | None = None
     # The music page's side (media_flow.MediaFlow), set at setup.
@@ -138,6 +142,12 @@ class KachelData:
         if self.available:
             listener()
         return lambda: self.connect_listeners.remove(listener)
+
+    @callback
+    def async_add_wake_word_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call `listener` whenever the wake words were read from the device; returns the remover."""
+        self.wake_word_listeners.append(listener)
+        return lambda: self.wake_word_listeners.remove(listener)
 
     @property
     def name(self) -> str:

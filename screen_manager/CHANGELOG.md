@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.6
+
+- **Kachel-Integration 1.0.3** liegt bei: Ein Gerät kann auf **zwei Weckwörter** hören, z. B. „Okay Nabu“ und „Alexa“. Am Gerät in Home Assistant gibt es dafür die Auswahl „Weckwort“ und, wenn das Gerät es kann, „Weckwort 2“ mit eigenem „Assistent 2“. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant neu starten. Am Gerät ist kein Update nötig.
+
 ## Kachel Manager 1.0.5
 
 - **Fehler behoben: Regler an der Kachel „Mehr Warmwasser“.** Seit 1.0.4 zeichnete das Gerät dort einen Regler von −128 bis 127, ein Wisch über die Kachel hätte so einen Wert an die Wärmepumpe geschickt. Die Kachel hat jetzt weder Regler noch Plus und Minus. Bitte 1.0.4 überspringen.

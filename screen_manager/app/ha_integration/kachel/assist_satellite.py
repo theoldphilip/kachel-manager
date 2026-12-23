@@ -144,6 +144,8 @@ class KachelAssistSatellite(assist_satellite.AssistSatelliteEntity):
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, self._data.mac)})
         self._attr_supported_features = assist_satellite.AssistSatelliteEntityFeature(0)
         self._is_running = True
+        # Which wake word slot the running turn came from: slot 2 has its own pipeline select.
+        self._active_slot = 0
         self._pipeline_task: asyncio.Task | None = None
         self._audio_queue: asyncio.Queue[bytes | None] = asyncio.Queue()
         self._tts_streaming_task: asyncio.Task | None = None
@@ -174,7 +176,11 @@ class KachelAssistSatellite(assist_satellite.AssistSatelliteEntity):
 
     @property
     def pipeline_entity_id(self) -> str | None:
-        """The pipeline select (select.py)."""
+        """The pipeline select (select.py) of the wake word slot the turn came from."""
+        if self._active_slot and (
+            entity_id := self._select_entity_id(f"pipeline_{self._active_slot + 1}")
+        ):
+            return entity_id
         return self._select_entity_id("pipeline")
 
     @property
@@ -214,6 +220,37 @@ class KachelAssistSatellite(assist_satellite.AssistSatelliteEntity):
         ]
         self._satellite_config.active_wake_words = list(config.active_wake_words)
         self._satellite_config.max_active_wake_words = config.max_active_wake_words
+        for listener in list(self._data.wake_word_listeners):
+            listener()
+
+    async def async_choose_wake_word(self, slot: int, wake_word_id: str | None) -> None:
+        """Put a wake word in a slot (None: none) and keep the other slots.
+
+        The device keeps the words as a list without gaps: without a first word the second moves up.
+        A word that is already in another slot changes places with this one.
+        """
+        slots: list[str | None] = list(self._satellite_config.active_wake_words)
+        slots += [None] * (slot + 1 - len(slots))
+        if wake_word_id is not None and wake_word_id in slots:
+            slots[slots.index(wake_word_id)] = slots[slot]
+        slots[slot] = wake_word_id
+        try:
+            await self._cli.set_voice_assistant_configuration(
+                active_wake_words=[word for word in slots if word]
+            )
+        except APIConnectionError as err:
+            raise HomeAssistantError(
+                f"Choosing the wake word on {self._data.name} failed: {err}"
+            ) from err
+        await self._update_satellite_config()
+
+    def _slot_of(self, phrase: str | None) -> int:
+        """The slot of the wake word the device heard (0 if it was tapped or is not known)."""
+        phrases = {w.id: w.wake_word for w in self._satellite_config.available_wake_words}
+        for slot, word in enumerate(self._satellite_config.active_wake_words):
+            if phrase and phrases.get(word, word) == phrase:
+                return slot
+        return 0
 
     # --- life cycle -----------------------------------------------------------------------------
 
@@ -221,6 +258,7 @@ class KachelAssistSatellite(assist_satellite.AssistSatelliteEntity):
         """Follow the connection: subscribe to the device's voice on every connect."""
         await super().async_added_to_hass()
         assert self.device_entry is not None
+        self._data.satellite = self
         self.async_on_remove(
             async_register_timer_handler(self.hass, self.device_entry.id, self.handle_timer_event)
         )
@@ -267,6 +305,7 @@ class KachelAssistSatellite(assist_satellite.AssistSatelliteEntity):
     async def async_will_remove_from_hass(self) -> None:
         """Stop what runs."""
         await super().async_will_remove_from_hass()
+        self._data.satellite = None
         self._is_running = False
         self._stop_pipeline()
 
@@ -387,6 +426,7 @@ class KachelAssistSatellite(assist_satellite.AssistSatelliteEntity):
         if self._tts_streaming_task is not None:
             self._tts_streaming_task.cancel()
             self._tts_streaming_task = None
+        self._active_slot = self._slot_of(wake_word_phrase)
         start_stage = (
             PipelineStage.WAKE_WORD
             if flags & VoiceAssistantCommandFlag.USE_WAKE_WORD

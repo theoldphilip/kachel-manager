@@ -2,6 +2,7 @@
 // add-on, changed here, saved in one go; a tablet that can't take functions yet says so.
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import UiSelect from "../src/components/ui/UiSelect.vue";
 import FunctionsPanel from "../src/kachel/FunctionsPanel.vue";
 import SourcesPanel from "../src/kachel/SourcesPanel.vue";
 import { getJson, send } from "../src/api";
@@ -333,6 +334,30 @@ describe("the layout with topics", () => {
     await flushPromises();
     expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
       { extra_values: { bins_eve: { at: "20:30" } }, photo_folder: "media-source://media_source/local/fotos" });
+  });
+
+  it("offers the football clubs once the extra's page opens, and keeps the one chosen", async () => {
+    vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: [] }
+      : path === "kachel/football/teams" ? { teams: [{ id: 7, name: "Borussia Dortmund" }, { id: 65, name: "1. FC Köln" }] }
+      : { functions: { football_team: { id: 99, name: "SV Beispiel" } }, supported: true, delivered: true });
+    openScreen({ ...KACHEL, kachel_extras: ["football"] } as unknown as Screen);
+    const wrapper = mount(FunctionsPanel);
+    await flushPromises();
+    expect(getJson).not.toHaveBeenCalledWith("kachel/football/teams");
+    await wrapper.find("[data-open=football]").trigger("click");
+    await flushPromises();
+    expect(getJson).toHaveBeenCalledWith("kachel/football/teams");
+    const select = (wrapper.findAllComponents(UiSelect) as unknown as { props(name: string): unknown; vm: { $emit(name: string, value: string): void } }[])
+      .find((item) => item.props("id") === "football-team")!;
+    expect(select.props("modelValue")).toBe("99");
+    expect((select.props("options") as [string, string][]).map(([id]) => id)).toEqual(["", "99", "7", "65"]);
+    select.vm.$emit("update:modelValue", "7");
+    vi.mocked(send).mockResolvedValue({ functions: {}, supported: true, delivered: true });
+    await flushPromises();
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
+      { football_team: { id: 7, name: "Borussia Dortmund" } });
   });
 
   it("keeps the guests' Wi-Fi of the house on its own route, the password never shown, kept unless typed anew", async () => {

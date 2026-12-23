@@ -305,6 +305,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   - Quellen-Verben: `add_item`/`complete` (todo); `plan` „YYYY-MM-DDTHH:MM|soc“/`plan_clear` an einem `select` von `evcc_intg` → `evcc_intg.set/del_vehicle_plan`.
   - `source_state.x.plan` aus `<ladepunkt>_effective_plan_time/_soc`; fehlt, solange der Zeit-Sensor aus ist.
   - `MAX_SOURCES` 32, `sources`-Nachricht ≤ 3600 Bytes (Namen gekürzt, sonst weg).
+  - `kachel_football.py` (1.0.7, Philip 23.12.): Ask `football` {} → {match: {state soon|live|over, home, away, kickoff (UTC), score|null, league}|null,
+    seconds}; Fehler `no_source` ohne Verein (`functions.football_team` {id, name}, bleibt hier) oder mit ausgeschaltetem Extra `football`. Quelle
+    OpenLigaDB ohne Schlüssel, nur die Vereinsnummer geht hinaus. Vereine: `/api/kachel/football/teams`. Tests `tests/test_kachel_football.py`.
   - `kachel_ideas.py`: Asks `events`, `guest_wifi` (hausweit `/data/kachel_guest_wifi.json`, nie im Log, Editor-API ohne Passwort, Route `/api/kachel/guest_wifi`), `month_review` und `photos` (Links mit eigenem Rezept, `picture_links` nimmt aufrufbare Rezepte + `lifetime`). `live` nimmt `source`.
   - Kacheln `screen.pv_light`/`screen.guest_wifi` (Bibliothek nur bei passender hello-Idee, `IDEA_TILES`).
   - Editor: Werte, Ordner (`PhotoFolderPicker.vue`), WLAN im Thema Extras.

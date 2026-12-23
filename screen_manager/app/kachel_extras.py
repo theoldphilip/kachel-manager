@@ -30,6 +30,8 @@ IDEAS = (
     ('photo_frame', ()),
     # B7 (Philip 2026-12-16 "Ja"): the parcels' briefing – a note at the doorbell when a parcel is due today, the evening's list.
     ('parcel_brief', ('doorbell', 'evening')),
+    # A football club's match on the screensaver (Philip 2026-12-23, kachel_football); nothing without a club.
+    ('football', ()),
 )
 SUBS = dict(IDEAS)
 

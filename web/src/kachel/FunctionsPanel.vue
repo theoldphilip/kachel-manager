@@ -14,6 +14,7 @@ import UiSelect from "../components/ui/UiSelect.vue";
 import EntitySelect from "./EntitySelect.vue";
 import KachelSourcesPanel from "./SourcesPanel.vue";
 import PhotoFolderPicker from "./PhotoFolderPicker.vue";
+import FootballTeamPicker, { type Team } from "./FootballTeamPicker.vue";
 import KachelGroup from "./KachelGroup.vue";
 import { EXTRA_GROUPS, IDEA_KEYS } from "./groups";
 import { useInventoryStore } from "../stores/inventory";
@@ -29,6 +30,7 @@ type Functions = {
   extras?: Record<string, Record<string, boolean>>;
   extra_values?: Record<string, Record<string, string | number>>;
   photo_folder?: string;
+  football_team?: Team;
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -279,6 +281,8 @@ const EXTRAS: { key: string; subs: string[] }[] = [
     "charge_plan", "month_review", "photo_frame"].map((key) => ({ key, subs: [] })),
   // B7 the parcels' briefing (0.3.33, Philip 2026-12-16).
   { key: "parcel_brief", subs: ["doorbell", "evening"] },
+  // A football club's match on the screensaver (1.0.7, Philip 2026-12-23).
+  { key: "football", subs: [] },
 ];
 // The values of an idea (kachel_extras.VALUES): kept only when set and not the default; the tablet takes its default.
 type ExtraValue = { name: string; kind: "time" | "int" | "number"; def: string | number; min: string | number; max: string | number; step?: number; unit?: string };
@@ -306,6 +310,10 @@ function setValue(idea: string, value: ExtraValue, raw: string) {
 const photoFolder = computed({
   get: () => draft.value.photo_folder || "",
   set: (id: string) => { if (id) draft.value.photo_folder = id; else delete draft.value.photo_folder; },
+});
+const footballTeam = computed({
+  get: () => draft.value.football_team || null,
+  set: (team: Team | null) => { if (team) draft.value.football_team = team; else delete draft.value.football_team; },
 });
 // A6 the guests' Wi-Fi: the house's one (kachel_ideas.GuestWifi), its own route; the password is never shown, only
 // whether one is kept – typed anew, it replaces it.
@@ -377,7 +385,7 @@ const topicSections = computed(() => TOPIC_SECTIONS.map((part) => ({ section: pa
 const openIdea = ref("");
 watch(() => scr.currentScreen?.id, () => { openIdea.value = ""; });
 watch(topic, () => { openIdea.value = ""; });
-const hasDetail = (idea: { key: string; subs: string[] }) => idea.subs.length > 0 || Boolean(VALUES[idea.key]) || idea.key === "photo_frame" || idea.key === "guest_wifi";
+const hasDetail = (idea: { key: string; subs: string[] }) => idea.subs.length > 0 || Boolean(VALUES[idea.key]) || ["photo_frame", "football", "guest_wifi"].includes(idea.key);
 /** The keys an idea needs that the tablet offers and that are not chosen yet. */
 function missingKeys(idea: string) {
   const panel = keysPanel.value;
@@ -583,6 +591,10 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
             <div v-if="idea.key === 'photo_frame'" class="kf-row kf-indent kf-block" data-extra="photo_frame.folder">
               <span class="kf-label">{{ t("editor.kachel_functions.extras.photo_frame.folder") }}</span>
               <PhotoFolderPicker v-model="photoFolder" />
+            </div>
+            <div v-if="idea.key === 'football'" class="kf-row kf-indent kf-block" data-extra="football.team">
+              <span class="kf-label">{{ t("editor.kachel_functions.extras.football.team") }}</span>
+              <FootballTeamPicker v-model="footballTeam" :open="openIdea === 'football'" :disabled="!extraOn('football')" />
             </div>
             <template v-if="idea.key === 'guest_wifi' && wifi">
               <div class="kf-row kf-indent" data-extra="guest_wifi.ssid">

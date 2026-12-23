@@ -5285,6 +5285,14 @@
           "doorbell": "„Paket erwartet“ beim Klingeln",
           "evening": "Abendliste „Pakete heute“",
           "at": "Uhrzeit der Abendliste"
+        },
+        "football": {
+          "title": "Fußball",
+          "about": "Das Spiel deines Vereins auf dem Bildschirmschoner: ab einem Tag vorher Gegner und Anstoß, währenddessen der Stand, bis 4 Stunden danach das Ergebnis. Ohne Verein erscheint nichts",
+          "team": "Verein",
+          "none": "Kein Verein",
+          "failed": "Die Vereine sind gerade nicht abrufbar. Bitte später noch einmal öffnen.",
+          "source": "Daten: OpenLigaDB, von Freiwilligen gepflegt. Tore können ein paar Minuten später erscheinen."
         }
       },
       "topic_sections": {

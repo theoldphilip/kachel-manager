@@ -154,6 +154,13 @@ def clean(data):
         if not isinstance(folder, str) or len(folder) > 400 or not folder.startswith('media-source://'):
             raise ValueError(refused)
         out['photo_folder'] = folder
+    # The football club whose match the screensaver shows; it stays here too (kachel_ask `football`).
+    if data.get('football_team') not in (None, '', {}):
+        import kachel_football
+        try:
+            out['football_team'] = kachel_football.clean_team(data['football_team'])
+        except ValueError:
+            raise ValueError(refused) from None
     return out
 
 
@@ -242,7 +249,7 @@ def with_names(functions, states, extras=None):
     `extras` the ideas the tablet offered, each written out on or off (kachel_extras.full), none when it offered none."""
     import kachel_extras
     kept, values = functions.get('extras'), functions.get('extra_values')
-    functions = {k: v for k, v in functions.items() if k not in ('extras', 'extra_values', 'photo_folder')}
+    functions = {k: v for k, v in functions.items() if k not in ('extras', 'extra_values', 'photo_folder', 'football_team')}
     if extras:
         functions['extras'] = kachel_extras.full(kept, extras)
         sent = kachel_extras.values_for(values, extras)

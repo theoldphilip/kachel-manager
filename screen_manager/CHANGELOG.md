@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.7
+
+- **Fußball auf dem Bildschirmschoner** vorbereitet: unter Funktionen → Extras → Fußball den Verein wählen. Ab einem Tag vor dem Spiel stehen dort Gegner und Anstoß, während des Spiels der Stand, bis 4 Stunden danach das Ergebnis. Die Daten kommen von OpenLigaDB. Der Eintrag erscheint erst, wenn das Gerät die Anzeige mitbringt (Echo: ab der nächsten Version).
+
 ## Kachel Manager 1.0.6
 
 - **Kachel-Integration 1.0.3** liegt bei: Ein Gerät kann auf **zwei Weckwörter** hören, z. B. „Okay Nabu“ und „Alexa“. Am Gerät in Home Assistant gibt es dafür die Auswahl „Weckwort“ und, wenn das Gerät es kann, „Weckwort 2“ mit eigenem „Assistent 2“. Installieren unter Einstellungen → Kachel-Integration, danach Home Assistant neu starten. Am Gerät ist kein Update nötig.

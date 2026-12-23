@@ -28,7 +28,7 @@ export const EXTRA_GROUPS: { group: string; ideas: string[] }[] = [
   { group: "everyday", ideas: ["morning", "leave", "shopping", "bins_eve", "birthdays", "guest_wifi"] },
   { group: "house", ideas: ["window_open", "door_cam", "welcome_back", "rain_soon", "parcel_brief"] },
   { group: "energy", ideas: ["pv_light", "charge_plan", "month_review"] },
-  { group: "tablet", ideas: ["photo_frame"] },
+  { group: "tablet", ideas: ["photo_frame", "football"] },
 ];
 /** The keys an idea needs on the tablet (its sources): one not chosen is said in the idea's line. */
 export const IDEA_KEYS: Record<string, string[]> = {

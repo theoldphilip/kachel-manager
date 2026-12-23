@@ -27,6 +27,7 @@ import kachel_functions
 import kachel_extras
 import kachel_hot_water
 import kachel_faces
+import kachel_football
 import kachel_geocode
 import kachel_ideas
 import kachel_installer
@@ -6511,6 +6512,7 @@ def create_app(manager, development=False):
     kachel_light.routes(app)  # Kachel Manager: Kachel light set up from the browser, the checked APK (L1)
     kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)
     kachel_faces.routes(app, manager)  # Kachel Manager: who rang (kachel_faces.py)
+    kachel_football.routes(app, manager)  # Kachel Manager: a club's match on the screensaver (kachel_football.py)
     kachel_notices.routes(app, manager)  # Kachel Manager: which notices each device gets (F4)
     app.router.add_get('/', index)
     app.router.add_get('/api/inventory', inventory)

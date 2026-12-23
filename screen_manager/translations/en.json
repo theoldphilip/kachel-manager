@@ -5285,6 +5285,14 @@
           "doorbell": "\"Parcel expected\" when the doorbell rings",
           "evening": "Evening list \"Parcels today\"",
           "at": "Time of the evening list"
+        },
+        "football": {
+          "title": "Football",
+          "about": "Your club's match on the screensaver: from the day before whom it plays and when, the score during the match, the result until 4 hours after. Nothing without a club",
+          "team": "Club",
+          "none": "No club",
+          "failed": "The clubs cannot be read right now. Please open this again later.",
+          "source": "Data: OpenLigaDB, kept by volunteers. Goals may appear a few minutes late."
         }
       },
       "topic_sections": {

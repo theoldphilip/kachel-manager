@@ -307,6 +307,60 @@ class Leaving(Base):
         self.assertEqual(km.owners(choice, 'anna: Friseur'), ['Anna'])
 
 
+class NextAppointment(Base):
+    def next(self, *events, now=None):
+        return km.next_up(self.choice, events, self.m.ha.states, now or at(12), TZ)
+
+    @staticmethod
+    def timed(title, start, hours=1):
+        return {'summary': title, 'start': iso(start), 'end': iso(start + hours * 3600)}
+
+    @staticmethod
+    def whole(title, day, days=1):
+        start = DAY.date() + timedelta(days=day)
+        return {'summary': title, 'start': start.isoformat(), 'end': (start + timedelta(days=days)).isoformat()}
+
+    async def test_it_is_told_whoever_is_there_and_read_for_the_week(self):
+        read = mock.AsyncMock(return_value={'calendar.familie': [self.timed('Zahnarzt', at(9) + 2 * 86400)]})
+        with mock.patch.object(self.m.ha, 'events', read):
+            out = await self.look(at(12))
+        self.assertFalse(out['here'])
+        self.assertNotIn('morning', out)
+        self.assertEqual(out['next'], {'title': 'Zahnarzt', 'start': int(at(9) + 2 * 86400), 'end': int(at(10) + 2 * 86400), 'all_day': False})
+        first = next(c.args for c in read.await_args_list if c.args[0] == ['calendar.familie'])
+        self.assertEqual((first[2] - first[1]).days, 8)
+
+    async def test_nothing_ahead_says_nothing(self):
+        self.assertNotIn('next', await self.look(at(12)))
+
+    def test_the_soonest_that_has_not_ended(self):
+        gone, runs, later = self.timed('Früh', at(8)), self.timed('Läuft', at(11, 30)), self.timed('Später', at(15))
+        self.assertEqual(self.next(later, gone, runs)['title'], 'Läuft')
+        self.assertEqual(self.next(later, gone, runs, now=at(12, 30))['title'], 'Später')
+        self.assertIsNone(self.next(gone))
+
+    def test_a_whole_day_comes_after_the_days_others_and_before_the_next_days(self):
+        day, late, tomorrow = self.whole('Ausflug', 0), self.timed('Abendessen', at(19)), self.timed('Zahnarzt', at(8) + 86400)
+        self.assertEqual(self.next(day, tomorrow, late)['title'], 'Abendessen')
+        found = self.next(day, tomorrow, late, now=at(21))
+        self.assertEqual((found['title'], found['all_day'], found['start']), ('Ausflug', True, int(at(0))))
+
+    def test_what_began_before_today_or_is_far_off_or_broken_is_left_out(self):
+        self.assertIsNone(self.next(self.whole('Urlaub', -3, 10), self.timed('Reise', at(8) - 86400, 48), self.whole('Fern', 8),
+                                    {'summary': 'x', 'start': 'bald'}, {'summary': ' ', 'start': iso(at(15))}, {}))
+
+    def test_a_shift_has_its_helpers_time(self):
+        self.assertTrue(self.next(self.whole('Ben Frühschicht', 1))['all_day'])
+        self.m.ha.states['input_datetime.ab'] = {'state': '05:10:00'}
+        self.assertEqual(self.next(self.whole('Ben Frühschicht', 1))['start'], int(at(5, 10) + 86400))
+        self.m.ha.states['input_datetime.beginn'] = {'state': '06:00:00'}
+        found = self.next(self.whole('Ben Frühschicht', 1))
+        self.assertEqual((found['start'], found['all_day']), (int(at(6) + 86400), False))
+
+    def test_a_long_title_is_cut(self):
+        self.assertEqual(len(self.next(self.timed('Wort ' * 40, at(15)))['title']), 60)
+
+
 class Hints(Base):
     async def test_what_there_is_today(self):
         ha = self.m.ha

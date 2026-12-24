@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.11
+
+- **Bildschirmschoner mit Karten** vorbereitet: Der Kachel Manager schickt einem Gerät mit „Morgen und Raum“ den nächsten Termin der nächsten sieben Tage, aus den dort gewählten Kalendern. Das Gerät zeigt ihn auf dem Bildschirmschoner, wenn es das kann (Echo: ab 0.1.0-b7) und „Nächster Termin“ dort eingeschaltet ist.
+
 ## Kachel Manager 1.0.10
 
 - **Morgen und Raum: Lüftung zeigt, wie lange sie wirklich noch läuft.** Hat die Lüftung einen Sensor für die Restzeit, wähle ihn unter Funktionen → Morgen und Raum → Lüften. Das Gerät zeigt die Lüftung dann genau so lange, wie sie läuft, auch wenn sie anderswo gestartet oder vorher beendet wurde. Ohne Sensor zählt wie bisher die eingestellte Dauer.

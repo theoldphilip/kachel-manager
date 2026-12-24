@@ -14,10 +14,11 @@ the room is like; the device draws, plays its gong and says what was tapped. Onl
 `moments` gets it, and only once it is set up here (`functions.moments`, `clean`):
 
     {"op":"moments","on":true,"here":true,"who":["…"],"since":…,"morning":{…},"leave":{…},"notes":[…],"air":{…},
-     "music":{…},"brush":{…},"quiet":{…}}
+     "music":{…},"brush":{…},"quiet":{…},"next":{…}}
 
 at every change and at least every KEEPALIVE seconds. `"early":true` is with it while somebody recognised is up for an early
-shift: the device then lifts its night, without a sound (`early_shift`). The device asks (kachel_ask) `moments` {do: "music_stop"|"air_start"}.
+shift: the device then lifts its night, without a sound (`early_shift`). `next` {title, start, end, all_day} is the next
+appointment of the calendars, whoever is there: the screensaver's cards show it (`next_up`). The device asks (kachel_ask) `moments` {do: "music_stop"|"air_start"}.
 
 Who is there: each person's watch names the room it is in (Bermuda's sensor.<watch>_area); it counts once it has stayed for
 `dwell` seconds, and as gone after GONE seconds elsewhere. A motion sensor and a light may count too (`by`): they say
@@ -42,6 +43,7 @@ EVERY = 3              # seconds between two looks
 GONE = 60              # a watch elsewhere this long has left
 BYTES = 3300           # one message of the session
 EVENT_SECONDS = 300
+NEXT_DAYS = 7          # how far ahead the next appointment may be
 FORECAST_SECONDS = 900
 TRAVEL_SECONDS = 600
 LEAVE_AFTER = 15       # minutes „leave now“ stays
@@ -359,6 +361,36 @@ def appointments(choice, events, states, now, tz):
     return sorted(out, key=lambda a: a['start'])
 
 
+def next_up(choice, events, states, now, tz):
+    """The next appointment within NEXT_DAYS, or None: {title, start, end, all_day}. One that runs counts until its end, one
+    from an earlier day does not. An all-day entry comes after the day's others; a shift has the time its helper says."""
+    midnight = datetime.fromtimestamp(now, tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    found = []
+    for event in events:
+        try:
+            start, all_day = _when(event.get('start'), tz)
+            end, _ = _when(event.get('end') or event.get('start'), tz)
+        except (AttributeError, TypeError, ValueError):
+            continue
+        title = str(event.get('summary') or '').strip()
+        if not title or start < midnight or start.timestamp() > now + NEXT_DAYS * 86400:
+            continue
+        if all_day:
+            end = max(end, start + timedelta(days=1))
+            shift = next((s for p in choice['people'] for s in p['shifts']
+                          if re.search(rf'(?<!\w){re.escape(s["word"].casefold())}(?!\w)', title.casefold())), None)
+            begin = shift and (_clock(states, shift['start'], start) or _clock(states, shift['leave'], start))
+            if begin:
+                start, end, all_day = begin, begin + timedelta(hours=1), False
+        if end.timestamp() <= now:
+            continue
+        found.append((start.date(), all_day, start.timestamp(), title, end.timestamp()))
+    if not found:
+        return None
+    _, all_day, start, title, end = min(found)
+    return {'title': title[:60], 'start': int(start), 'end': int(end), 'all_day': all_day}
+
+
 def leave_at(appointment, minutes, buffer):
     """When to leave: the start less the way and the buffer, down to five minutes."""
     at = appointment['start'] - (minutes + buffer) * 60
@@ -606,7 +638,7 @@ async def read(manager, keeper, inbox, choice, now, tz):
 
     out = {}
     if choice['calendars']:
-        out['events'] = await keeper.feed(('events', day, *choice['calendars']), EVENT_SECONDS, lambda: calendars(choice['calendars'], 1))
+        out['events'] = await keeper.feed(('events', day, *choice['calendars']), EVENT_SECONDS, lambda: calendars(choice['calendars'], NEXT_DAYS + 1))
     for name, on in (('waste', 'bins'), ('birthdays', 'birthday')):
         entity = choice['hints'][name]
         if entity and choice['hints']['on'] and choice['hints'][on]:
@@ -732,6 +764,9 @@ async def look(manager, keeper, inbox, choice, now, night):
     out = {'on': True, 'here': here, 'who': device.presence.who(choice), 'brush': choice['brush'], 'quiet': choice['quiet']}
     if early:
         out['early'] = True
+    coming = next_up(choice, feeds.get('events') or (), states, now, tz)
+    if coming:
+        out['next'] = coming
     if device.presence.since:
         out['since'] = int(device.presence.since)
     if device.overview and now < device.overview['until'] and choice['morning']['on']:

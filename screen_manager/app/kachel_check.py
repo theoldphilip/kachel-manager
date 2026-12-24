@@ -188,7 +188,7 @@ async def travel(manager, inbox, screen, args):
     if hit and time.monotonic() - hit[0] < TRAVEL_SECONDS:
         return hit[1]
     origin = f"{where['lat']},{where['lon']}"
-    # Coordinates already ("52.500000,13.400000": the living room's tablet finds the address itself, wohnzimmer-app
+    # Coordinates already ("52.500000,13.400000": a tablet finds the address itself, wohnzimmer-app
     # 2026-12-15): straight to Waze, never to a search; then Google, which takes them too.
     point = POINT.match(to)
     if point and kachel_geocode.valid(float(point.group(1)), float(point.group(2))):

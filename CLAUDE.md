@@ -312,6 +312,7 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
     `moments`: Nachricht `{"op":"moments",…}` bei Änderung und alle 60 s (Gerät vergisst sie nach 150 s; Aufbau im Kopf von `tessera/moments_kachel.go`).
     Der Kachel Manager entscheidet (Anwesenheit, Termine, Feuchte, Musik), das Gerät zeichnet. Asks `moments` {do: music_stop|air_start}. Gemerkt in
     `/data/kachel_moments.json` (heute gezeigt, normale Feuchte). Auch über das Ereignis `kachel_config` (Feld `moments`). Tests `tests/test_kachel_moments.py`.
+    Früher Dienst (1.0.9): `early_shift` schickt `"early":true`, das Gerät hebt seine Nacht auf (Töne bleiben aus); Radio und Lüftung bleiben gesperrt.
   - `kachel_ideas.py`: Asks `events`, `guest_wifi` (hausweit `/data/kachel_guest_wifi.json`, nie im Log, Editor-API ohne Passwort, Route `/api/kachel/guest_wifi`), `month_review` und `photos` (Links mit eigenem Rezept, `picture_links` nimmt aufrufbare Rezepte + `lifetime`). `live` nimmt `source`.
   - Kacheln `screen.pv_light`/`screen.guest_wifi` (Bibliothek nur bei passender hello-Idee, `IDEA_TILES`).
   - Editor: Werte, Ordner (`PhotoFolderPicker.vue`), WLAN im Thema Extras.

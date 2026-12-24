@@ -5243,6 +5243,7 @@
           "title": "Fenster zu lange offen",
           "about": "Hinweis ohne Ton, nachts nichts, einmal je Öffnung. Fenster unter Tasten: Fenster",
           "minutes": "Offen seit mindestens",
+          "early": "Früher Dienst: schon nachts zeigen, ohne Ton",
           "below": "Nur unter dieser Außentemperatur"
         },
         "door_cam": {

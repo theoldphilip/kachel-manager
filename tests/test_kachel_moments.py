@@ -135,6 +135,74 @@ class Settings(unittest.TestCase):
         self.assertNotIn('moments', ks.hello({'features': ['functions']}))
 
 
+class EarlyShift(Base):
+    """Ben leaves at 05:45 for his shift; the device's night is until six."""
+    def setUp(self):
+        super().setUp()
+        self.m.ha.states |= {'input_datetime.ab': {'state': '05:45:00'}, 'input_datetime.beginn': {'state': '06:30:00'}}
+        self.m.ha.calendar['calendar.familie'] = [{'summary': 'Ben Frühschicht', 'start': {'date': '2027-01-11'}, 'end': {'date': '2027-01-12'}}]
+
+    async def comes(self, person, hour, minute, night=True):
+        self.goes(person, 'Bad', at(hour, minute) - 30)
+        return await self.look(at(hour, minute), night)
+
+    async def test_the_night_is_lifted_for_who_has_the_shift(self):
+        said = await self.comes('ben', 4, 20)
+        self.assertTrue(said['early'])
+        self.assertEqual([r['name'] for r in said['morning']['rows']], ['Ben'])
+        self.assertEqual(said['morning']['rows'][0]['leave'], int(at(5, 45)))
+        # The device lifted its night and says so: it goes on, and the overview comes once.
+        again = await self.look(at(5, 20), night=False)
+        self.assertTrue(again['early'])
+        self.assertNotIn('morning', again)
+        self.assertEqual(again['leave']['leave'], int(at(5, 45)))
+
+    async def test_not_for_somebody_else_nor_too_soon_nor_after(self):
+        said = await self.comes('anna', 4, 20)
+        self.assertNotIn('early', said)
+        self.assertNotIn('morning', said)
+        self.assertNotIn('early', await self.comes('ben', 3, 40))
+        self.assertTrue((await self.look(at(4, 16), night=True))['early'])
+        self.assertNotIn('early', await self.look(at(6, 0), night=True))
+
+    async def test_no_late_shift_no_other_day_and_only_when_on(self):
+        self.m.ha.states['input_datetime.ab'] = {'state': '12:30:00'}
+        self.assertNotIn('early', await self.comes('ben', 11, 30, night=False))
+        self.m.ha.states['input_datetime.ab'] = {'state': '05:45:00'}
+        self.choice['morning']['early'] = False
+        self.assertNotIn('early', await self.look(at(4, 20), night=True))
+        self.choice['morning']['early'] = True
+        self.m.kachel_moments.feeds.clear()
+        self.m.ha.calendar.clear()
+        self.assertNotIn('early', await self.look(at(4, 20), night=True))
+
+    async def test_a_shift_left_for_in_the_day_changes_nothing(self):
+        self.m.ha.states['input_datetime.ab'] = {'state': '07:30:00'}
+        said = await self.comes('ben', 6, 30, night=False)
+        self.assertNotIn('early', said)
+        self.assertIn('morning', said)
+
+    async def test_nothing_wakes_the_others(self):
+        self.choice['music'] |= {'from': '04:00'}
+        self.choice['air']['auto'] = True
+        device = self.m.kachel_moments.device(BOX)
+        device.air.normal, device.air.wet_since = 54, at(4, 10)
+        self.m.ha.states['sensor.feuchte'] = {'state': '75'}
+        self.goes('anna', 'Bad', at(4, 0))
+        said = await self.comes('ben', 4, 20)
+        self.assertEqual([r['name'] for r in said['morning']['rows']], ['Ben'])
+        self.assertEqual(said['air']['state'], 'wet')
+        await self.look(at(4, 21), night=False)
+        # He goes; the device still says „no night“ for a moment.
+        self.goes('ben', 'Flur', at(4, 21))
+        gone = await self.look(at(4, 22), night=False)
+        self.assertNotIn('early', gone)
+        self.assertNotIn('air', gone)
+        self.assertIsNone(device.music)
+        self.assertEqual(self.m.ha.calls, [])
+        self.assertNotEqual(device.done.get('morning:Anna'), '2027-01-11')
+
+
 class WhoIsThere(Base):
     async def test_a_watch_counts_once_it_stayed_and_goes_after_a_minute(self):
         self.goes('anna', 'Bad', at(12))

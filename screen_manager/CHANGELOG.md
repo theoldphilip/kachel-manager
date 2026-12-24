@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.9
+
+- **Morgen und Raum: früher Dienst.** Steht im Kalender ein Dienst, für den jemand vor 8 Uhr los muss, zeigt das Gerät dieser Person Morgenübersicht und Abfahrt ab 90 Minuten vorher auch in den Nachtstunden, ohne Ton. Radio und Lüftung starten dann nicht von selbst. Dafür muss die Person an ihrer Uhr erkannt werden. Schalter unter Funktionen → Morgen und Raum → Morgenübersicht. Am Echo ab 0.1.0-b4.
+
 ## Kachel Manager 1.0.8
 
 - **Morgen und Raum** (neu unter Funktionen, ab Werk aus): Ein Gerät zeigt von selbst, was gerade ansteht, sobald jemand im Raum ist. Einzeln schaltbar: **Morgenübersicht** mit Terminen und Abfahrt, **Gleich losfahren**, **Hinweise** (Regen, Müll, Geburtstag, Fenster, Unwetter, Ladestand), **Lüften** nach dem Duschen, **Musik am Morgen** (je Person wählbar), **Zahnputz-Timer** und eine **ruhige Nacht**. Wer da ist, erkennt der Kachel Manager an den Uhren, einem Bewegungsmelder oder dem Licht. Das Thema erscheint erst, wenn das Gerät die Anzeige mitbringt (Echo: ab 0.1.0-b4).

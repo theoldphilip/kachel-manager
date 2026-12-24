@@ -74,7 +74,9 @@ möchtest:
 
 - **Morgenübersicht:** im gewählten Zeitraum einmal am Tag je Person. Gibt es mehrere Personen, trägst du bei jeder die
   Wörter ein, an denen ihre Termine zu erkennen sind. Ein Termin ohne Namen gilt für alle. Schichten bekommen eigene
-  Uhrzeiten für Beginn und Abfahrt.
+  Uhrzeiten für Beginn und Abfahrt. **Früher Dienst:** Wer dafür vor 8 Uhr los muss und an der Uhr erkannt wird, sieht
+  Übersicht und Abfahrt ab 90 Minuten vorher auch in den Nachtstunden. Es bleibt ohne Ton, Radio und Lüftung starten
+  nicht von selbst. Geht die Person, ist wieder Nacht. Abschaltbar.
 - **Gleich losfahren:** Abfahrt aus dem Beginn des Termins, der Fahrzeit und einem Puffer. Nur wenn die Person zu Hause ist.
 - **Hinweise, Lüften, Musik am Morgen, Zahnputz-Timer, Nachts Ruhe:** jede mit eigenem Schalter und eigenen Werten.
 

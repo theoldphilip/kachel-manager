@@ -5243,6 +5243,7 @@
           "title": "Window open too long",
           "about": "A notice without sound, nothing at night, once per opening. Windows under Keys: Windows",
           "minutes": "Open for at least",
+          "early": "Early shift: show it in the night too, without a sound",
           "below": "Only below this outside temperature"
         },
         "door_cam": {

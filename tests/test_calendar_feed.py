@@ -69,7 +69,7 @@ class Card(unittest.TestCase):
         self.assertEqual([len(row) for row in card(calendars=['calendar.family'])['c']], [2, 2])
 
     def test_a_kachel_tablet_gets_the_nearest_places_whole_with_their_lines(self):
-        # Philip, 2026-12-21: the T510 read "Muster GmbH & Co Beispielw 2, 12" and found no way to it.
+        # A tablet read only the short place, cut within the postcode, and found no way to it. Made up.
         place = 'Muster GmbH & Co\nBeispielw 2, 12345 Stadt, Deutschland'
         now = datetime(2026, 12, 21, 1, 0, tzinfo=TZ)
         events = {'calendar.x': [{'start': '2026-12-21T10:00:00+01:00', 'end': '2026-12-21T11:00:00+01:00',

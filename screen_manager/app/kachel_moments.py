@@ -16,7 +16,8 @@ the room is like; the device draws, plays its gong and says what was tapped. Onl
     {"op":"moments","on":true,"here":true,"who":["…"],"since":…,"morning":{…},"leave":{…},"notes":[…],"air":{…},
      "music":{…},"brush":{…},"quiet":{…}}
 
-at every change and at least every KEEPALIVE seconds. The device asks (kachel_ask) `moments` {do: "music_stop"|"air_start"}.
+at every change and at least every KEEPALIVE seconds. `"early":true` is with it while somebody recognised is up for an early
+shift: the device then lifts its night, without a sound (`early_shift`). The device asks (kachel_ask) `moments` {do: "music_stop"|"air_start"}.
 
 Who is there: each person's watch names the room it is in (Bermuda's sensor.<watch>_area); it counts once it has stayed for
 `dwell` seconds, and as gone after GONE seconds elsewhere. A motion sensor and a light may count too (`by`): they say
@@ -44,6 +45,9 @@ EVENT_SECONDS = 300
 FORECAST_SECONDS = 900
 TRAVEL_SECONDS = 600
 LEAVE_AFTER = 15       # minutes „leave now“ stays
+EARLY_BEFORE = 90      # minutes before an early shift's time to leave from which the night is lifted for them
+EARLY_HOUR = 8         # a shift one leaves for before this hour is an early one
+EARLY_HOLD = 90        # seconds what would wake the others stays off after it: the device's night is back by then
 TRAVEL_AHEAD = 4 * 3600  # the way is looked up for appointments this near
 HUMID_MIN = 30         # samples (one a minute) before a normal level is known
 MAX_PEOPLE, MAX_LIST, MAX_SHIFTS = 4, 8, 6
@@ -58,7 +62,8 @@ WARNINGS = re.compile(r'^(binary_sensor\.warning_[a-z0-9_]+_\d+|sensor\.[a-z0-9_
 # a setting is added. Kinds: bool; int (low, high); number (low, high); time; text (longest); choice (values);
 # entity (domains); entities (domains, most).
 SETTINGS = {
-    'morning': {'on': ('bool', True), 'from': ('time', '05:00'), 'to': ('time', '11:00'), 'minutes': ('int', 3, 1, 30)},
+    'morning': {'on': ('bool', True), 'from': ('time', '05:00'), 'to': ('time', '11:00'), 'minutes': ('int', 3, 1, 30),
+                'early': ('bool', True)},
     'leave': {'on': ('bool', True), 'ahead': ('int', 30, 5, 120), 'bar': ('bool', True), 'soon': ('int', 10, 2, 60),
               'buffer': ('int', 5, 0, 60), 'gong': ('bool', True)},
     'hints': {'on': ('bool', True), 'rain': ('bool', True), 'bins': ('bool', True), 'birthday': ('bool', True),
@@ -331,7 +336,7 @@ def appointments(choice, events, states, now, tz):
         title = str(event.get('summary') or '').strip()
         if not title:
             continue
-        who, leave = owners(choice, title), None
+        who, leave, duty = owners(choice, title), None, False
         for person in choice['people']:
             shift = next((s for s in person['shifts'] if re.search(rf'(?<!\w){re.escape(s["word"].casefold())}(?!\w)', title.casefold())), None)
             if shift is None or not (start.date() <= today.date() and (end.date() > today.date() or not all_day)):
@@ -342,13 +347,13 @@ def appointments(choice, events, states, now, tz):
                 if leave is None:
                     continue
                 start, end, all_day = begin or leave, (begin or leave) + timedelta(hours=1), False
-            who = [person['name']]
+            who, duty = [person['name']], True
             break
         if all_day or start.date() != today.date() or end.timestamp() <= now:
             continue
         out.append({'key': f'{start.isoformat()}|{title}', 'title': title, 'start': start.timestamp(), 'end': end.timestamp(),
                     'who': who, 'place': str(event.get('location') or '').replace('\n', ', ').strip(),
-                    'leave': leave.timestamp() if leave else None, 'minutes': 0})
+                    'leave': leave.timestamp() if leave else None, 'minutes': 0, 'shift': duty})
     return sorted(out, key=lambda a: a['start'])
 
 
@@ -514,6 +519,7 @@ class Device:
         self.overview = None                       # {'id', 'at', 'until', 'who'}
         self.music = None                          # {'task', 'since', 'played', 'before'}
         self.empty_since = None
+        self.early, self.held = [], 0              # who is up for an early shift, and until when the others are let sleep
         self.told = None                           # (session, body, when)
 
     def kept(self):
@@ -630,6 +636,25 @@ def rows(choice, found, who, now):
     return out
 
 
+def early_shift(device, choice, found, now, tz, night):
+    """Who is there and up for an early shift. It begins only in the night or before the overview's hours. The device lifts
+    its night for it and then says it has none, so what began stays until they have gone or the shift's time is over."""
+    who = []
+    if choice['morning']['on'] and choice['morning']['early']:
+        there = set(device.presence.who(choice))
+        who = [n for a in found if a['shift'] and a['leave'] is not None
+               and datetime.fromtimestamp(a['leave'], tz).hour < EARLY_HOUR
+               and a['leave'] - EARLY_BEFORE * 60 <= now < a['leave'] + LEAVE_AFTER * 60
+               for n in a['who'] if n in there]
+        before = datetime.fromtimestamp(now, tz).strftime('%H:%M') < choice['morning']['from']
+        if not (night or device.early or before):
+            who = []
+    device.early = who
+    if who:
+        device.held = now + EARLY_HOLD
+    return who
+
+
 def overview_due(device, choice, now, tz, night):
     """Whose overview is due: those who came and have not had today's; everybody's once when it is not known who came."""
     settings = choice['morning']
@@ -665,7 +690,13 @@ async def look(manager, keeper, inbox, choice, now, night):
     found = await with_ways(manager, keeper, inbox, choice, appointments(choice, feeds.get('events') or (), states, now, tz), now)
     said, notes = hints(choice, states, feeds, now, tz)
 
-    due = overview_due(device, choice, now, tz, night)
+    early = early_shift(device, choice, found, now, tz, night)
+    asleep = night or now < device.held         # nothing that would wake the others, nor their overview
+    if early:
+        due = [n for n in early if device.done.get(f'morning:{n}') != day]
+    else:
+        due = overview_due(device, choice, now, tz, asleep)
+    night = asleep and not early                # what is only shown
     if due:
         shown = device.overview['who'] if device.overview and now < device.overview['until'] else []
         who = [p['name'] for p in choice['people'] if p['name'] in {*shown, *due}]
@@ -680,6 +711,8 @@ async def look(manager, keeper, inbox, choice, now, night):
         device.overview = {'id': f'{day}:{int(now)}', 'at': int(now), 'until': int(now + choice['morning']['minutes'] * 60), 'who': []}
 
     out = {'on': True, 'here': here, 'who': device.presence.who(choice), 'brush': choice['brush'], 'quiet': choice['quiet']}
+    if early:
+        out['early'] = True
     if device.presence.since:
         out['since'] = int(device.presence.since)
     if device.overview and now < device.overview['until'] and choice['morning']['on']:
@@ -697,13 +730,13 @@ async def look(manager, keeper, inbox, choice, now, night):
     humidity = _number(states, choice['air']['humidity'])
     if choice['air']['on'] and choice['air']['humidity']:
         device.air.look(choice['air'], humidity, now)
-        if choice['air']['auto'] and choice['air']['button'] and not night and device.air.wet_since and not device.air.pressed and now >= device.air.until:
+        if choice['air']['auto'] and choice['air']['button'] and not asleep and device.air.wet_since and not device.air.pressed and now >= device.air.until:
             await air_start(manager, keeper, inbox, choice, now)
         air = device.air.view(choice['air'], humidity, now)
         if air and not night:
             out['air'] = air
 
-    if music_due(device, choice, now, tz, night):
+    if music_due(device, choice, now, tz, asleep):
         device.done['music'] = day
         if _state(states, choice['music']['player']) == 'playing':
             LOG.info('%s: the radio does not start by itself, something plays', inbox)

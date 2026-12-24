@@ -26,7 +26,8 @@ const FUNCTIONS = ["morning", "leave", "hints", "air", "music", "brush", "quiet"
 type Fn = (typeof FUNCTIONS)[number];
 const WARNING = /^(binary_sensor\.warning_[a-z0-9_]+_\d+|sensor\.[a-z0-9_]+_(current|advance)_warning_level)$/;
 const FIELDS: Record<Fn, Field[]> = {
-  morning: [{ name: "from", kind: "time", def: "05:00" }, { name: "to", kind: "time", def: "11:00" }, { name: "minutes", kind: "int", def: 3, min: 1, max: 30, unit: "min" }],
+  morning: [{ name: "from", kind: "time", def: "05:00" }, { name: "to", kind: "time", def: "11:00" }, { name: "minutes", kind: "int", def: 3, min: 1, max: 30, unit: "min" },
+    { name: "early", kind: "bool", def: true }],
   leave: [{ name: "ahead", kind: "int", def: 30, min: 5, max: 120, unit: "min" }, { name: "bar", kind: "bool", def: true },
     { name: "soon", kind: "int", def: 10, min: 2, max: 60, unit: "min", needs: "bar" }, { name: "gong", kind: "bool", def: true },
     { name: "buffer", kind: "int", def: 5, min: 0, max: 60, unit: "min" }],

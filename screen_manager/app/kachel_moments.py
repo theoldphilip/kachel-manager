@@ -7,7 +7,8 @@ Functions). Seven functions, each on or off by itself:
 - `air`      the room is damp after a shower: air it;
 - `music`    a radio station starts by itself in the morning, for the people it is on for;
 - `brush`    the tooth-brushing timer (runs on the device, set up here);
-- `quiet`    the night: dark, a dim clock when somebody comes in (on the device too, set up here).
+- `quiet`    the night: dark, and when somebody comes in a dim clock, nothing, or the whole screen (`show`; on the device
+             too, set up here).
 
 The device has no Home Assistant token and is told only what it shows. This app decides who is there, what is due and what
 the room is like; the device draws, plays its gong and says what was tapped. Only a device whose hello has the feature
@@ -82,7 +83,7 @@ SETTINGS = {
               'from': ('time', '06:00'), 'to': ('time', '10:00'), 'volume': ('int', 0, 0, 100), 'fade': ('int', 20, 0, 120),
               'empty': ('int', 30, 1, 240)},
     'brush': {'on': ('bool', True), 'minutes': ('choice', 3, (2, 3)), 'tones': ('bool', True)},
-    'quiet': {'on': ('bool', True), 'show': ('choice', 'clock', ('clock', 'dark')), 'dark_after': ('int', 120, 10, 1800),
+    'quiet': {'on': ('bool', True), 'show': ('choice', 'clock', ('clock', 'dark', 'tiles')), 'dark_after': ('int', 120, 10, 1800),
               'tiles': ('int', 30, 10, 600), 'level': ('int', 3, 1, 10), 'volume': ('int', 20, 0, 100)},
 }
 

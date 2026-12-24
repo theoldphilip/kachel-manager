@@ -85,7 +85,9 @@ möchtest:
 Zeigt das Gerät einen **Bildschirmschoner mit Karten** (Echo ab 0.1.0-b7), bekommt es auch den nächsten Termin der nächsten
 sieben Tage aus den hier gewählten Kalendern, egal wer da ist. Gezeigt wird er nur, wenn am Gerät „Nächster Termin“ an ist.
 
-In den Nachtstunden des Geräts bleibt alles davon still. Wecker und Timer klingeln trotzdem.
+In den Nachtstunden des Geräts bleibt alles davon still. Wecker und Timer klingeln trotzdem. Was der Bildschirm nachts zeigt, wenn
+jemand kommt, wählst du bei **Nachts Ruhe**: die schwache rote Uhr, nichts oder **Kacheln, normal hell** (Echo ab 0.1.0-b8). Bei der letzten
+Wahl reicht auch ein Tipp. „Wieder dunkel nach“ zählt dann ab der letzten Berührung.
 
 ## Geräte ohne Postfach
 

@@ -5423,6 +5423,7 @@
           "show": "Wenn jemand kommt",
           "show_clock": "Rote Uhr",
           "show_dark": "Dunkel bleiben",
+          "show_tiles": "Kacheln, normal hell",
           "dark_after": "Wieder dunkel nach",
           "tiles": "Kacheln nach einem Tipp",
           "level": "Helligkeit (1 bis 10)",

@@ -21,7 +21,7 @@ const inv = useInventoryStore();
 const word = (key: string) => t(`editor.kachel_functions.moments.${key}`);
 
 type Field = { name: string; kind: "bool" | "int" | "number" | "time" | "text" | "choice" | "entity" | "entities"; def?: any; min?: number; max?: number;
-  unit?: string; options?: (string | number)[]; domains?: string[]; words?: RegExp; most?: number; needs?: string };
+  unit?: string; options?: (string | number)[]; domains?: string[]; words?: RegExp; most?: number; needs?: string; unless?: [string, string] };
 const FUNCTIONS = ["morning", "leave", "hints", "air", "music", "brush", "quiet"] as const;
 type Fn = (typeof FUNCTIONS)[number];
 const WARNING = /^(binary_sensor\.warning_[a-z0-9_]+_\d+|sensor\.[a-z0-9_]+_(current|advance)_warning_level)$/;
@@ -47,8 +47,8 @@ const FIELDS: Record<Fn, Field[]> = {
     { name: "from", kind: "time", def: "06:00" }, { name: "to", kind: "time", def: "10:00" }, { name: "volume", kind: "int", def: 0, min: 0, max: 100, unit: "%" },
     { name: "fade", kind: "int", def: 20, min: 0, max: 120, unit: "s" }, { name: "empty", kind: "int", def: 30, min: 1, max: 240, unit: "min" }],
   brush: [{ name: "minutes", kind: "choice", def: 3, options: [2, 3] }, { name: "tones", kind: "bool", def: true }],
-  quiet: [{ name: "show", kind: "choice", def: "clock", options: ["clock", "dark"] }, { name: "dark_after", kind: "int", def: 120, min: 10, max: 1800, unit: "s" },
-    { name: "tiles", kind: "int", def: 30, min: 10, max: 600, unit: "s" }, { name: "level", kind: "int", def: 3, min: 1, max: 10 },
+  quiet: [{ name: "show", kind: "choice", def: "clock", options: ["clock", "dark", "tiles"] }, { name: "dark_after", kind: "int", def: 120, min: 10, max: 1800, unit: "s" },
+    { name: "tiles", kind: "int", def: 30, min: 10, max: 600, unit: "s", unless: ["show", "tiles"] }, { name: "level", kind: "int", def: 3, min: 1, max: 10, unless: ["show", "tiles"] },
     { name: "volume", kind: "int", def: 20, min: 0, max: 100, unit: "%" }],
 };
 
@@ -58,7 +58,7 @@ function put(change: Partial<Moments>) { emit("update:modelValue", { on: true, .
 function get(fn: string, field: Field) { return mine.value[fn]?.[field.name] ?? field.def ?? (field.kind === "entities" ? [] : ""); }
 function set(fn: string, name: string, value: unknown) { put({ [fn]: { ...(mine.value[fn] || {}), [name]: value } }); }
 const fnOn = (fn: string) => mine.value[fn]?.on !== false;
-const active = (fn: Fn, field: Field) => fnOn(fn) && (!field.needs || Boolean(get(fn, { ...FIELDS[fn].find((f) => f.name === field.needs)! })));
+const active = (fn: Fn, field: Field) => fnOn(fn) && !(field.unless && mine.value[fn]?.[field.unless[0]] === field.unless[1]) && (!field.needs || Boolean(get(fn, { ...FIELDS[fn].find((f) => f.name === field.needs)! })));
 function setNumber(fn: string | null, name: string, raw: string, min: number, max: number, whole: boolean) {
   const given = Number(raw);
   if (raw === "" || !Number.isFinite(given) || given < min || given > max) return;

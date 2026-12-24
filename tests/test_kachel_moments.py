@@ -112,6 +112,11 @@ class Settings(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 km.clean(bad)
 
+    def test_the_night_may_light_the_whole_screen(self):
+        self.assertEqual(km.clean({'on': True})['quiet']['show'], 'clock')
+        for show in ('clock', 'dark', 'tiles'):
+            self.assertEqual(km.clean({'on': True, 'quiet': {'show': show}})['quiet']['show'], show)
+
     def test_kept_with_the_functions_watched_and_never_sent_with_them(self):
         kept = kf.clean({'moments': SETUP})
         self.assertIn('moments', kept)

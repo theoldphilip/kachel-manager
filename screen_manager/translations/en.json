@@ -5423,6 +5423,7 @@
           "show": "When somebody comes in",
           "show_clock": "Red clock",
           "show_dark": "Stay dark",
+          "show_tiles": "Tiles, normal brightness",
           "dark_after": "Dark again after",
           "tiles": "Tiles after a tap for",
           "level": "Brightness (1 to 10)",

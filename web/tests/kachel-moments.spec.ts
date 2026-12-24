@@ -73,6 +73,15 @@ describe("Morning and room", () => {
     expect(last(wrapper)).toEqual({ on: true, air: { rise: 10 } });
   });
 
+  it("has no dim settings for the night with the whole screen", () => {
+    const off = (show: string) => {
+      const wrapper = mount(MomentsPanel, { props: { modelValue: { on: true, quiet: { show } } } });
+      return ["dark_after", "tiles", "level"].map((name) => wrapper.find(`#mo-quiet-${name}`).attributes("disabled") !== undefined);
+    };
+    expect(off("clock")).toEqual([false, false, false]);
+    expect(off("tiles")).toEqual([false, true, true]);
+  });
+
   it("says what is still missing", () => {
     const wrapper = mount(MomentsPanel, { props: { modelValue: { on: true, people: [] } } });
     const warned = wrapper.findAll("[data-group-status].warn").length;

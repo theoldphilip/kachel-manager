@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.12
+
+- **Nachts der ganze Bildschirm:** Unter Funktionen → Morgen und Raum → Nachts Ruhe gibt es bei „Wenn jemand kommt“ die Auswahl „Kacheln, normal hell“. Beim Hereinkommen oder bei einem Tipp gehen die Kacheln wie am Tag an und nach der eingestellten Zeit wieder aus. Töne bleiben nachts aus. Braucht am Echo die Version 0.1.0-b8, eine ältere bleibt mit dieser Auswahl dunkel, bis jemand tippt.
+
 ## Kachel Manager 1.0.11
 
 - **Bildschirmschoner mit Karten** vorbereitet: Der Kachel Manager schickt einem Gerät mit „Morgen und Raum“ den nächsten Termin der nächsten sieben Tage, aus den dort gewählten Kalendern. Das Gerät zeigt ihn auf dem Bildschirmschoner, wenn es das kann (Echo: ab 0.1.0-b7) und „Nächster Termin“ dort eingeschaltet ist.

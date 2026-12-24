@@ -49,6 +49,8 @@ EARLY_BEFORE = 90      # minutes before an early shift's time to leave from whic
 EARLY_HOUR = 8         # a shift one leaves for before this hour is an early one
 EARLY_HOLD = 90        # seconds what would wake the others stays off after it: the device's night is back by then
 TRAVEL_AHEAD = 4 * 3600  # the way is looked up for appointments this near
+AIR_ASKED = 90         # seconds after a start here before what the ventilation says of itself counts
+AIR_DRIFT = 120        # seconds its own time may differ from the one counted here
 HUMID_MIN = 30         # samples (one a minute) before a normal level is known
 MAX_PEOPLE, MAX_LIST, MAX_SHIFTS = 4, 8, 6
 BY = ('watch', 'motion', 'light')
@@ -73,7 +75,7 @@ SETTINGS = {
               'window_below': ('number', 12, -20, 30), 'warnings': ('warnings', []), 'car_soc': ('entity', '', ('sensor',))},
     'air': {'on': ('bool', True), 'humidity': ('entity', '', ('sensor',)), 'rise': ('int', 8, 3, 40),
             'button': ('entity', '', ('button', 'input_button', 'script', 'switch', 'fan')), 'minutes': ('int', 10, 1, 120),
-            'auto': ('bool', False)},
+            'remaining': ('entity', '', ('sensor',)), 'auto': ('bool', False)},
     'music': {'on': ('bool', True), 'player': ('entity', '', ('media_player',)), 'station': ('text', '', 120),
               'from': ('time', '06:00'), 'to': ('time', '10:00'), 'volume': ('int', 0, 0, 100), 'fade': ('int', 20, 0, 120),
               'empty': ('int', 30, 1, 240)},
@@ -211,7 +213,7 @@ def watched(choice):
     if not choice:
         return set()
     out = {p[k] for p in choice['people'] for k in ('watch', 'person')} | {choice['motion'], choice['light'], choice['weather']}
-    out |= {choice['air']['humidity'], choice['hints']['car_soc'], choice['music']['player']}
+    out |= {choice['air']['humidity'], choice['air']['remaining'], choice['hints']['car_soc'], choice['music']['player']}
     out |= set(choice['hints']['windows']) | set(choice['hints']['warnings'])
     out |= {s[k] for p in choice['people'] for s in p['shifts'] for k in ('leave', 'start')}
     return out - {''}
@@ -478,6 +480,23 @@ class Air:
     def __init__(self, normal=None):
         self.samples, self.normal = [], normal
         self.wet_since, self.until, self.pressed = None, 0, False
+        self.key, self.total, self.asked = '', 0, 0   # of the run: what its card is known by, its length, when started here
+
+    def run(self, seconds, now):
+        self.key, self.total, self.until = str(int(self.wet_since or now)), int(seconds), now + seconds
+
+    def follow(self, left, now):
+        """`left`: the minutes the ventilation itself says it still runs, None when it does not say. It then counts and not
+        the time set here, wherever the run was started."""
+        if left is None or now - self.asked < AIR_ASKED:   # just started here: what it says is still from before
+            return
+        if left <= 0:
+            self.until = 0
+        elif abs(self.until - (now + left * 60)) > AIR_DRIFT:   # whole minutes, read late: only what is far off
+            if now < self.until:
+                self.until = now + left * 60
+            else:
+                self.run(left * 60, now)
 
     def look(self, settings, value, now):
         if value is None:
@@ -504,8 +523,8 @@ class Air:
         running = now < self.until
         if self.wet_since is None and not running:
             return None
-        return {'key': str(int(self.wet_since or self.until)), 'state': 'running' if running else 'wet', 'value': round(value),
-                'normal': round(self.normal), 'can': bool(settings['button']), 'total': settings['minutes'] * 60,
+        return {'key': self.key if running else str(int(self.wet_since)), 'state': 'running' if running else 'wet', 'value': round(value),
+                'normal': round(self.normal), 'can': bool(settings['button']), 'total': self.total if running else settings['minutes'] * 60,
                 **({'until': int(self.until)} if running else {})}
 
 
@@ -730,6 +749,7 @@ async def look(manager, keeper, inbox, choice, now, night):
     humidity = _number(states, choice['air']['humidity'])
     if choice['air']['on'] and choice['air']['humidity']:
         device.air.look(choice['air'], humidity, now)
+        device.air.follow(_number(states, choice['air']['remaining']), now)
         if choice['air']['auto'] and choice['air']['button'] and not asleep and device.air.wet_since and not device.air.pressed and now >= device.air.until:
             await air_start(manager, keeper, inbox, choice, now)
         air = device.air.view(choice['air'], humidity, now)
@@ -766,7 +786,8 @@ async def air_start(manager, keeper, inbox, choice, now):
     except Exception as error:  # noqa: BLE001 - the device says it did not start
         LOG.warning('%s: the ventilation did not start (%s)', inbox, error)
         raise ValueError('failed') from None
-    device.air.until = now + settings['minutes'] * 60
+    device.air.asked = now
+    device.air.run(settings['minutes'] * 60, now)
     LOG.info('%s: ventilation started', inbox)
 
 

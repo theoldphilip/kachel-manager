@@ -5394,6 +5394,7 @@
           "rise": "Says so from this much above normal",
           "button": "Start the ventilation with",
           "minutes": "The ventilation then runs for",
+          "remaining": "Sensor for the time left (if the ventilation has one)",
           "auto": "Start the ventilation by itself"
         },
         "music": {

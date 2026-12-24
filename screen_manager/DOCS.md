@@ -79,6 +79,8 @@ möchtest:
   nicht von selbst. Geht die Person, ist wieder Nacht. Abschaltbar.
 - **Gleich losfahren:** Abfahrt aus dem Beginn des Termins, der Fahrzeit und einem Puffer. Nur wenn die Person zu Hause ist.
 - **Hinweise, Lüften, Musik am Morgen, Zahnputz-Timer, Nachts Ruhe:** jede mit eigenem Schalter und eigenen Werten.
+  Hat die Lüftung einen Sensor für die Restzeit in Minuten, trag ihn bei **Lüften** ein: Dann zeigt das Gerät sie genau
+  so lange, wie sie läuft, egal wo sie gestartet wurde.
 
 In den Nachtstunden des Geräts bleibt alles davon still. Wecker und Timer klingeln trotzdem.
 

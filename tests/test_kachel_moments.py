@@ -378,6 +378,51 @@ class Damp(Base):
             await km.air_start(self.m, self.m.kachel_moments, BOX, self.choice, at(13))
         self.assertEqual((await self.look(at(13, 1)))['air']['state'], 'wet')
 
+    def left(self, minutes):
+        self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], 'remaining': 'sensor.restzeit'}})
+        self.m.ha.states['sensor.restzeit'] = {'state': str(minutes)}
+
+    async def test_a_run_started_elsewhere_shows_as_long_as_the_ventilation_says(self):
+        await self.day()
+        self.left(0)
+        self.assertNotIn('air', await self.look(at(13)))
+        self.left(15)
+        first = (await self.look(at(13, 1)))['air']
+        self.assertEqual((first['state'], first['until'], first['total']), ('running', at(13, 16), 900))
+        self.left(14)   # whole minutes, read late: the same run, the same end
+        again = (await self.look(at(13, 2) + 20))['air']
+        self.assertEqual((again['key'], again['until']), (first['key'], first['until']))
+        self.left(1)
+        self.assertNotIn('air', await self.look(at(13, 16) + 10))   # its last minute lasts: no second run
+        self.left(0)
+        self.assertNotIn('air', await self.look(at(13, 17)))
+        self.left(15)
+        self.assertNotEqual((await self.look(at(13, 30)))['air']['key'], first['key'])
+
+    async def test_a_run_that_is_stopped_is_gone_at_once(self):
+        await self.day()
+        self.left(0)
+        await km.air_start(self.m, self.m.kachel_moments, BOX, self.choice, at(13))
+        self.assertEqual((await self.look(at(13) + 30))['air']['state'], 'running')   # it has not said so yet
+        self.left(8)
+        self.assertEqual((await self.look(at(13, 2)))['air']['until'], at(13, 10))
+        self.left('unavailable')
+        self.assertEqual((await self.look(at(13, 3)))['air']['state'], 'running')
+        self.left(0)
+        self.assertNotIn('air', await self.look(at(13, 4)))
+
+    async def test_a_run_keeps_its_card_when_the_room_dries_meanwhile(self):
+        await self.day()
+        self.humid(68)
+        wet = (await self.look(at(13)))['air']
+        await km.air_start(self.m, self.m.kachel_moments, BOX, self.choice, at(13, 1))
+        self.humid(54)
+        self.assertEqual((await self.look(at(13, 5)))['air']['key'], wet['key'])
+
+    def test_the_time_left_wakes_the_loop(self):
+        self.left(0)
+        self.assertIn('sensor.restzeit', km.watched(self.choice))
+
     async def test_by_itself_only_when_asked_for_once_and_not_at_night(self):
         self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], 'auto': True}})
         await self.day()

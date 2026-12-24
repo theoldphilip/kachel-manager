@@ -5394,6 +5394,7 @@
           "rise": "Meldet ab so viel über normal",
           "button": "Lüftung starten mit",
           "minutes": "Die Lüftung läuft dann",
+          "remaining": "Sensor für die Restzeit (wenn die Lüftung einen hat)",
           "auto": "Lüftung von selbst starten"
         },
         "music": {

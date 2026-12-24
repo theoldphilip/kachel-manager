@@ -1,3 +1,8 @@
+## Kachel Manager 1.0.10
+
+- **Morgen und Raum: Lüftung zeigt, wie lange sie wirklich noch läuft.** Hat die Lüftung einen Sensor für die Restzeit, wähle ihn unter Funktionen → Morgen und Raum → Lüften. Das Gerät zeigt die Lüftung dann genau so lange, wie sie läuft, auch wenn sie anderswo gestartet oder vorher beendet wurde. Ohne Sensor zählt wie bisher die eingestellte Dauer.
+- **Fehler behoben:** Die weggetippte Karte der laufenden Lüftung kam zurück, sobald die Luft wieder trocken war.
+
 ## Kachel Manager 1.0.9
 
 - **Morgen und Raum: früher Dienst.** Auf Wunsch zeigt das Gerät Morgenübersicht und Abfahrt auch in den Nachtstunden, wenn ein früher Dienst im Kalender steht, ohne Ton. Radio und Lüftung starten dann nicht von selbst. Dafür muss die Person an ihrer Uhr erkannt werden. Schalter unter Funktionen → Morgen und Raum → Morgenübersicht. Am Echo ab 0.1.0-b4.

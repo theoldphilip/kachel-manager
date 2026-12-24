@@ -65,6 +65,21 @@ dass jemand da ist), **Blättern** (Wischen, Lautstärketasten, Fernbedienung), 
 (Klingel, Post, Pakete, Müllabfuhr, Wetterwarnungen, verpasste Meldungen). Das Tablet zeigt eine Einstellung nur, wenn
 ihre Funktion hier eingerichtet ist. Was nicht eingerichtet ist, ist aus.
 
+### Morgen und Raum
+
+Ein Gerät, das es kann (Echo Show 5 mit Kachel OS ab 0.1.0-b4), zeigt von selbst, was ansteht, wenn jemand im Raum ist.
+Zuerst wählst du, **woran** das erkannt wird: an der Uhr einer Person (Sensor mit dem Bereich, dazu die Namen des Raums und
+eine Verweildauer, damit Vorbeigehen nicht zählt), an einem Bewegungsmelder oder am Licht. Danach schaltest du ein, was du
+möchtest:
+
+- **Morgenübersicht:** im gewählten Zeitraum einmal am Tag je Person. Gibt es mehrere Personen, trägst du bei jeder die
+  Wörter ein, an denen ihre Termine zu erkennen sind. Ein Termin ohne Namen gilt für alle. Schichten bekommen eigene
+  Uhrzeiten für Beginn und Abfahrt.
+- **Gleich losfahren:** Abfahrt aus dem Beginn des Termins, der Fahrzeit und einem Puffer. Nur wenn die Person zu Hause ist.
+- **Hinweise, Lüften, Musik am Morgen, Zahnputz-Timer, Nachts Ruhe:** jede mit eigenem Schalter und eigenen Werten.
+
+In den Nachtstunden des Geräts bleibt alles davon still. Wecker und Timer klingeln trotzdem.
+
 ## Geräte ohne Postfach
 
 Meldet ein Kachel-Gerät Home Assistant noch keine „Kachel inbox“, zeigt der Kachel Manager es trotzdem, als Spezialanzeige

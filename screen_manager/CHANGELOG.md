@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.8
+
+- **Morgen und Raum** (neu unter Funktionen, ab Werk aus): Ein Gerät zeigt von selbst, was gerade ansteht, sobald jemand im Raum ist. Einzeln schaltbar: **Morgenübersicht** mit Terminen und Abfahrt, **Gleich losfahren**, **Hinweise** (Regen, Müll, Geburtstag, Fenster, Unwetter, Ladestand), **Lüften** nach dem Duschen, **Musik am Morgen** (je Person wählbar), **Zahnputz-Timer** und eine **ruhige Nacht**. Wer da ist, erkennt der Kachel Manager an den Uhren, einem Bewegungsmelder oder dem Licht. Das Thema erscheint erst, wenn das Gerät die Anzeige mitbringt (Echo: ab 0.1.0-b4).
+
 ## Kachel Manager 1.0.7
 
 - **Fußball auf dem Bildschirmschoner** vorbereitet: unter Funktionen → Extras → Fußball den Verein wählen. Ab einem Tag vor dem Spiel stehen dort Gegner und Anstoß, während des Spiels der Stand, bis 4 Stunden danach das Ergebnis. Die Daten kommen von OpenLigaDB. Der Eintrag erscheint erst, wenn das Gerät die Anzeige mitbringt (Echo: ab der nächsten Version).

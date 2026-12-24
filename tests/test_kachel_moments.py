@@ -1,0 +1,437 @@
+"""Kachel Manager: what a small screen says by itself while somebody is in its room (kachel_moments.py). All names, places
+and values here are made up."""
+import asyncio
+import json
+import sys
+import tempfile
+import time
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager' / 'app'))
+
+import kachel_ask as ka  # noqa: E402
+import kachel_functions as kf  # noqa: E402
+import kachel_moments as km  # noqa: E402
+import kachel_sources as ks  # noqa: E402
+
+TZ = timezone(timedelta(hours=1))
+BOX = 'text.bad'
+DAY = datetime(2027, 1, 11, tzinfo=TZ)
+SETUP = {'people': [{'name': 'Anna', 'watch': 'sensor.uhr_anna_area', 'person': 'person.anna', 'radio': True},
+                    {'name': 'Ben', 'watch': 'sensor.uhr_ben_area', 'person': 'person.ben', 'words': ['Chor'],
+                     'shifts': [{'word': 'Frühschicht', 'leave': 'input_datetime.ab', 'start': 'input_datetime.beginn'}]}],
+         'rooms': ['Bad'], 'calendars': ['calendar.familie'], 'weather': 'weather.ort',
+         'hints': {'waste': 'calendar.tonnen', 'birthdays': 'calendar.geburtstage', 'windows': ['binary_sensor.fenster'],
+                   'warnings': ['binary_sensor.warning_ort_1'], 'car_soc': 'sensor.auto_soc'},
+         'air': {'humidity': 'sensor.feuchte', 'button': 'button.stosslueften'},
+         'music': {'player': 'media_player.echo', 'station': 'Radio Beispiel', 'fade': 4}}
+
+
+def at(hour, minute=0):
+    return DAY.replace(hour=hour, minute=minute).timestamp()
+
+
+def iso(stamp):
+    return datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+
+
+class HA:
+    def __init__(self):
+        self.time_zone, self.registry, self.calls = TZ, [], []
+        self.states = {'sensor.uhr_anna_area': {'state': 'Flur'}, 'sensor.uhr_ben_area': {'state': 'Flur'},
+                       'person.anna': {'state': 'home'}, 'person.ben': {'state': 'home'},
+                       'weather.ort': {'state': 'rainy', 'attributes': {'temperature': 3.4}},
+                       'sensor.auto_soc': {'state': '64.2'}, 'sensor.feuchte': {'state': '54'},
+                       'media_player.echo': {'state': 'idle', 'attributes': {'volume_level': 0.4}}}
+        self.calendar = {}
+        self.changed = asyncio.Event()
+        self.fails = set()
+
+    async def events(self, entities, start, end):
+        return {e: self.calendar.get(e, []) for e in entities}
+
+    async def call_answer(self, domain, service, data):
+        rows = [{'datetime': iso(at(0)), 'temperature': 11, 'templow': 8}] if data['type'] == 'daily' else \
+            [{'datetime': iso(at(h)), 'precipitation': 0.4 if h >= 14 else 0, 'condition': 'cloudy'} for h in range(24)]
+        return {data['entity_id']: {'forecast': rows}}
+
+    async def call_service(self, domain, service, data):
+        if (domain, service) in self.fails:
+            raise RuntimeError('away')
+        self.calls.append((domain, service, data))
+
+
+class Manager:
+    def __init__(self, folder):
+        self.ha = HA()
+        self.kachel_functions = kf.Functions(folder)
+        self.kachel_moments = km.Moments(folder)
+        self.page_senders = {}
+
+    def screen(self, inbox):
+        return {'id': inbox}
+
+
+class Base(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        self.m = Manager(self.folder)
+        self.choice = km.clean(SETUP)
+        self.travel = mock.patch('kachel_check.travel', new=mock.AsyncMock(return_value={'minutes': 20}))
+        self.travel.start()
+        self.addCleanup(self.travel.stop)
+
+    def goes(self, person, room, stamp):
+        self.m.ha.states[f'sensor.uhr_{person}_area'] = {'state': room, 'last_changed': iso(stamp)}
+
+    async def look(self, now, night=False):
+        return await km.look(self.m, self.m.kachel_moments, BOX, self.choice, now, night)
+
+
+class Settings(unittest.TestCase):
+    def test_every_setting_is_written_out_and_cleaning_again_changes_nothing(self):
+        kept = km.clean(SETUP)
+        self.assertEqual(kept['dwell'], 20)
+        self.assertEqual(kept['by'], ['watch'])
+        self.assertEqual(kept['brush'], {'on': True, 'minutes': 3, 'tones': True})
+        self.assertFalse(kept['air']['auto'])
+        self.assertEqual(km.clean(kept), kept)
+        self.assertIsNone(km.clean({}))
+
+    def test_what_does_not_fit_is_refused(self):
+        for bad in ({'x': 1}, {'people': [{'name': ''}]}, {'people': [{'name': 'A', 'watch': 'light.a'}]}, {'dwell': 301}, {'by': ['camera']},
+                    {'music': {'from': '10:00', 'to': '06:00'}}, {'brush': {'minutes': 4}}, {'quiet': {'show': 'tv'}}, {'dwell': True},
+                    {'people': [{'name': 'A'}, {'name': 'a'}]}, {'air': {'button': 'lock.door'}}, {'leave': {'soon': 60, 'ahead': 30}},
+                    {'hints': {'warnings': ['sensor.temperatur']}}, {'morning': {'later': 1}}):
+            with self.assertRaises(ValueError, msg=bad):
+                km.clean(bad)
+
+    def test_kept_with_the_functions_watched_and_never_sent_with_them(self):
+        kept = kf.clean({'moments': SETUP})
+        self.assertIn('moments', kept)
+        self.assertNotIn('moments', kf.with_names(kept, {}))
+        with tempfile.TemporaryDirectory() as folder:
+            keeper = kf.Functions(folder)
+            keeper.put(BOX, kept)
+            self.assertLessEqual({'sensor.uhr_anna_area', 'sensor.feuchte', 'media_player.echo', 'input_datetime.ab'}, keeper.watched())
+        with self.assertRaises(ValueError):
+            kf.clean({'moments': {'x': 1}})
+
+    def test_settings_kept_before_a_new_one_was_added_still_work(self):
+        self.assertEqual(km.chosen({'moments': {'on': True, 'people': [], 'rooms': []}})['quiet']['tiles'], 30)
+        self.assertIsNone(km.chosen({'moments': {'on': False, 'people': []}}))
+        self.assertIsNone(km.chosen({}))
+        with self.assertLogs('screen_manager', 'WARNING'):
+            self.assertIsNone(km.chosen({'moments': {'dwell': 'x'}}))
+
+    def test_a_device_says_that_it_has_them(self):
+        self.assertTrue(ks.hello({'features': ['functions', 'moments']})['moments'])
+        self.assertNotIn('moments', ks.hello({'features': ['functions']}))
+
+
+class WhoIsThere(Base):
+    async def test_a_watch_counts_once_it_stayed_and_goes_after_a_minute(self):
+        self.goes('anna', 'Bad', at(12))
+        self.assertFalse((await self.look(at(12) + 19))['here'])
+        self.assertEqual((await self.look(at(12) + 20))['who'], ['Anna'])
+        self.goes('anna', 'Flur', at(12) + 40)
+        await self.look(at(12) + 41)
+        self.assertEqual((await self.look(at(12) + 70))['who'], ['Anna'])   # a reading that jumps for a moment
+        self.assertFalse((await self.look(at(12) + 81))['here'])
+
+    async def test_a_watch_that_only_passes_by_does_not_count(self):
+        for minute in range(5):
+            self.goes('ben', 'Bad', at(12, minute))
+            self.assertFalse((await self.look(at(12, minute) + 10))['here'])
+            self.goes('ben', 'Flur', at(12, minute) + 12)
+            self.assertFalse((await self.look(at(12, minute) + 30))['here'])
+
+    async def test_motion_and_light_count_only_when_chosen_and_say_nobodys_name(self):
+        self.m.ha.states['binary_sensor.bewegung'] = {'state': 'on'}
+        self.choice = km.clean({**SETUP, 'motion': 'binary_sensor.bewegung'})
+        self.assertFalse((await self.look(at(12)))['here'])
+        self.choice = km.clean({**SETUP, 'motion': 'binary_sensor.bewegung', 'by': ['motion']})
+        out = await self.look(at(12))
+        self.assertTrue(out['here'])
+        self.assertEqual(out['who'], [])
+
+
+class Morning(Base):
+    async def test_once_a_day_for_each_person_never_at_night(self):
+        self.m.ha.calendar['calendar.familie'] = [
+            {'summary': 'Anna Zahnarzt', 'start': '2027-01-11T09:00:00+01:00', 'end': '2027-01-11T10:00:00+01:00', 'location': 'Beispielweg 1, Musterstadt'},
+            {'summary': 'Chor', 'start': '2027-01-11T19:00:00+01:00', 'end': '2027-01-11T20:00:00+01:00'}]
+        self.goes('anna', 'Bad', at(7))
+        self.assertNotIn('morning', await self.look(at(7, 1), night=True))
+        out = (await self.look(at(7, 2)))['morning']
+        self.assertEqual([r['name'] for r in out['rows']], ['Anna'])
+        self.assertEqual(out['rows'][0]['title'], 'Anna Zahnarzt')
+        self.assertEqual(out['rows'][0]['leave'], at(8, 35))
+        self.assertEqual(out['weather'], {'condition': 'rainy', 'temp': 3.4, 'high': 11, 'low': 8, 'rain': {'at': 14}})
+        self.assertIn('morning', await self.look(at(7, 4)))
+        self.assertNotIn('morning', await self.look(at(7, 5)))
+        self.goes('ben', 'Bad', at(7, 30))
+        out = (await self.look(at(7, 31)))['morning']
+        self.assertEqual([(r['name'], r['title']) for r in out['rows']], [('Ben', 'Chor')])
+        # A restart of this app does not bring them again.
+        self.m.kachel_moments = km.Moments(self.folder)
+        self.assertNotIn('morning', await self.look(at(7, 40)))
+
+    async def test_somebody_without_a_name_gets_everybodys(self):
+        self.m.ha.states['light.bad'] = {'state': 'on'}
+        self.choice = km.clean({**SETUP, 'light': 'light.bad', 'by': ['watch', 'light']})
+        out = await self.look(at(6))
+        self.assertEqual([r['name'] for r in out['morning']['rows']], ['Anna', 'Ben'])
+        self.assertNotIn('morning', await self.look(at(6, 10)))
+
+    async def test_outside_its_hours_or_off_it_stays_away(self):
+        self.goes('anna', 'Bad', at(4))
+        self.assertNotIn('morning', await self.look(at(4, 30)))
+        self.assertNotIn('morning', await self.look(at(11)))
+        self.choice = km.clean({**SETUP, 'morning': {'on': False}})
+        self.assertNotIn('morning', await self.look(at(7)))
+
+
+class Leaving(Base):
+    def event(self, title='Zahnarzt Anna', place='Beispielweg 1, Musterstadt'):
+        self.m.ha.calendar['calendar.familie'] = [{'summary': title, 'start': '2027-01-11T09:00:00+01:00', 'end': '2027-01-11T10:00:00+01:00', 'location': place}]
+
+    async def test_from_half_an_hour_before_until_fifteen_minutes_after(self):
+        self.event()
+        self.assertNotIn('leave', await self.look(at(8, 4)))
+        out = (await self.look(at(8, 5)))['leave']
+        self.assertEqual((out['who'], out['leave'], out['minutes'], out['soon'], out['gong']), ('Anna', at(8, 35), 20, 10, True))
+        self.assertIn('leave', await self.look(at(8, 49)))
+        self.assertNotIn('leave', await self.look(at(8, 50)))
+
+    async def test_only_for_somebody_at_home(self):
+        self.event()
+        self.m.ha.states['person.anna'] = {'state': 'not_home'}
+        self.assertNotIn('leave', await self.look(at(8, 20)))
+        self.event('Elternabend')   # nobody named: everybody's, and Ben is at home
+        self.m.kachel_moments.feeds.clear()
+        out = await self.look(at(8, 21))
+        self.assertEqual(out['leave']['who'], '')
+
+    async def test_a_shift_leaves_when_its_helper_says(self):
+        self.m.ha.states['input_datetime.ab'] = {'state': '12:00:00'}
+        self.m.ha.states['input_datetime.beginn'] = {'state': '14:00:00'}
+        self.m.ha.calendar['calendar.familie'] = [{'summary': 'Frühschicht', 'start': '2027-01-11', 'end': '2027-01-12'}]
+        out = (await self.look(at(11, 45)))['leave']
+        self.assertEqual((out['who'], out['leave'], out['start'], out['minutes']), ('Ben', at(12), at(14), 0))
+
+    async def test_without_a_way_nothing_is_said_and_it_is_not_asked_again_and_again(self):
+        self.event()
+        with mock.patch('kachel_check.travel', new=mock.AsyncMock(side_effect=ValueError('no_route'))) as travel:
+            for second in range(5):
+                self.assertNotIn('leave', await self.look(at(8, 20) + second))
+            self.assertEqual(travel.await_count, 1)
+
+    def test_a_name_is_a_word_of_its_own(self):
+        choice = km.clean(SETUP)
+        self.assertEqual(km.owners(choice, 'Johanna besuchen'), ['Anna', 'Ben'])
+        self.assertEqual(km.owners(choice, 'anna: Friseur'), ['Anna'])
+
+
+class Hints(Base):
+    async def test_what_there_is_today(self):
+        ha = self.m.ha
+        ha.calendar['calendar.tonnen'] = [{'summary': 'Gelber Sack', 'start': '2027-01-11'}, {'summary': 'Papier', 'start': '2027-01-12'}]
+        ha.calendar['calendar.geburtstage'] = [{'summary': 'Oma', 'start': '2027-01-11'}, {'summary': 'Opa', 'start': '2027-01-12'}]
+        ha.states['binary_sensor.fenster'] = {'state': 'on', 'last_changed': iso(at(6)), 'attributes': {'friendly_name': 'Esszimmer'}}
+        ha.states['binary_sensor.warning_ort_1'] = {'state': 'on', 'attributes': {'headline': 'Sturm ab 10 Uhr', 'severity': 'Severe'}}
+        self.goes('anna', 'Bad', at(7))
+        out = await self.look(at(7, 1))
+        self.assertEqual([(h['kind'], h['text'], h.get('value')) for h in out['morning']['hints']],
+                         [('warning', 'Sturm ab 10 Uhr', None), ('window', 'Esszimmer', 3), ('bins', 'Gelber Sack', 0), ('bins', 'Papier', 1),
+                          ('birthday', 'Oma', None), ('car', '', 64)])
+        self.assertEqual([n['kind'] for n in out['notes']], ['warning', 'window'])
+        self.assertNotIn('notes', await self.look(at(7, 2), night=True))
+
+    async def test_a_window_counts_when_it_is_open_long_and_cold_outside(self):
+        states = self.m.ha.states
+        states['binary_sensor.fenster'] = {'state': 'on', 'last_changed': iso(at(12))}
+        self.assertNotIn('notes', await self.look(at(12, 29)))
+        self.assertIn('notes', await self.look(at(12, 30)))
+        states['weather.ort'] = {'state': 'sunny', 'attributes': {'temperature': 12}}
+        self.assertNotIn('notes', await self.look(at(12, 31)))
+
+    def test_rain_now_later_or_not(self):
+        slots = [{'datetime': iso(at(h)), 'precipitation': 1 if h == 9 else 0} for h in range(24)]
+        self.assertEqual(km.rain(slots, at(7), TZ), {'at': 9})
+        self.assertEqual(km.rain(slots, at(9, 20), TZ), {'now': True})
+        self.assertEqual(km.rain(slots, at(10), TZ), {})
+        self.assertEqual(km.rain([{'datetime': 'x'}, {}], at(10), TZ), {})
+
+
+class Damp(Base):
+    async def day(self, minutes=40):
+        for minute in range(minutes):
+            await self.look(at(12) + minute * 60)
+
+    def humid(self, value):
+        self.m.ha.states['sensor.feuchte'] = {'state': str(value)}
+
+    async def test_the_card_comes_with_the_shower_and_goes_when_it_is_nearly_normal(self):
+        await self.day()
+        self.humid(61.9)
+        self.assertNotIn('air', await self.look(at(13)))
+        self.humid(68)
+        out = (await self.look(at(13, 1)))['air']
+        self.assertEqual((out['state'], out['value'], out['normal'], out['can']), ('wet', 68, 54, True))
+        self.humid(58)
+        self.assertIn('air', await self.look(at(13, 30)))
+        self.humid(56)
+        self.assertNotIn('air', await self.look(at(13, 40)))
+        self.assertEqual(self.m.ha.calls, [])   # nothing starts by itself
+
+    async def test_the_key_airs_and_says_until_when(self):
+        await self.day()
+        self.humid(68)
+        await self.look(at(13))
+        await km.air_start(self.m, self.m.kachel_moments, BOX, self.choice, at(13))
+        self.assertEqual(self.m.ha.calls, [('button', 'press', {'entity_id': 'button.stosslueften'})])
+        out = (await self.look(at(13, 1)))['air']
+        self.assertEqual((out['state'], out['until'], out['total']), ('running', at(13, 10), 600))
+        self.assertEqual((await self.look(at(13, 11)))['air']['state'], 'wet')
+
+    async def test_a_ventilation_that_does_not_start_is_not_said_to_run(self):
+        await self.day()
+        self.humid(68)
+        await self.look(at(13))
+        self.m.ha.fails.add(('button', 'press'))
+        with self.assertLogs('screen_manager', 'WARNING'), self.assertRaises(ValueError):
+            await km.air_start(self.m, self.m.kachel_moments, BOX, self.choice, at(13))
+        self.assertEqual((await self.look(at(13, 1)))['air']['state'], 'wet')
+
+    async def test_by_itself_only_when_asked_for_once_and_not_at_night(self):
+        self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], 'auto': True}})
+        await self.day()
+        self.humid(68)
+        await self.look(at(13), night=True)
+        self.assertEqual(self.m.ha.calls, [])
+        for minute in range(30):
+            await self.look(at(13, 1) + minute * 60)
+        self.assertEqual(len(self.m.ha.calls), 1)
+
+
+class Radio(Base):
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch('kachel_moments.asyncio.sleep', new=mock.AsyncMock())
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    async def settle(self):
+        for _ in range(20):
+            await asyncio.get_running_loop().run_in_executor(None, lambda: None)
+
+    def played(self):
+        return [d for domain, s, d in self.m.ha.calls if s == 'play_media']
+
+    async def test_starts_quietly_for_the_person_it_is_on_for_once_a_day(self):
+        self.goes('ben', 'Bad', at(7))
+        await self.look(at(7, 1))
+        await self.settle()
+        self.assertEqual(self.m.ha.calls, [])
+        self.goes('anna', 'Bad', at(7, 5))
+        out = await self.look(at(7, 6))
+        await self.settle()
+        self.assertEqual(out['music'], {'on': True, 'name': 'Radio Beispiel'})
+        self.assertEqual(self.played(), [{'entity_id': 'media_player.echo', 'media_id': 'Radio Beispiel', 'media_type': 'radio'}])
+        levels = [d['volume_level'] for _, s, d in self.m.ha.calls if s == 'volume_set']
+        self.assertEqual((levels[0], levels[-1]), (0.03, 0.4))
+        self.m.ha.states['media_player.echo'] = {'state': 'playing'}
+        self.assertIn('music', await self.look(at(7, 7)))
+        self.m.ha.states['media_player.echo'] = {'state': 'idle'}   # stopped by voice
+        self.assertNotIn('music', await self.look(at(7, 8)))
+        self.assertNotIn('music', await self.look(at(7, 20)))
+        self.assertEqual(len(self.played()), 1)
+
+    async def test_not_at_night_not_over_other_music_not_outside_its_hours(self):
+        self.goes('anna', 'Bad', at(5))
+        await self.look(at(5, 59))
+        await self.look(at(6, 1), night=True)
+        self.assertEqual(self.m.ha.calls, [])
+        self.m.ha.states['media_player.echo'] = {'state': 'playing'}
+        self.assertNotIn('music', await self.look(at(6, 2)))
+        await self.settle()
+        self.assertEqual(self.m.ha.calls, [])
+
+    async def test_stops_when_the_room_stays_empty(self):
+        self.goes('anna', 'Bad', at(7))
+        await self.look(at(7, 1))
+        await self.settle()
+        self.m.ha.states['media_player.echo'] = {'state': 'playing'}
+        self.goes('anna', 'Flur', at(7, 10))
+        await self.look(at(7, 12))
+        self.assertIn('music', await self.look(at(7, 41)))
+        self.assertNotIn('music', await self.look(at(7, 42)))
+        await self.settle()
+        self.assertEqual(self.m.ha.calls[-1], ('media_player', 'media_stop', {'entity_id': 'media_player.echo'}))
+
+    async def test_a_station_that_does_not_play_leaves_the_volume_as_it_was(self):
+        self.m.ha.fails.add(('music_assistant', 'play_media'))
+        self.goes('anna', 'Bad', at(7))
+        with self.assertLogs('screen_manager', 'WARNING'):
+            await self.look(at(7, 1))
+            await self.settle()
+        self.assertEqual(self.m.ha.calls[-1], ('media_player', 'volume_set', {'entity_id': 'media_player.echo', 'volume_level': 0.4}))
+        self.assertNotIn('music', await self.look(at(7, 2)))
+
+
+class Session(Base):
+    async def test_told_only_to_a_device_that_has_them_at_a_change_and_in_its_session(self):
+        sent = []
+
+        async def auxiliary(message, session=None, revision=None):
+            sent.append(message)
+            return True
+        sender = SimpleNamespace(session='s1', confirmed='r1', features={'functions'}, name='Bad', auxiliary=auxiliary)
+        self.m.page_senders[BOX] = sender
+        with mock.patch('kachel_moments.night_of', return_value=False):
+            self.assertFalse(await km.sync(self.m, BOX))
+            sender.features.add('moments')
+            self.assertTrue(await km.sync(self.m, BOX))
+            self.assertEqual((sent[-1]['op'], sent[-1]['on']), ('moments', False))
+            self.assertFalse(await km.sync(self.m, BOX))
+            self.m.kachel_functions.put(BOX, {'moments': self.choice})
+            self.assertTrue(await km.sync(self.m, BOX))
+            self.assertTrue(sent[-1]['on'])
+            self.assertFalse(await km.sync(self.m, BOX))
+            sender.session = 's2'
+            self.assertTrue(await km.sync(self.m, BOX))
+
+    async def test_the_devices_keys(self):
+        self.assertIs(ka.ASKS['moments'], ka._moments)
+        with self.assertRaises(ValueError):
+            await km.act(self.m, BOX, {}, {'do': 'air_start'})
+        self.m.kachel_functions.put(BOX, {'moments': self.choice})
+        await km.act(self.m, BOX, {}, {'do': 'air_start'})
+        await km.act(self.m, BOX, {}, {'do': 'music_stop'})
+        self.assertEqual([c[:2] for c in self.m.ha.calls], [('button', 'press'), ('media_player', 'media_stop')])
+        with self.assertRaises(ValueError):
+            await km.act(self.m, BOX, {}, {'do': 'unlock'})
+
+    def test_a_long_day_still_fits(self):
+        body = {'morning': {'hints': [{'text': 'ä' * 700} for _ in range(6)]}, 'notes': [{'text': 'x'}]}
+        km.fitting(body)
+        self.assertLessEqual(len(json.dumps(body, ensure_ascii=False).encode()), km.BYTES)
+
+    def test_the_night_is_the_devices_own_switch(self):
+        self.m.ha.registry = [{'entity_id': 'switch.bad_night', 'original_name': 'Night mode', 'device_id': 'd1'}]
+        self.m.ha.states['switch.bad_night'] = {'state': 'on'}
+        with mock.patch('kachel_device.devices_of', return_value={'d1'}):
+            self.assertTrue(km.night_of(self.m, {}))
+        with mock.patch('kachel_device.devices_of', return_value={'d2'}):
+            self.assertFalse(km.night_of(self.m, {}))
+
+
+if __name__ == '__main__':
+    unittest.main()

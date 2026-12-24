@@ -5178,7 +5178,8 @@
         "warnings": "Warnungen",
         "night": "Gute Nacht",
         "keys": "Tasten",
-        "extras": "Extras"
+        "extras": "Extras",
+        "moments": "Morgen und Raum"
       },
       "status": {
         "off": "Nicht eingerichtet",
@@ -5310,7 +5311,122 @@
       "extras_open": "Einstellen ›",
       "back": "Zurück",
       "entity_search": "Name oder Entity-ID suchen",
-      "copy_id": "Entity-ID kopieren"
+      "copy_id": "Entity-ID kopieren",
+      "moments": {
+        "title": "Morgen und Raum",
+        "about": "Was der Bildschirm von selbst zeigt, wenn jemand im Raum ist. Jede Funktion lässt sich einzeln abschalten.",
+        "on": "An",
+        "off": "Aus",
+        "none": "Keine Auswahl",
+        "add": "Hinzufügen …",
+        "calendars": "Kalender mit euren Terminen",
+        "weather": "Wetter",
+        "need": {
+          "watch": "Uhr fehlt",
+          "room": "Raum fehlt",
+          "calendar": "Kalender fehlt",
+          "humidity": "Feuchte-Sensor fehlt",
+          "station": "Sender oder Lautsprecher fehlt",
+          "radio": "Für niemanden an"
+        },
+        "who": {
+          "title": "Wer ist im Raum",
+          "watch": "Uhr oder Handy",
+          "person": "Person in Home Assistant",
+          "person_about": "„Gleich losfahren“ kommt nur, wenn sie zu Hause ist",
+          "words": "Weitere Wörter im Termin",
+          "words_about": "Der Name zählt immer. Mit Komma trennen, z. B. Chor, Kurs",
+          "shift_word": "Wort im Kalender",
+          "shift_leave": "Abfahrt",
+          "shift_start": "Beginn (freiwillig)",
+          "shift_example": "Dienst",
+          "shift_add": "Ganztägigen Dienst mit Abfahrtszeit hinzufügen",
+          "name": "Name",
+          "add": "Person hinzufügen",
+          "rooms": "Dieser Raum heißt",
+          "rooms_about": "So, wie die Uhr den Raum meldet",
+          "dwell": "Zählt erst nach",
+          "dwell_about": "So lange muss die Uhr im Raum bleiben. Vorbeigehen löst dann nichts aus",
+          "by": "Auslöser",
+          "by_about": "Bewegungsmelder und Licht wissen nicht, wer da ist. Dann erscheinen die Termine von allen",
+          "by_watch": "Uhr",
+          "by_motion": "Bewegungsmelder",
+          "by_light": "Licht"
+        },
+        "morning": {
+          "title": "Morgenübersicht",
+          "about": "Einmal am Tag für jede Person: Wetter, nächster Termin und Hinweise",
+          "from": "Frühestens",
+          "to": "Spätestens",
+          "minutes": "Bleibt stehen"
+        },
+        "leave": {
+          "title": "Gleich losfahren",
+          "about": "Erinnert an die Abfahrt zum nächsten Termin mit Ort",
+          "ahead": "Beginnt vor der Abfahrt",
+          "bar": "Breiter Balken kurz vorher",
+          "soon": "Balken und Gong vor der Abfahrt",
+          "gong": "Gong, wenn jemand da ist",
+          "buffer": "Zeitpuffer zur Fahrzeit"
+        },
+        "hints": {
+          "title": "Hinweise",
+          "about": "Stehen in der Morgenübersicht. Fenster und schwere Unwetter kommen auch sonst, ohne Ton",
+          "rain": "Regen",
+          "bins": "Müll heute und morgen",
+          "waste": "Müll-Kalender",
+          "birthday": "Geburtstage",
+          "birthdays": "Geburtstags-Kalender",
+          "car": "Ladestand Auto",
+          "car_soc": "Sensor für den Ladestand",
+          "warning": "Unwetter",
+          "warnings": "Warnungen (NINA oder DWD)",
+          "window": "Fenster offen",
+          "windows": "Fenster und Türen",
+          "window_minutes": "Offen seit mindestens",
+          "window_below": "Nur wenn es draußen kälter ist als"
+        },
+        "air": {
+          "title": "Lüften nach dem Duschen",
+          "about": "Meldet, wenn die Luft deutlich feuchter ist als sonst, und bietet die Lüftung an",
+          "humidity": "Feuchte-Sensor im Raum",
+          "rise": "Meldet ab so viel über normal",
+          "button": "Lüftung starten mit",
+          "minutes": "Die Lüftung läuft dann",
+          "auto": "Lüftung von selbst starten"
+        },
+        "music": {
+          "title": "Musik am Morgen",
+          "about": "Startet das Radio einmal am Tag leise, sobald die Uhr einer Person mit Radio erkannt ist",
+          "person": "Radio für {name}",
+          "station": "Sender (Name in Music Assistant)",
+          "player": "Lautsprecher (aus Music Assistant)",
+          "from": "Frühestens",
+          "to": "Spätestens",
+          "volume": "Lautstärke (0 = wie eingestellt)",
+          "fade": "Langsam lauter über",
+          "empty": "Stoppt, wenn so lange niemand da ist"
+        },
+        "brush": {
+          "title": "Zahnputz-Timer",
+          "about": "Startet über die Taste „Zahnputz-Timer“ des Geräts, als Kachel oder in Home Assistant",
+          "minutes": "Dauer",
+          "minutes_2": "2 Minuten",
+          "minutes_3": "3 Minuten",
+          "tones": "Töne beim Wechsel"
+        },
+        "quiet": {
+          "title": "Nachts Ruhe",
+          "about": "Gilt in den Nachtstunden des Geräts. Wecker und eigene Timer klingeln immer",
+          "show": "Wenn jemand kommt",
+          "show_clock": "Rote Uhr",
+          "show_dark": "Dunkel bleiben",
+          "dark_after": "Wieder dunkel nach",
+          "tiles": "Kacheln nach einem Tipp",
+          "level": "Helligkeit (1 bis 10)",
+          "volume": "Antworten höchstens so laut"
+        }
+      }
     },
     "kachel_confirm": {
       "label": "Vor dem Schalten nachfragen",

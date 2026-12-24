@@ -121,6 +121,9 @@ def hello(answer):
     # The extras it has (kachel_extras, wohnzimmer-app 4.0.1-b7): only when its hello lists them.
     if isinstance(answer.get('extras'), list):
         out['extras'] = [e for e in answer['extras'] if isinstance(e, str) and _KEY.match(e)][:20]
+    # Whether it has the moments of a room (kachel_moments).
+    if isinstance(answer.get('features'), list) and 'moments' in answer['features']:
+        out['moments'] = True
     return out
 
 

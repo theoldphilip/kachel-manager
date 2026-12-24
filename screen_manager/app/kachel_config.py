@@ -18,6 +18,7 @@ Fields (keys):
   extras.<idea>, extras.<idea>.<sub>     bool (only ideas the tablet offers)
   extra_values.<idea>.<name>    number or "HH:MM"
   photo_folder                  media-source id
+  moments                       object, the settings of kachel_moments (`clean`) as a whole; {} turns it off
   sent.<doorbell|mailbox|parcel|other>   bool: Home Assistant's kachel_notify reaches this tablet
 """
 import asyncio
@@ -29,6 +30,7 @@ import kachel_bare
 import kachel_extras
 import kachel_functions
 import kachel_keep
+import kachel_moments
 import kachel_notices
 import kachel_sources
 
@@ -108,6 +110,8 @@ def fields(manager, screen):
         for name, (kind, default, low, high) in (kachel_extras.VALUES.get(idea) or {}).items():
             out[f'extra_values.{idea}.{name}'] = {'value': (values.get(idea) or {}).get(name, default), 'kind': kind,
                                                   'default': default, 'min': low, 'max': high}
+    if (manager.kachel_sources.offered.get(inbox) or {}).get('moments'):
+        out['moments'] = {'value': functions.get('moments') or {}, 'kind': 'object'}
     if 'photo_frame' in ideas:
         out['photo_folder'] = {'value': functions.get('photo_folder') or '', 'kind': 'text', 'starts': 'media-source://'}
     tablet = kachel_notices.tablet_of(manager, screen)
@@ -122,6 +126,13 @@ def _exists(manager, entity):
     states = getattr(manager.ha, 'states', None) or {}
     if states and entity not in states:
         raise Refused(f'{entity} is not in Home Assistant')
+
+
+def _moments(value):
+    try:
+        return kachel_moments.clean(value)
+    except ValueError as error:
+        raise Refused(f'{error} does not fit') from None
 
 
 def _entities(value, single=False):
@@ -220,6 +231,12 @@ def apply(manager, screen, key, value):
             except ValueError:
                 raise Refused('value must be a number') from None
         functions.setdefault('extra_values', {}).setdefault(idea, {})[name] = value
+    elif key == 'moments':
+        if not isinstance(value, dict):
+            raise Refused('value must be an object')
+        for entity in sorted(kachel_moments.watched(_moments(value))):
+            _exists(manager, entity)
+        functions['moments'] = value
     elif key == 'photo_folder':
         functions['photo_folder'] = value or ''
     else:

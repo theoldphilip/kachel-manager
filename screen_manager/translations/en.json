@@ -5178,7 +5178,8 @@
         "warnings": "Warnings",
         "night": "Good night",
         "keys": "Keys",
-        "extras": "Extras"
+        "extras": "Extras",
+        "moments": "Morning and room"
       },
       "status": {
         "off": "Not set up",
@@ -5310,7 +5311,122 @@
       "extras_open": "Settings ›",
       "back": "Back",
       "entity_search": "Search by name or entity id",
-      "copy_id": "Copy entity id"
+      "copy_id": "Copy entity id",
+      "moments": {
+        "title": "Morning and room",
+        "about": "What the screen shows by itself while somebody is in the room. Each function can be turned off by itself.",
+        "on": "On",
+        "off": "Off",
+        "none": "None",
+        "add": "Add …",
+        "calendars": "Calendars with your appointments",
+        "weather": "Weather",
+        "need": {
+          "watch": "Watch missing",
+          "room": "Room missing",
+          "calendar": "Calendar missing",
+          "humidity": "Humidity sensor missing",
+          "station": "Station or speaker missing",
+          "radio": "On for nobody"
+        },
+        "who": {
+          "title": "Who is in the room",
+          "watch": "Watch or phone",
+          "person": "Person in Home Assistant",
+          "person_about": "“Leaving soon” only comes while they are at home",
+          "words": "More words in an appointment",
+          "words_about": "The name always counts. Separate with commas",
+          "shift_word": "Word in the calendar",
+          "shift_leave": "Leaves at",
+          "shift_start": "Starts at (optional)",
+          "shift_example": "Shift",
+          "shift_add": "Add an all-day shift with its time to leave",
+          "name": "Name",
+          "add": "Add a person",
+          "rooms": "This room is called",
+          "rooms_about": "As the watch reports the room",
+          "dwell": "Counts after",
+          "dwell_about": "How long the watch must stay in the room, so passing by does nothing",
+          "by": "Triggers",
+          "by_about": "Motion and light do not know who is there: everybody's appointments are shown",
+          "by_watch": "Watch",
+          "by_motion": "Motion sensor",
+          "by_light": "Light"
+        },
+        "morning": {
+          "title": "Morning overview",
+          "about": "Once a day for each person: weather, next appointment and hints",
+          "from": "Earliest",
+          "to": "Latest",
+          "minutes": "Stays for"
+        },
+        "leave": {
+          "title": "Leaving soon",
+          "about": "Reminds you to leave for the next appointment with a place",
+          "ahead": "Starts before leaving",
+          "bar": "Wide bar shortly before",
+          "soon": "Bar and gong before leaving",
+          "gong": "Gong while somebody is there",
+          "buffer": "Time to spare"
+        },
+        "hints": {
+          "title": "Hints",
+          "about": "Shown in the morning overview. Windows and severe weather also at other times, silently",
+          "rain": "Rain",
+          "bins": "Bins today and tomorrow",
+          "waste": "Bins' calendar",
+          "birthday": "Birthdays",
+          "birthdays": "Birthdays' calendar",
+          "car": "Car's charge",
+          "car_soc": "Sensor of the charge",
+          "warning": "Weather warnings",
+          "warnings": "Warnings (NINA or DWD)",
+          "window": "Window open",
+          "windows": "Windows and doors",
+          "window_minutes": "Open for at least",
+          "window_below": "Only when colder outside than"
+        },
+        "air": {
+          "title": "Airing after a shower",
+          "about": "Says when the air is much damper than usual and offers the ventilation",
+          "humidity": "Humidity sensor in the room",
+          "rise": "Says so from this much above normal",
+          "button": "Start the ventilation with",
+          "minutes": "The ventilation then runs for",
+          "auto": "Start the ventilation by itself"
+        },
+        "music": {
+          "title": "Music in the morning",
+          "about": "Starts the radio quietly once a day when the watch of somebody with the radio on is there",
+          "person": "Radio for {name}",
+          "station": "Station (its name in Music Assistant)",
+          "player": "Speaker (from Music Assistant)",
+          "from": "Earliest",
+          "to": "Latest",
+          "volume": "Volume (0 = as it is)",
+          "fade": "Fades in over",
+          "empty": "Stops when nobody is there for"
+        },
+        "brush": {
+          "title": "Tooth-brushing timer",
+          "about": "Starts with the device's button “Tooth-brushing timer”, as a tile or in Home Assistant",
+          "minutes": "Duration",
+          "minutes_2": "2 minutes",
+          "minutes_3": "3 minutes",
+          "tones": "Tones at each change"
+        },
+        "quiet": {
+          "title": "Quiet at night",
+          "about": "During the device's night hours. Alarms and your own timers always ring",
+          "show": "When somebody comes in",
+          "show_clock": "Red clock",
+          "show_dark": "Stay dark",
+          "dark_after": "Dark again after",
+          "tiles": "Tiles after a tap for",
+          "level": "Brightness (1 to 10)",
+          "volume": "Answers at most this loud"
+        }
+      }
     },
     "kachel_confirm": {
       "label": "Ask before switching",

@@ -16,6 +16,7 @@ import KachelSourcesPanel from "./SourcesPanel.vue";
 import PhotoFolderPicker from "./PhotoFolderPicker.vue";
 import FootballTeamPicker, { type Team } from "./FootballTeamPicker.vue";
 import KachelGroup from "./KachelGroup.vue";
+import MomentsPanel, { type Moments } from "./MomentsPanel.vue";
 import { EXTRA_GROUPS, IDEA_KEYS } from "./groups";
 import { useInventoryStore } from "../stores/inventory";
 import { useScreenStore } from "../stores/screen";
@@ -31,6 +32,7 @@ type Functions = {
   extra_values?: Record<string, Record<string, string | number>>;
   photo_folder?: string;
   football_team?: Team;
+  moments?: Moments;
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -345,10 +347,10 @@ function setExtra(idea: string, sub: string | null, on: boolean) {
 }
 
 // The topics at the left, each with its state in plain words; one that is not set up says so in red.
-type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "keys" | "extras";
+type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "moments" | "keys" | "extras";
 const topic = ref<Topic>("presence");
 watch(() => scr.currentScreen?.id, () => { topic.value = "presence"; });
-const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", keys: "F11D9", extras: "F04D2" };
+const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", moments: "F059A", keys: "F11D9", extras: "F04D2" };
 const topics = computed(() => {
   const list: { key: Topic; status: string; off: boolean }[] = [];
   const n = presence.value.length;
@@ -361,6 +363,10 @@ const topics = computed(() => {
     pushed ? t("editor.kachel_functions.status.sent", pushed) : ""].filter(Boolean).join(" · ") });
   list.push({ key: "warnings", off: !warnings.value.length, status: warnings.value.length ? t("editor.kachel_functions.status.sources", warnings.value.length) : "" });
   list.push({ key: "night", off: false, status: checked.value.length ? t("editor.kachel_functions.status.night_more", checked.value.length) : t("editor.kachel_functions.status.night_pages") });
+  if (scr.currentScreen?.kachel_moments) {
+    const moments = draft.value.moments;
+    list.push({ key: "moments", off: !moments || moments.on === false, status: (moments?.people || []).map((p) => p.name).join(", ") || t("editor.kachel_functions.moments.on") });
+  }
   if (keyed.value) {
     const keys = keysPanel.value?.summary;
     list.push({ key: "keys", off: Boolean(keys) && !keys!.set, status: keys ? t("editor.kachel_functions.status.keys", { set: keys.set, offered: keys.offered }) : "" });
@@ -374,7 +380,7 @@ const topics = computed(() => {
 const topicTitle = (key: Topic) => t(`editor.kachel_functions.topics.${key}`);
 // 0.3.31 (Philip 2026-12-16): the topics under three headings – using the tablet, what it tells, its keys and extras.
 const TOPIC_SECTIONS: { section: string; topics: Topic[] }[] = [
-  { section: "use", topics: ["presence", "controls", "night"] },
+  { section: "use", topics: ["presence", "moments", "controls", "night"] },
   { section: "hints", topics: ["notices", "warnings"] },
   { section: "more", topics: ["keys", "extras"] },
 ];
@@ -552,6 +558,11 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
             <EntitySelect id="kachel-check-add" :model-value="''" :options="checkChoices"
               :placeholder="t('editor.kachel_functions.check.add')" @update:model-value="(id: string) => id && addCheck(id)" />
           </div>
+        </section>
+
+        <section v-if="scr.currentScreen?.kachel_moments" v-show="topic === 'moments'" class="kf-card" data-function="moments">
+          <h3><span class="mdi">{{ glyph(ICONS.moments) }}</span>{{ topicTitle("moments") }}</h3>
+          <MomentsPanel v-model="draft.moments" />
         </section>
 
         <section v-if="extras.length" v-show="topic === 'extras'" class="kf-card" data-function="extras">

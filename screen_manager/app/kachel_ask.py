@@ -15,7 +15,8 @@ What it may ask (ASKS), each a handler `async (manager, inbox, screen, args) -> 
   each load (`.jpg`, picture_links), so the device loads the same link again every few seconds while it shows it.
 An entity may be asked for when it is on one of the device's own pages, or a camera of a recent ring or notice
 (Manager.alert_cameras): never any other.
-`check` and `travel` (P5) are kachel_check's; `football` is kachel_football's; `faces`, `face_name` and `face_drop` (who rang?) are kachel_faces's.
+`check` and `travel` (P5) are kachel_check's; `football` is kachel_football's; `faces`, `face_name` and `face_drop` (who rang?) are kachel_faces's;
+`moments` is kachel_moments's.
 """
 import asyncio
 import json
@@ -277,9 +278,14 @@ async def _face_drop(manager, inbox, screen, args):
     return await kachel_faces.face_drop(manager, inbox, screen, args)
 
 
+async def _moments(manager, inbox, screen, args):
+    import kachel_moments
+    return await kachel_moments.act(manager, inbox, screen, args)
+
+
 ASKS = {'live': live, 'picture': picture, 'check': _check, 'travel': _travel, 'todo': _todo, 'events': _events,
         'guest_wifi': _guest_wifi, 'month_review': _month_review, 'photos': _photos, 'football': _football,
-        'faces': _faces, 'face_name': _face_name, 'face_drop': _face_drop}
+        'faces': _faces, 'face_name': _face_name, 'face_drop': _face_drop, 'moments': _moments}
 
 
 async def answer(manager, body):

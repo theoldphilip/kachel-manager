@@ -161,6 +161,15 @@ def clean(data):
             out['football_team'] = kachel_football.clean_team(data['football_team'])
         except ValueError:
             raise ValueError(refused) from None
+    # What the screen says by itself while somebody is in its room (kachel_moments): only who and what is set up stays here.
+    if data.get('moments') not in (None, {}):
+        import kachel_moments
+        try:
+            moments = kachel_moments.clean(data['moments'])
+        except ValueError as error:
+            raise ValueError(f'{refused} ({error})') from None
+        if moments:
+            out['moments'] = moments
     return out
 
 
@@ -193,7 +202,9 @@ class Functions:
 
     def watched(self):
         """The presence sensors of every screen: the sync loop wakes when one changes."""
-        return {e for value in self.chosen.values() for e in (value.get('presence') or {}).get('entities', ())}
+        import kachel_moments
+        return ({e for value in self.chosen.values() for e in (value.get('presence') or {}).get('entities', ())}
+                | {e for value in self.chosen.values() for e in kachel_moments.watched(kachel_moments.chosen(value))})
 
 
 def present(functions, states):
@@ -249,7 +260,7 @@ def with_names(functions, states, extras=None):
     `extras` the ideas the tablet offered, each written out on or off (kachel_extras.full), none when it offered none."""
     import kachel_extras
     kept, values = functions.get('extras'), functions.get('extra_values')
-    functions = {k: v for k, v in functions.items() if k not in ('extras', 'extra_values', 'photo_folder', 'football_team')}
+    functions = {k: v for k, v in functions.items() if k not in ('extras', 'extra_values', 'photo_folder', 'football_team', 'moments')}
     if extras:
         functions['extras'] = kachel_extras.full(kept, extras)
         sent = kachel_extras.values_for(values, extras)

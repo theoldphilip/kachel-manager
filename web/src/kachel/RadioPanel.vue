@@ -8,7 +8,7 @@ import EntitySelect from "./EntitySelect.vue";
 
 export type Station = { uri: string; name: string; sub?: string };
 export type Radio = { on?: boolean; look?: string; player?: string; stations?: Station[]; titles?: boolean; sleep?: boolean };
-const props = defineProps<{ modelValue: Radio | undefined; open?: boolean }>();
+const props = withDefaults(defineProps<{ modelValue: Radio | undefined; open?: boolean }>(), { open: true });
 const emit = defineEmits<{ "update:modelValue": [Radio | undefined] }>();
 const word = (key: string) => t(`editor.kachel_functions.radio.${key}`);
 
@@ -27,7 +27,7 @@ async function loadPlayers() {
     playersFailed.value = !players.value.length;
   } catch { playersFailed.value = true; }
 }
-watch(() => props.open !== false && on.value, (show) => { if (show && !players.value.length) void loadPlayers(); }, { immediate: true });
+watch(() => props.open && on.value, (show) => { if (show && !players.value.length) void loadPlayers(); }, { immediate: true });
 const playerChoices = computed(() => {
   const chosen = mine.value.player || "";
   return [...(chosen && !players.value.some(([id]) => id === chosen) ? [[chosen, chosen] as [string, string]] : []), ...players.value];

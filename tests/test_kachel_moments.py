@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import time
+import types
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -510,6 +511,11 @@ class Damp(Base):
         self.assertEqual(len(self.m.ha.calls), 1)
 
 
+@types.coroutine
+def turn():
+    yield
+
+
 class Radio(Base):
     def setUp(self):
         super().setUp()
@@ -518,8 +524,9 @@ class Radio(Base):
         self.addCleanup(patch.stop)
 
     async def settle(self):
-        for _ in range(20):
-            await asyncio.get_running_loop().run_in_executor(None, lambda: None)
+        """Lets the loop go round until what was started has run; asyncio.sleep is put aside here."""
+        for _ in range(200):
+            await turn()
 
     def played(self):
         return [d for domain, s, d in self.m.ha.calls if s == 'play_media']

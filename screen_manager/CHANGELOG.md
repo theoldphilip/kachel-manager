@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.14
+
+- **Radio-Seite:** Ein Gerät, das sie kann (Echo: ab 0.1.0-b10), bekommt eine eigene zweite Seite mit Sendern aus Music Assistant. Unter Funktionen → Radio-Seite wählst du das Aussehen (Senderwand, Skala oder Liste und Player), den Lautsprecher und bis zu zwölf Sender mit Reihenfolge, Name und zweiter Zeile. Titelanzeige und „Ausschalten nach Zeit“ sind einzeln abschaltbar. Ohne diese Einrichtung ändert sich am Gerät nichts.
+
 ## Kachel Manager 1.0.13
 
 - **Morgenübersicht begrüßt mit Namen:** Wer an der Uhr erkannt wird, wird in der Übersicht mit Namen begrüßt, auch zu zweit. Abschaltbar unter Funktionen → Morgen und Raum → Morgenübersicht. Am Echo ab 0.1.0-b9.

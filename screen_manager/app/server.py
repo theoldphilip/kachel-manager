@@ -31,6 +31,7 @@ import kachel_football
 import kachel_geocode
 import kachel_ideas
 import kachel_moments
+import kachel_radio
 import kachel_installer
 import kachel_light
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
@@ -5123,6 +5124,8 @@ def create_app(manager, development=False):
             screen['kachel_extras'] = kachel_extras.offered(manager.kachel_sources.offered.get(screen['id']))
             # Kachel Manager: whether it has the moments of a room (kachel_moments): the editor shows their topic.
             screen['kachel_moments'] = bool((manager.kachel_sources.offered.get(screen['id']) or {}).get('moments'))
+            # Kachel Manager: whether it has a radio page (kachel_radio): the editor shows its topic.
+            screen['kachel_radio'] = bool((manager.kachel_sources.offered.get(screen['id']) or {}).get('radio'))
             # Kachel Manager: whether its kacheld draws the Kachel marks (kachel.ICONS), from its hello (F3).
             screen['kachel_icons'] = kachel.ICONS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
             # A screen with 4 MB of flash that still has ESPHome's partition table (app 0.4.82): the editor says to update
@@ -6518,6 +6521,7 @@ def create_app(manager, development=False):
     kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)
     kachel_faces.routes(app, manager)  # Kachel Manager: who rang (kachel_faces.py)
     kachel_football.routes(app, manager)  # Kachel Manager: a club's match on the screensaver (kachel_football.py)
+    kachel_radio.routes(app, manager)  # Kachel Manager: a device's radio page (kachel_radio.py)
     kachel_notices.routes(app, manager)  # Kachel Manager: which notices each device gets (F4)
     app.router.add_get('/', index)
     app.router.add_get('/api/inventory', inventory)
@@ -6625,7 +6629,7 @@ async def main():
             esp = [manager.updates.run(), manager.pairing_loop(), manager.video_loop()] if kachel.ESP_SCREENS else []
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), *esp,
                                  manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
-                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_moments.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager),
+                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_moments.loop(manager), kachel_radio.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
             await cameras.cleanup()

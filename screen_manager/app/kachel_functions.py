@@ -170,6 +170,13 @@ def clean(data):
             raise ValueError(f'{refused} ({error})') from None
         if moments:
             out['moments'] = moments
+    # The device's radio page (kachel_radio); it is told in a message of its own.
+    if data.get('radio') not in (None, {}):
+        import kachel_radio
+        try:
+            out['radio'] = kachel_radio.clean(data['radio'])
+        except ValueError as error:
+            raise ValueError(f'{refused} ({error})') from None
     return out
 
 
@@ -203,7 +210,9 @@ class Functions:
     def watched(self):
         """The presence sensors of every screen: the sync loop wakes when one changes."""
         import kachel_moments
+        import kachel_radio
         return ({e for value in self.chosen.values() for e in (value.get('presence') or {}).get('entities', ())}
+                | {choice['player'] for choice in map(kachel_radio.chosen, self.chosen.values()) if choice}
                 | {e for value in self.chosen.values() for e in kachel_moments.watched(kachel_moments.chosen(value))})
 
 
@@ -260,7 +269,7 @@ def with_names(functions, states, extras=None):
     `extras` the ideas the tablet offered, each written out on or off (kachel_extras.full), none when it offered none."""
     import kachel_extras
     kept, values = functions.get('extras'), functions.get('extra_values')
-    functions = {k: v for k, v in functions.items() if k not in ('extras', 'extra_values', 'photo_folder', 'football_team', 'moments')}
+    functions = {k: v for k, v in functions.items() if k not in ('extras', 'extra_values', 'photo_folder', 'football_team', 'moments', 'radio')}
     if extras:
         functions['extras'] = kachel_extras.full(kept, extras)
         sent = kachel_extras.values_for(values, extras)

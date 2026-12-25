@@ -5179,7 +5179,8 @@
         "night": "Gute Nacht",
         "keys": "Tasten",
         "extras": "Extras",
-        "moments": "Morgen und Raum"
+        "moments": "Morgen und Raum",
+        "radio": "Radio-Seite"
       },
       "status": {
         "off": "Nicht eingerichtet",
@@ -5430,6 +5431,41 @@
           "level": "Helligkeit (1 bis 10)",
           "volume": "Antworten höchstens so laut"
         }
+      },
+      "radio": {
+        "title": "Radio-Seite",
+        "about": "Eine eigene zweite Seite auf dem Gerät mit deinen Sendern aus Music Assistant.",
+        "status": "{n} Sender | {n} Sender",
+        "look": "Aussehen",
+        "look_about": "Am Gerät unter Einstellungen → Seiten lässt sich ein anderes wählen.",
+        "looks": {
+          "tiles": "Senderwand",
+          "dial": "Skala",
+          "list": "Liste und Player"
+        },
+        "player": "Lautsprecher",
+        "player_about": "Der Player des Geräts selbst in Music Assistant.",
+        "player_choose": "Player wählen",
+        "player_first": "Wähle zuerst den Lautsprecher, dann kannst du Sender suchen.",
+        "no_players": "Kein Player aus Music Assistant gefunden. Ist Music Assistant in Home Assistant eingerichtet?",
+        "stations": "Sender",
+        "count": "{n} von {max}",
+        "stations_about": "Das Gerät zeigt sie in dieser Reihenfolge. Die ersten vier sind bei der Skala die festen Tasten.",
+        "name": "Name am Gerät",
+        "sub": "Zweite Zeile",
+        "up": "{name} nach oben",
+        "down": "{name} nach unten",
+        "search": "Suchen",
+        "library": "Mediathek",
+        "searching": "Sucht …",
+        "search_about": "Sender suchen (leer: deine Mediathek)",
+        "nothing": "Nichts gefunden.",
+        "failed": "Music Assistant antwortet gerade nicht.",
+        "extras": "Extras",
+        "titles": "Titel und Interpret zeigen",
+        "titles_about": "Nur wenn der Sender sie mitschickt.",
+        "sleep": "Ausschalten nach Zeit",
+        "sleep_about": "Eine Taste am Gerät: nach 15, 30 oder 60 Minuten."
       }
     },
     "kachel_confirm": {

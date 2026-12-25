@@ -16,7 +16,7 @@ What it may ask (ASKS), each a handler `async (manager, inbox, screen, args) -> 
 An entity may be asked for when it is on one of the device's own pages, or a camera of a recent ring or notice
 (Manager.alert_cameras): never any other.
 `check` and `travel` (P5) are kachel_check's; `football` is kachel_football's; `faces`, `face_name` and `face_drop` (who rang?) are kachel_faces's;
-`moments` is kachel_moments's.
+`moments` is kachel_moments's, `radio` kachel_radio's.
 """
 import asyncio
 import json
@@ -283,9 +283,14 @@ async def _moments(manager, inbox, screen, args):
     return await kachel_moments.act(manager, inbox, screen, args)
 
 
+async def _radio(manager, inbox, screen, args):
+    import kachel_radio
+    return await kachel_radio.act(manager, inbox, screen, args)
+
+
 ASKS = {'live': live, 'picture': picture, 'check': _check, 'travel': _travel, 'todo': _todo, 'events': _events,
         'guest_wifi': _guest_wifi, 'month_review': _month_review, 'photos': _photos, 'football': _football,
-        'faces': _faces, 'face_name': _face_name, 'face_drop': _face_drop, 'moments': _moments}
+        'faces': _faces, 'face_name': _face_name, 'face_drop': _face_drop, 'moments': _moments, 'radio': _radio}
 
 
 async def answer(manager, body):

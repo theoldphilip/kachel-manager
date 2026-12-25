@@ -17,6 +17,7 @@ import PhotoFolderPicker from "./PhotoFolderPicker.vue";
 import FootballTeamPicker, { type Team } from "./FootballTeamPicker.vue";
 import KachelGroup from "./KachelGroup.vue";
 import MomentsPanel, { type Moments } from "./MomentsPanel.vue";
+import RadioPanel, { type Radio } from "./RadioPanel.vue";
 import { EXTRA_GROUPS, IDEA_KEYS } from "./groups";
 import { useInventoryStore } from "../stores/inventory";
 import { useScreenStore } from "../stores/screen";
@@ -33,6 +34,7 @@ type Functions = {
   photo_folder?: string;
   football_team?: Team;
   moments?: Moments;
+  radio?: Radio;
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -347,10 +349,10 @@ function setExtra(idea: string, sub: string | null, on: boolean) {
 }
 
 // The topics at the left, each with its state in plain words; one that is not set up says so in red.
-type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "moments" | "keys" | "extras";
+type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "moments" | "radio" | "keys" | "extras";
 const topic = ref<Topic>("presence");
 watch(() => scr.currentScreen?.id, () => { topic.value = "presence"; });
-const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", moments: "F059A", keys: "F11D9", extras: "F04D2" };
+const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", moments: "F059A", radio: "F0439", keys: "F11D9", extras: "F04D2" };
 const topics = computed(() => {
   const list: { key: Topic; status: string; off: boolean }[] = [];
   const n = presence.value.length;
@@ -367,6 +369,11 @@ const topics = computed(() => {
     const moments = draft.value.moments;
     list.push({ key: "moments", off: !moments || moments.on === false, status: (moments?.people || []).map((p) => p.name).join(", ") || t("editor.kachel_functions.moments.on") });
   }
+  if (scr.currentScreen?.kachel_radio) {
+    const radio = draft.value.radio;
+    const ready = Boolean(radio && radio.on !== false && radio.player && radio.stations?.length);
+    list.push({ key: "radio", off: !ready, status: ready ? t("editor.kachel_functions.radio.status", radio!.stations!.length) : "" });
+  }
   if (keyed.value) {
     const keys = keysPanel.value?.summary;
     list.push({ key: "keys", off: Boolean(keys) && !keys!.set, status: keys ? t("editor.kachel_functions.status.keys", { set: keys.set, offered: keys.offered }) : "" });
@@ -380,7 +387,7 @@ const topics = computed(() => {
 const topicTitle = (key: Topic) => t(`editor.kachel_functions.topics.${key}`);
 // 0.3.31 (Philip 2026-12-16): the topics under three headings – using the tablet, what it tells, its keys and extras.
 const TOPIC_SECTIONS: { section: string; topics: Topic[] }[] = [
-  { section: "use", topics: ["presence", "moments", "controls", "night"] },
+  { section: "use", topics: ["presence", "moments", "radio", "controls", "night"] },
   { section: "hints", topics: ["notices", "warnings"] },
   { section: "more", topics: ["keys", "extras"] },
 ];
@@ -563,6 +570,11 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
         <section v-if="scr.currentScreen?.kachel_moments" v-show="topic === 'moments'" class="kf-card" data-function="moments">
           <h3><span class="mdi">{{ glyph(ICONS.moments) }}</span>{{ topicTitle("moments") }}</h3>
           <MomentsPanel v-model="draft.moments" />
+        </section>
+
+        <section v-if="scr.currentScreen?.kachel_radio" v-show="topic === 'radio'" class="kf-card" data-function="radio">
+          <h3><span class="mdi">{{ glyph(ICONS.radio) }}</span>{{ topicTitle("radio") }}</h3>
+          <RadioPanel v-model="draft.radio" :open="topic === 'radio'" />
         </section>
 
         <section v-if="extras.length" v-show="topic === 'extras'" class="kf-card" data-function="extras">

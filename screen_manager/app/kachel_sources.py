@@ -124,6 +124,9 @@ def hello(answer):
     # Whether it has the moments of a room (kachel_moments).
     if isinstance(answer.get('features'), list) and 'moments' in answer['features']:
         out['moments'] = True
+    # Whether it has a radio page (kachel_radio).
+    if isinstance(answer.get('features'), list) and 'radio' in answer['features']:
+        out['radio'] = True
     return out
 
 

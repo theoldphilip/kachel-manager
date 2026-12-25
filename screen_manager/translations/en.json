@@ -5179,7 +5179,8 @@
         "night": "Good night",
         "keys": "Keys",
         "extras": "Extras",
-        "moments": "Morning and room"
+        "moments": "Morning and room",
+        "radio": "Radio page"
       },
       "status": {
         "off": "Not set up",
@@ -5430,6 +5431,41 @@
           "level": "Brightness (1 to 10)",
           "volume": "Answers at most this loud"
         }
+      },
+      "radio": {
+        "title": "Radio page",
+        "about": "A second page of its own on the device, with your stations from Music Assistant.",
+        "status": "{n} station | {n} stations",
+        "look": "Look",
+        "look_about": "Another one can be chosen on the device under Settings → Pages.",
+        "looks": {
+          "tiles": "Station keys",
+          "dial": "Dial",
+          "list": "List and player"
+        },
+        "player": "Speaker",
+        "player_about": "The device's own player in Music Assistant.",
+        "player_choose": "Choose a player",
+        "player_first": "Choose the speaker first, then you can search for stations.",
+        "no_players": "No player of Music Assistant found. Is Music Assistant set up in Home Assistant?",
+        "stations": "Stations",
+        "count": "{n} of {max}",
+        "stations_about": "The device shows them in this order. The first four are the dial's fixed keys.",
+        "name": "Name on the device",
+        "sub": "Second line",
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "search": "Search",
+        "library": "Library",
+        "searching": "Searching …",
+        "search_about": "Search for a station (empty: your library)",
+        "nothing": "Nothing found.",
+        "failed": "Music Assistant does not answer right now.",
+        "extras": "Extras",
+        "titles": "Show song and artist",
+        "titles_about": "Only when the station sends them.",
+        "sleep": "Switch off after a time",
+        "sleep_about": "A key on the device: after 15, 30 or 60 minutes."
       }
     },
     "kachel_confirm": {

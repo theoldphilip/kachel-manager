@@ -19,6 +19,7 @@ Fields (keys):
   extra_values.<idea>.<name>    number or "HH:MM"
   photo_folder                  media-source id
   moments                       object, the settings of kachel_moments (`clean`) as a whole; {} turns it off
+  radio                         object, the settings of kachel_radio (`clean`) as a whole; {} turns it off
   sent.<doorbell|mailbox|parcel|other>   bool: Home Assistant's kachel_notify reaches this tablet
 """
 import asyncio
@@ -112,6 +113,8 @@ def fields(manager, screen):
                                                   'default': default, 'min': low, 'max': high}
     if (manager.kachel_sources.offered.get(inbox) or {}).get('moments'):
         out['moments'] = {'value': functions.get('moments') or {}, 'kind': 'object'}
+    if (manager.kachel_sources.offered.get(inbox) or {}).get('radio'):
+        out['radio'] = {'value': functions.get('radio') or {}, 'kind': 'object'}
     if 'photo_frame' in ideas:
         out['photo_folder'] = {'value': functions.get('photo_folder') or '', 'kind': 'text', 'starts': 'media-source://'}
     tablet = kachel_notices.tablet_of(manager, screen)
@@ -237,6 +240,12 @@ def apply(manager, screen, key, value):
         for entity in sorted(kachel_moments.watched(_moments(value))):
             _exists(manager, entity)
         functions['moments'] = value
+    elif key == 'radio':
+        if not isinstance(value, dict):
+            raise Refused('value must be an object')
+        if value.get('player'):
+            _exists(manager, value['player'])
+        functions['radio'] = value
     elif key == 'photo_folder':
         functions['photo_folder'] = value or ''
     else:

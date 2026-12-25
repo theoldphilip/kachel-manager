@@ -65,6 +65,22 @@ dass jemand da ist), **Blättern** (Wischen, Lautstärketasten, Fernbedienung), 
 (Klingel, Post, Pakete, Müllabfuhr, Wetterwarnungen, verpasste Meldungen). Das Tablet zeigt eine Einstellung nur, wenn
 ihre Funktion hier eingerichtet ist. Was nicht eingerichtet ist, ist aus.
 
+### Radio-Seite
+
+Ein kleines Display wie das Echo kann neben deinen Seiten eine eigene **Radio-Seite** zeigen (Echo: ab 0.1.0-b10). Sie steht
+immer an zweiter Stelle. Das Thema erscheint nur bei einem Gerät, das die Seite kann.
+
+1. Gerät öffnen → **Funktionen** → **Radio-Seite** einschalten.
+2. **Lautsprecher:** der Player des Geräts in Music Assistant.
+3. **Sender:** Namen eintippen und **Suchen**, mit **+** hinzufügen. Ohne Suchwort zeigt **Mediathek** die Sender, die du in
+   Music Assistant gespeichert hast. Bis zu zwölf, mit ↑ und ↓ sortieren, Name und zweite Zeile frei wählbar.
+4. **Aussehen:** Senderwand (große Tasten), Skala (wischen wie am Drehknopf, die ersten vier Sender als feste Tasten) oder
+   Liste und Player (links blättern, rechts groß, was läuft).
+5. Speichern. Die Seite erscheint nach wenigen Sekunden.
+
+Am Gerät lässt sich unter Einstellungen → Seiten → Radio-Seite ein anderes Aussehen wählen oder die Seite ausschalten.
+**Extras:** Titel und Interpret zeigen, Ausschalten nach 15, 30 oder 60 Minuten.
+
 ### Morgen und Raum
 
 Ein Gerät, das es kann (Echo Show 5 mit Kachel OS ab 0.1.0-b4), zeigt von selbst, was ansteht, wenn jemand im Raum ist.

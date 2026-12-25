@@ -306,6 +306,7 @@ export type Screen = {
   kachel_sources?: boolean;
   kachel_extras?: string[];
   kachel_moments?: boolean;
+  kachel_radio?: boolean;
   // Kachel Manager: a Kachel device that reports no inbox yet (kachel_bare.py): Device and Log only, no session.
   kachel_bare?: boolean;
   // Kachel Manager: its kacheld draws the Kachel marks (kachel.ICONS, hello word kachel_icons, F3).

@@ -1,3 +1,8 @@
+## Kachel Manager 1.0.13
+
+- **Morgenübersicht begrüßt mit Namen:** Wer an der Uhr erkannt wird, wird in der Übersicht mit Namen begrüßt, auch zu zweit. Abschaltbar unter Funktionen → Morgen und Raum → Morgenübersicht. Am Echo ab 0.1.0-b9.
+- **Fehler behoben:** Beim Schalter für den frühen Dienst fehlte die Beschriftung.
+
 ## Kachel Manager 1.0.12
 
 - **Nachts der ganze Bildschirm:** Unter Funktionen → Morgen und Raum → Nachts Ruhe gibt es bei „Wenn jemand kommt“ die Auswahl „Kacheln, normal hell“. Beim Hereinkommen oder bei einem Tipp gehen die Kacheln wie am Tag an und nach der eingestellten Zeit wieder aus. Töne bleiben nachts aus. Braucht am Echo die Version 0.1.0-b8, eine ältere bleibt mit dieser Auswahl dunkel, bis jemand tippt.

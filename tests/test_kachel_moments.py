@@ -140,6 +140,23 @@ class Settings(unittest.TestCase):
         self.assertNotIn('moments', ks.hello({'features': ['functions']}))
 
 
+class Greeting(Base):
+    async def comes(self, person, hour, minute):
+        self.goes(person, 'Bad', at(hour, minute) - 30)
+        return await self.look(at(hour, minute))
+
+    async def test_the_overview_greets_who_was_recognized(self):
+        self.assertEqual((await self.comes('anna', 6, 30))['morning']['greet'], ['Anna'])
+        both = (await self.comes('ben', 6, 31))['morning']
+        self.assertEqual(both['greet'], ['Anna', 'Ben'])
+        self.goes('anna', 'Küche', at(6, 31))    # gone again: the overview stays as it is
+        self.assertEqual((await self.look(at(6, 32)))['morning']['greet'], ['Anna', 'Ben'])
+
+    async def test_nobody_is_greeted_when_it_is_off(self):
+        self.choice['morning']['greet'] = False
+        self.assertNotIn('greet', (await self.comes('anna', 6, 30))['morning'])
+
+
 class EarlyShift(Base):
     """Ben leaves at 05:45 for his shift; the device's night is until six."""
     def setUp(self):

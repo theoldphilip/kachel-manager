@@ -8,6 +8,8 @@ import MomentsPanel from "../src/kachel/MomentsPanel.vue";
 import { getJson, send } from "../src/api";
 import { openScreen } from "./helpers/fixtures";
 import type { Screen } from "../src/types";
+import de from "../../screen_manager/translations/de.json";
+import en from "../../screen_manager/translations/en.json";
 
 vi.mock("../src/api", () => ({ api: vi.fn(), getJson: vi.fn(), send: vi.fn() }));
 beforeEach(() => setActivePinia(createPinia()));
@@ -71,6 +73,12 @@ describe("Morning and room", () => {
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     await wrapper.find("#mo-air-rise").setValue("10");
     expect(last(wrapper)).toEqual({ on: true, air: { rise: 10 } });
+  });
+
+  it("names every setting of the morning overview in both languages", () => {
+    for (const words of [de, en] as any[]) {
+      for (const name of ["from", "to", "minutes", "early", "greet"]) expect(words.editor.kachel_functions.moments.morning[name]).toBeTruthy();
+    }
   });
 
   it("has no dim settings for the night with the whole screen", () => {

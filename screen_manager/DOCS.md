@@ -76,7 +76,8 @@ möchtest:
   Wörter ein, an denen ihre Termine zu erkennen sind. Ein Termin ohne Namen gilt für alle. Schichten bekommen eigene
   Uhrzeiten für Beginn und Abfahrt. **Früher Dienst:** Wer dafür vor 8 Uhr los muss und an der Uhr erkannt wird, sieht
   Übersicht und Abfahrt ab 90 Minuten vorher auch in den Nachtstunden. Es bleibt ohne Ton, Radio und Lüftung starten
-  nicht von selbst. Geht die Person, ist wieder Nacht. Abschaltbar.
+  nicht von selbst. Geht die Person, ist wieder Nacht. Abschaltbar. **Mit Namen begrüßen:** Wer an der Uhr erkannt wird,
+  liest seinen Namen in der Begrüßung. Erkennt das Gerät niemanden, steht dort nur „Guten Morgen“. Abschaltbar.
 - **Gleich losfahren:** Abfahrt aus dem Beginn des Termins, der Fahrzeit und einem Puffer. Nur wenn die Person zu Hause ist.
 - **Hinweise, Lüften, Musik am Morgen, Zahnputz-Timer, Nachts Ruhe:** jede mit eigenem Schalter und eigenen Werten.
   Hat die Lüftung einen Sensor für die Restzeit in Minuten, trag ihn bei **Lüften** ein: Dann zeigt das Gerät sie genau

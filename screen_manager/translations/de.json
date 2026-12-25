@@ -5243,7 +5243,6 @@
           "title": "Fenster zu lange offen",
           "about": "Hinweis ohne Ton, nachts nichts, einmal je Öffnung. Fenster unter Tasten: Fenster",
           "minutes": "Offen seit mindestens",
-          "early": "Früher Dienst: schon nachts zeigen, ohne Ton",
           "below": "Nur unter dieser Außentemperatur"
         },
         "door_cam": {
@@ -5359,7 +5358,9 @@
           "about": "Einmal am Tag für jede Person: Wetter, nächster Termin und Hinweise",
           "from": "Frühestens",
           "to": "Spätestens",
-          "minutes": "Bleibt stehen"
+          "minutes": "Bleibt stehen",
+          "early": "Früher Dienst: schon nachts zeigen, ohne Ton",
+          "greet": "Mit Namen begrüßen"
         },
         "leave": {
           "title": "Gleich losfahren",

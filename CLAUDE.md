@@ -316,6 +316,7 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
     Restzeit (1.0.10): `air.remaining` (Sensor, Minuten) bestimmt den Lauf (`Air.follow`); `key`/`until` bleiben je Lauf fest, weil das Gerät die Karte danach wegräumt.
     Nächster Termin (1.0.11): `next` {title,start,end,all_day} geht immer mit, auch wenn niemand da ist (`next_up`, 7 Tage); der Bildschirmschoner des Geräts zeigt ihn.
     Nachts ganzer Bildschirm (1.0.12): `quiet.show` = `tiles`; das Gerät ist dann hell wie am Tag (`dark_after` ab der letzten Berührung), `tiles`/`level` gelten nicht.
+    Begrüßung (1.0.13): `morning.greet` = Namen der Erkannten (`greeted`), fehlt bei „niemand erkannt“ oder abgeschaltet; das Gerät zeichnet nur.
   - `kachel_ideas.py`: Asks `events`, `guest_wifi` (hausweit `/data/kachel_guest_wifi.json`, nie im Log, Editor-API ohne Passwort, Route `/api/kachel/guest_wifi`), `month_review` und `photos` (Links mit eigenem Rezept, `picture_links` nimmt aufrufbare Rezepte + `lifetime`). `live` nimmt `source`.
   - Kacheln `screen.pv_light`/`screen.guest_wifi` (Bibliothek nur bei passender hello-Idee, `IDEA_TILES`).
   - Editor: Werte, Ordner (`PhotoFolderPicker.vue`), WLAN im Thema Extras.

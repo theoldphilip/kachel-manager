@@ -68,7 +68,7 @@ WARNINGS = re.compile(r'^(binary_sensor\.warning_[a-z0-9_]+_\d+|sensor\.[a-z0-9_
 # entity (domains); entities (domains, most).
 SETTINGS = {
     'morning': {'on': ('bool', True), 'from': ('time', '05:00'), 'to': ('time', '11:00'), 'minutes': ('int', 3, 1, 30),
-                'early': ('bool', True)},
+                'early': ('bool', True), 'greet': ('bool', True)},
     'leave': {'on': ('bool', True), 'ahead': ('int', 30, 5, 120), 'bar': ('bool', True), 'soon': ('int', 10, 2, 60),
               'buffer': ('int', 5, 0, 60), 'gong': ('bool', True)},
     'hints': {'on': ('bool', True), 'rain': ('bool', True), 'bins': ('bool', True), 'birthday': ('bool', True),
@@ -688,6 +688,14 @@ def rows(choice, found, who, now):
     return out
 
 
+def greeted(device, choice):
+    """Who the overview greets by name: those it is for who were recognized while it was up, never somebody only guessed."""
+    view = device.overview
+    there = set(device.presence.who(choice)) | set(view.get('greet') or ())
+    view['greet'] = [n for n in view['who'] if n in there]
+    return view['greet']
+
+
 def early_shift(device, choice, found, now, tz, night):
     """Who is there and up for an early shift. It begins only in the night or before the overview's hours. The device lifts
     its night for it and then says it has none, so what began stays until they have gone or the shift's time is over."""
@@ -773,6 +781,8 @@ async def look(manager, keeper, inbox, choice, now, night):
     if device.overview and now < device.overview['until'] and choice['morning']['on']:
         out['morning'] = {'id': device.overview['id'], 'at': device.overview['at'], 'until': device.overview['until'],
                           'rows': rows(choice, found, device.overview['who'], now), 'hints': said}
+        if choice['morning']['greet'] and (names := greeted(device, choice)):
+            out['morning']['greet'] = names
         weather = weather_view(choice, states, feeds, now, tz)
         if weather:
             out['morning']['weather'] = weather

@@ -67,7 +67,7 @@ ihre Funktion hier eingerichtet ist. Was nicht eingerichtet ist, ist aus.
 
 ### Radio-Seite
 
-Ein kleines Display wie das Echo kann neben deinen Seiten eine eigene **Radio-Seite** zeigen (Echo: ab 0.1.0-b10). Sie steht
+Ein kleines Display wie das Echo kann neben deinen Seiten eine eigene **Radio-Seite** zeigen (Echo: ab 0.1.1-b1). Sie steht
 immer an zweiter Stelle. Das Thema erscheint nur bei einem Gerät, das die Seite kann.
 
 1. Gerät öffnen → **Funktionen** → **Radio-Seite** einschalten.

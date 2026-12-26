@@ -18,6 +18,7 @@ Fields (keys):
   extras.<idea>, extras.<idea>.<sub>     bool (only ideas the tablet offers)
   extra_values.<idea>.<name>    number or "HH:MM"
   photo_folder                  media-source id
+  football_team                 object {id, name}, a club of GET /api/kachel/football/teams; {} for none
   moments                       object, the settings of kachel_moments (`clean`) as a whole; {} turns it off
   radio                         object, the settings of kachel_radio (`clean`) as a whole; {} turns it off
   sent.<doorbell|mailbox|parcel|other>   bool: Home Assistant's kachel_notify reaches this tablet
@@ -29,6 +30,7 @@ from copy import deepcopy
 
 import kachel_bare
 import kachel_extras
+import kachel_football
 import kachel_functions
 import kachel_keep
 import kachel_moments
@@ -115,6 +117,8 @@ def fields(manager, screen):
         out['moments'] = {'value': functions.get('moments') or {}, 'kind': 'object'}
     if (manager.kachel_sources.offered.get(inbox) or {}).get('radio'):
         out['radio'] = {'value': functions.get('radio') or {}, 'kind': 'object'}
+    if 'football' in ideas:
+        out['football_team'] = {'value': functions.get('football_team') or {}, 'kind': 'object'}
     if 'photo_frame' in ideas:
         out['photo_folder'] = {'value': functions.get('photo_folder') or '', 'kind': 'text', 'starts': 'media-source://'}
     tablet = kachel_notices.tablet_of(manager, screen)
@@ -246,6 +250,11 @@ def apply(manager, screen, key, value):
         if value.get('player'):
             _exists(manager, value['player'])
         functions['radio'] = value
+    elif key == 'football_team':
+        try:
+            functions['football_team'] = kachel_football.clean_team(value)
+        except ValueError:
+            raise Refused('value must be {id, name} of a club, or {} for none') from None
     elif key == 'photo_folder':
         functions['photo_folder'] = value or ''
     else:

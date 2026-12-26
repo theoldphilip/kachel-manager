@@ -1,6 +1,10 @@
+## Kachel Manager 1.0.15
+
+- **Fußballverein auch aus Home Assistant einstellbar:** Der Verein für den Bildschirmschoner lässt sich jetzt wie die anderen Einstellungen über die Aktion `kachel_config` setzen (Feld `football_team`). Im Kachel Manager selbst ändert sich nichts.
+
 ## Kachel Manager 1.0.14
 
-- **Radio-Seite:** Ein Gerät, das sie kann (Echo: ab 0.1.0-b10), bekommt eine eigene zweite Seite mit Sendern aus Music Assistant. Unter Funktionen → Radio-Seite wählst du das Aussehen (Senderwand, Skala oder Liste und Player), den Lautsprecher und bis zu zwölf Sender mit Reihenfolge, Name und zweiter Zeile. Titelanzeige und „Ausschalten nach Zeit“ sind einzeln abschaltbar. Ohne diese Einrichtung ändert sich am Gerät nichts.
+- **Radio-Seite:** Ein Gerät, das sie kann (Echo: ab 0.1.1-b1), bekommt eine eigene zweite Seite mit Sendern aus Music Assistant. Unter Funktionen → Radio-Seite wählst du das Aussehen (Senderwand, Skala oder Liste und Player), den Lautsprecher und bis zu zwölf Sender mit Reihenfolge, Name und zweiter Zeile. Titelanzeige und „Ausschalten nach Zeit“ sind einzeln abschaltbar. Ohne diese Einrichtung ändert sich am Gerät nichts.
 
 ## Kachel Manager 1.0.13
 

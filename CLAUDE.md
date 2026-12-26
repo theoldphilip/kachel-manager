@@ -335,7 +335,7 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
 - **Felder über HA, Entity-IDs** (16.12., 0.3.32, Philip über zentrale): `kachel_config.py` – Ereignis `kachel_config` {action get|set,
   device (Inbox, Name oder Node), key, value, request_id} → Antwort als Zustand `sensor.kachel_manager_config` (Attribute) und Ereignis
   `kachel_config_result`. Schlüssel: `source.<key>`, `room`, `presence.*`, `page_turn.ways`, `assist.*`, `notices.*`, `check.extra`,
-  `extras.<idee>[.<unterpunkt>]`, `extra_values.<idee>.<name>`, `photo_folder`, `sent.<art>`. Prüfung über dieselben `clean` wie der Editor, Entität
+  `extras.<idee>[.<unterpunkt>]`, `extra_values.<idee>.<name>`, `photo_folder`, `football_team` ({id, name}, ab 1.0.15), `sent.<art>`. Prüfung über dieselben `clean` wie der Editor, Entität
   muss in HA existieren; Gäste-WLAN nie. Log „gesetzt über HA-Aktion“. Kein Integrations-Dienst (die Integration gehört `kachel-verbindung`).
   Editor: `web/src/kachel/EntitySelect.vue` (Name + Entity-ID grau, Suche auch per ID, ID kopieren) statt `UiSelect` in allen Entitäts-Auswahlen.
   Tests `tests/test_kachel_config.py`, `web/tests/kachel-entity-select.spec.ts`.

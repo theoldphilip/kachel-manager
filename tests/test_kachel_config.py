@@ -103,6 +103,20 @@ class Config(unittest.TestCase):
         self.assertEqual(self.manager.kachel_functions.get(INBOX), {})
         self.assertFalse(self.ask(action='set', device='Küche', key='room', value='x')['ok'])
 
+    def test_sets_the_football_club_and_keeps_the_rest(self):
+        self.assertNotIn('football_team', self.ask(action='get', device='wz')['fields'])
+        with mock.patch.dict(self.manager.kachel_sources.offered, {INBOX: {**OFFERED, 'extras': ['football']}}):
+            self.manager.kachel_functions.put(INBOX, {'notices': {'missed': True}})
+            club = {'id': 12, 'name': 'FC Beispiel'}
+            out = self.ask(action='set', device='wz', key='football_team', value=club)
+            self.assertEqual((out['ok'], out['value']), (True, club))
+            for wrong in ('FC Beispiel', {'id': '12', 'name': 'FC Beispiel'}, {'id': 12}, {'id': 0, 'name': 'x'}):
+                self.assertFalse(self.ask(action='set', device='wz', key='football_team', value=wrong)['ok'], wrong)
+            self.assertEqual(self.manager.kachel_functions.get(INBOX)['football_team'], club)
+            self.assertTrue(self.manager.kachel_functions.get(INBOX)['notices']['missed'])
+            self.assertEqual(self.ask(action='set', device='wz', key='football_team', value={})['value'], {})
+            self.assertNotIn('football_team', self.manager.kachel_functions.get(INBOX))
+
     def test_sets_functions_and_keeps_the_rest(self):
         self.manager.kachel_functions.put(INBOX, {'page_turn': {'ways': ['swipe']}, 'notices': {'missed': True}})
         for key, value in (('extras.leave.gong', False), ('extras.window_open', 'aus'), ('extra_values.window_open.minutes', '45'),

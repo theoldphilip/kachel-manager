@@ -801,8 +801,6 @@ async def look(manager, keeper, inbox, choice, now, night):
         air = device.air.view(choice['air'], humidity, now)
         if air and not night:
             out['air'] = air
-        if choice['air']['button']:
-            out['air_auto'] = choice['air']['auto']   # the device's own switch for it (act)
 
     if music_due(device, choice, now, tz, asleep):
         device.done['music'] = day
@@ -814,8 +812,42 @@ async def look(manager, keeper, inbox, choice, now, night):
         music_watch(manager, device, inbox, choice, states, now, night)
     if device.music:
         out['music'] = {'on': True, 'name': choice['music']['station'][:40]}
+    out['set'] = {f'{part}.{name}': choice[part][name] for part, name in offered(choice)}
     keeper.save()
     return out
+
+
+# ----- what the device can set itself -----
+
+def offered(choice):
+    """The settings a device shows as its own (its page „Automatik“, and the night's among the screen's), as (part, name):
+    only of what is set up here. Sensors, calendars, people and stations stay here alone."""
+    out = []
+    if choice['air']['on'] and choice['air']['humidity'] and choice['air']['button']:
+        out.append(('air', 'auto'))
+    out.append(('morning', 'on'))
+    if any(p['watch'] for p in choice['people']):
+        out.append(('morning', 'greet'))
+    if choice['calendars']:
+        out.append(('leave', 'on'))
+    if choice['brush']['on']:
+        out += [('brush', 'minutes'), ('brush', 'tones')]
+    if choice['music']['player'] and choice['music']['station']:
+        out += [('music', 'on'), ('music', 'empty')]
+    return out + [('quiet', 'on'), ('quiet', 'show')]
+
+
+def set_by_device(manager, inbox, choice, key, value):
+    """One of them set at the device: the same setting as here, checked the same way."""
+    part, _, name = key.partition('.') if isinstance(key, str) else ('', '', '')
+    if (part, name) not in offered(choice):
+        raise ValueError('not_set')
+    if value is None:
+        raise ValueError('value')
+    functions = manager.kachel_functions.get(inbox)
+    functions['moments'] = clean({**choice, part: {**choice[part], name: value}})
+    manager.kachel_functions.put(inbox, functions)
+    LOG.info('%s: %s set to %s at the device', inbox, key, value)
 
 
 # ----- what is done -----
@@ -909,18 +941,6 @@ async def _stop(manager, player):
         raise ValueError('failed') from None
 
 
-def air_auto(manager, inbox, choice, on):
-    """The device's switch for airing by itself: the same setting as here in the Kachel Manager."""
-    if not isinstance(on, bool):
-        raise ValueError('on')
-    if not choice['air']['on'] or not choice['air']['button'] or not choice['air']['humidity']:
-        raise ValueError('not_set')
-    functions = manager.kachel_functions.get(inbox)
-    functions['moments'] = clean({**choice, 'air': {**choice['air'], 'auto': on}})
-    manager.kachel_functions.put(inbox, functions)
-    LOG.info('%s: airing by itself turned %s at the device', inbox, 'on' if on else 'off')
-
-
 async def act(manager, inbox, screen, args):
     """The device's keys (kachel_ask `moments`)."""
     keeper = getattr(manager, 'kachel_moments', None)
@@ -935,8 +955,8 @@ async def act(manager, inbox, screen, args):
         if not choice['air']['on']:
             raise ValueError('off')
         await air_start(manager, keeper, inbox, choice, time.time())
-    elif what == 'air_auto':
-        air_auto(manager, inbox, choice, args.get('on'))
+    elif what == 'set':
+        set_by_device(manager, inbox, choice, args.get('key'), args.get('value'))
     else:
         raise ValueError('do')
     manager.ha.changed.set()

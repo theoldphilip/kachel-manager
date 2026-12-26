@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.17
+
+- **Seite „Automatik“ am Gerät vorbereitet:** Ein Gerät mit „Morgen und Raum“ kann jetzt mehr davon in seinen eigenen Einstellungen schalten: Lüftung von selbst starten, Morgenübersicht, Begrüßung mit Namen, Abfahrt, Dauer und Töne des Zahnputz-Timers, Musik am Morgen und „Nachts Ruhe“ (Echo: ab 0.1.1-b2). Es sind dieselben Einstellungen wie hier im Kachel Manager, und angeboten wird nur, was hier eingerichtet ist. Sensoren, Kalender, Personen und Sender bleiben im Kachel Manager.
+
 ## Kachel Manager 1.0.16
 
 - **Lüften von selbst auch am Gerät schaltbar:** Ein Gerät mit „Morgen und Raum“ kann „Lüftung von selbst starten“ jetzt in seinen eigenen Einstellungen ein- und ausschalten (Echo: ab 0.1.1-b2, unter Einstellungen → Meldungen). Es ist derselbe Schalter wie unter Funktionen → Morgen und Raum → Lüften nach dem Duschen.

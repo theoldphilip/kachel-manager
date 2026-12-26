@@ -615,29 +615,37 @@ class Session(Base):
         with self.assertRaises(ValueError):
             await km.act(self.m, BOX, {}, {'do': 'unlock'})
 
-    async def test_the_devices_switch_for_airing_by_itself(self):
+    async def test_what_the_device_sets_is_the_same_setting_as_here(self):
         self.m.kachel_functions.put(BOX, {'moments': self.choice, 'page_turn': 'swipe'})
         kept = lambda: self.m.kachel_functions.get(BOX)  # noqa: E731
-        self.assertFalse((await self.look(at(13)))['air_auto'])
-        await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': True})
-        self.assertEqual(kept()['moments'], {**self.choice, 'air': {**self.choice['air'], 'auto': True}})   # and nothing else
+        self.assertEqual((await self.look(at(13)))['set'], {
+            'air.auto': False, 'morning.on': True, 'morning.greet': True, 'leave.on': True, 'brush.minutes': 3, 'brush.tones': True,
+            'music.on': True, 'music.empty': 30, 'quiet.on': True, 'quiet.show': 'clock'})
+        for key, value in {'air.auto': True, 'morning.on': False, 'morning.greet': False, 'leave.on': False, 'brush.minutes': 2,
+                           'brush.tones': False, 'music.on': False, 'music.empty': 15, 'quiet.on': False, 'quiet.show': 'tiles'}.items():
+            part, name = key.split('.')
+            before = kept()['moments']
+            await km.act(self.m, BOX, {}, {'do': 'set', 'key': key, 'value': value})
+            self.assertEqual(kept()['moments'], {**before, part: {**before[part], name: value}})   # and nothing else
+            self.choice = km.chosen(kept())
+            self.assertEqual((await self.look(at(13)))['set'][key], value)   # off, it can still be turned on again
         self.assertEqual(kept()['page_turn'], 'swipe')
-        self.choice = km.chosen(kept())
-        self.assertTrue((await self.look(at(13)))['air_auto'])
-        await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': False})
-        self.assertFalse(kept()['moments']['air']['auto'])
         self.assertEqual(self.m.ha.calls, [])
-        for bad in (None, 1, 'on'):
-            with self.assertRaises(ValueError):
-                await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': bad})
 
-    async def test_no_such_switch_where_nothing_could_start(self):
+    async def test_the_device_sets_nothing_else_and_nothing_that_does_not_fit(self):
+        self.m.kachel_functions.put(BOX, {'moments': self.choice})
+        for key, value in (('air.auto', None), ('air.auto', 1), ('air.auto', 'on'), ('brush.minutes', 4), ('quiet.show', 'tv'), ('music.empty', 0),
+                           ('air.button', 'button.anders'), ('music.station', 'Anderer Sender'), ('people', []), ('dwell', 5), (None, True), ('air', {})):
+            with self.assertRaises(ValueError, msg=key):
+                await km.act(self.m, BOX, {}, {'do': 'set', 'key': key, 'value': value})
+        self.assertEqual(self.m.kachel_functions.get(BOX)['moments'], self.choice)
+
+    async def test_only_what_is_set_up_is_offered(self):
         for air in ({'button': ''}, {'humidity': ''}, {'on': False}):
-            self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], **air}})
-            self.m.kachel_functions.put(BOX, {'moments': self.choice})
-            self.assertNotIn('air_auto', await self.look(at(13)))
-            with self.assertRaises(ValueError):
-                await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': True})
+            choice = km.clean({**SETUP, 'air': {**SETUP['air'], **air}})
+            self.assertNotIn(('air', 'auto'), km.offered(choice))
+        bare = km.clean({**SETUP, 'people': [], 'calendars': [], 'music': {}, 'brush': {'on': False}, 'air': {}})
+        self.assertEqual(km.offered(bare), [('morning', 'on'), ('quiet', 'on'), ('quiet', 'show')])
 
     def test_a_long_day_still_fits(self):
         body = {'morning': {'hints': [{'text': 'ä' * 700} for _ in range(6)]}, 'notes': [{'text': 'x'}]}

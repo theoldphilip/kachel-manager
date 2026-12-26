@@ -316,7 +316,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
     Restzeit (1.0.10): `air.remaining` (Sensor, Minuten) bestimmt den Lauf (`Air.follow`); `key`/`until` bleiben je Lauf fest, weil das Gerät die Karte danach wegräumt.
     Nächster Termin (1.0.11): `next` {title,start,end,all_day} geht immer mit, auch wenn niemand da ist (`next_up`, 7 Tage); der Bildschirmschoner des Geräts zeigt ihn.
     Nachts ganzer Bildschirm (1.0.12): `quiet.show` = `tiles`; das Gerät ist dann hell wie am Tag (`dark_after` ab der letzten Berührung), `tiles`/`level` gelten nicht.
-    Schalter am Gerät (1.0.16): `air_auto` true/false geht mit, solange Feuchte und Taste gewählt sind; Ask `moments` {do: air_auto, on} setzt `moments.air.auto`.
+    Einstellungen am Gerät (1.0.17, ersetzt `air_auto` aus 1.0.16): `set` {"air.auto": true, …} nennt, was das Gerät selbst schalten darf (`offered`, nur
+    Eingerichtetes); Ask `moments` {do: set, key, value} (`set_by_device`) speichert es über dasselbe `clean`.
     Begrüßung (1.0.13): `morning.greet` = Namen der Erkannten (`greeted`), fehlt bei „niemand erkannt“ oder abgeschaltet; das Gerät zeichnet nur.
   - `kachel_radio.py` (1.0.14, Wunsch 25.12.): „Radio-Seite“ (`functions.radio`: on, look tiles|dial|list, player, stations [{uri, name, sub}] ≤ 12, titles,
     sleep). Nur an Geräte mit hello-Merkmal `radio`: Nachricht `{"op":"radio",…}` nach jedem hello und bei Änderung (Aufbau im Kopf der Datei); die Adressen

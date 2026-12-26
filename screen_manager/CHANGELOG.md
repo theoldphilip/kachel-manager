@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.16
+
+- **Lüften von selbst auch am Gerät schaltbar:** Ein Gerät mit „Morgen und Raum“ kann „Lüftung von selbst starten“ jetzt in seinen eigenen Einstellungen ein- und ausschalten (Echo: ab 0.1.1-b2, unter Einstellungen → Meldungen). Es ist derselbe Schalter wie unter Funktionen → Morgen und Raum → Lüften nach dem Duschen.
+
 ## Kachel Manager 1.0.15
 
 - **Fußballverein auch aus Home Assistant einstellbar:** Der Verein für den Bildschirmschoner lässt sich jetzt wie die anderen Einstellungen über die Aktion `kachel_config` setzen (Feld `football_team`). Im Kachel Manager selbst ändert sich nichts.

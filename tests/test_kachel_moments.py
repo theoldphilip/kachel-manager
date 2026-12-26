@@ -615,6 +615,30 @@ class Session(Base):
         with self.assertRaises(ValueError):
             await km.act(self.m, BOX, {}, {'do': 'unlock'})
 
+    async def test_the_devices_switch_for_airing_by_itself(self):
+        self.m.kachel_functions.put(BOX, {'moments': self.choice, 'page_turn': 'swipe'})
+        kept = lambda: self.m.kachel_functions.get(BOX)  # noqa: E731
+        self.assertFalse((await self.look(at(13)))['air_auto'])
+        await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': True})
+        self.assertEqual(kept()['moments'], {**self.choice, 'air': {**self.choice['air'], 'auto': True}})   # and nothing else
+        self.assertEqual(kept()['page_turn'], 'swipe')
+        self.choice = km.chosen(kept())
+        self.assertTrue((await self.look(at(13)))['air_auto'])
+        await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': False})
+        self.assertFalse(kept()['moments']['air']['auto'])
+        self.assertEqual(self.m.ha.calls, [])
+        for bad in (None, 1, 'on'):
+            with self.assertRaises(ValueError):
+                await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': bad})
+
+    async def test_no_such_switch_where_nothing_could_start(self):
+        for air in ({'button': ''}, {'humidity': ''}, {'on': False}):
+            self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], **air}})
+            self.m.kachel_functions.put(BOX, {'moments': self.choice})
+            self.assertNotIn('air_auto', await self.look(at(13)))
+            with self.assertRaises(ValueError):
+                await km.act(self.m, BOX, {}, {'do': 'air_auto', 'on': True})
+
     def test_a_long_day_still_fits(self):
         body = {'morning': {'hints': [{'text': 'ä' * 700} for _ in range(6)]}, 'notes': [{'text': 'x'}]}
         km.fitting(body)

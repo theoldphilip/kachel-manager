@@ -97,7 +97,8 @@ möchtest:
 - **Gleich losfahren:** Abfahrt aus dem Beginn des Termins, der Fahrzeit und einem Puffer. Nur wenn die Person zu Hause ist.
 - **Hinweise, Lüften, Musik am Morgen, Zahnputz-Timer, Nachts Ruhe:** jede mit eigenem Schalter und eigenen Werten.
   Hat die Lüftung einen Sensor für die Restzeit in Minuten, trag ihn bei **Lüften** ein: Dann zeigt das Gerät sie genau
-  so lange, wie sie läuft, egal wo sie gestartet wurde.
+  so lange, wie sie läuft, egal wo sie gestartet wurde. **Lüftung von selbst starten** lässt sich auch am Gerät schalten
+  (Echo ab 0.1.1-b2, Einstellungen → Meldungen).
 
 Zeigt das Gerät einen **Bildschirmschoner mit Karten** (Echo ab 0.1.0-b7), bekommt es auch den nächsten Termin der nächsten
 sieben Tage aus den hier gewählten Kalendern, egal wer da ist. Gezeigt wird er nur, wenn am Gerät „Nächster Termin“ an ist.

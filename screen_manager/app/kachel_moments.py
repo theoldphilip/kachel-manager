@@ -801,6 +801,8 @@ async def look(manager, keeper, inbox, choice, now, night):
         air = device.air.view(choice['air'], humidity, now)
         if air and not night:
             out['air'] = air
+        if choice['air']['button']:
+            out['air_auto'] = choice['air']['auto']   # the device's own switch for it (act)
 
     if music_due(device, choice, now, tz, asleep):
         device.done['music'] = day
@@ -907,6 +909,18 @@ async def _stop(manager, player):
         raise ValueError('failed') from None
 
 
+def air_auto(manager, inbox, choice, on):
+    """The device's switch for airing by itself: the same setting as here in the Kachel Manager."""
+    if not isinstance(on, bool):
+        raise ValueError('on')
+    if not choice['air']['on'] or not choice['air']['button'] or not choice['air']['humidity']:
+        raise ValueError('not_set')
+    functions = manager.kachel_functions.get(inbox)
+    functions['moments'] = clean({**choice, 'air': {**choice['air'], 'auto': on}})
+    manager.kachel_functions.put(inbox, functions)
+    LOG.info('%s: airing by itself turned %s at the device', inbox, 'on' if on else 'off')
+
+
 async def act(manager, inbox, screen, args):
     """The device's keys (kachel_ask `moments`)."""
     keeper = getattr(manager, 'kachel_moments', None)
@@ -921,6 +935,8 @@ async def act(manager, inbox, screen, args):
         if not choice['air']['on']:
             raise ValueError('off')
         await air_start(manager, keeper, inbox, choice, time.time())
+    elif what == 'air_auto':
+        air_auto(manager, inbox, choice, args.get('on'))
     else:
         raise ValueError('do')
     manager.ha.changed.set()

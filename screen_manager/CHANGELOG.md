@@ -4,7 +4,7 @@
 
 ## Kachel Manager 1.0.16
 
-- **Lüften von selbst auch am Gerät schaltbar:** Ein Gerät mit „Morgen und Raum“ kann „Lüftung von selbst starten“ jetzt in seinen eigenen Einstellungen ein- und ausschalten (Echo: ab 0.1.1-b2, unter Einstellungen → Meldungen). Es ist derselbe Schalter wie unter Funktionen → Morgen und Raum → Lüften nach dem Duschen.
+- **Lüften von selbst auch am Gerät schaltbar:** Ein Gerät mit „Morgen und Raum“ kann „Lüftung von selbst starten“ jetzt in seinen eigenen Einstellungen ein- und ausschalten. Es ist derselbe Schalter wie unter Funktionen → Morgen und Raum → Lüften nach dem Duschen.
 
 ## Kachel Manager 1.0.15
 

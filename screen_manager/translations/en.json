@@ -5289,6 +5289,16 @@
           "evening": "Evening list \"Parcels today\"",
           "at": "Time of the evening list"
         },
+        "good_night": {
+          "title": "Good-night symbol",
+          "about": "At the top of the page, at night: green means all is closed and off. Orange says how much is still open or on. A tap opens the list, where most of it can be put right. It looks at what the good-night check looks at.",
+          "from": "From",
+          "to": "Until"
+        },
+        "bath_busy": {
+          "title": "Bathroom taken",
+          "about": "Shows \"Bathroom taken\" at the top while the chosen sensor in the bathroom reports somebody, and for a moment after. It never says who. Choose the sensor under Keys → Bathroom taken."
+        },
         "card_bins": {
           "title": "Card “Bins”",
           "about": "On the screensaver: which bin is due, the evening before and until 10 in the morning. The calendar is the one of the notices or of “Morning and room”.",

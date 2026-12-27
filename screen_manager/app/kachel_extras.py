@@ -40,6 +40,10 @@ IDEAS = (
     ('card_warning', ()),
     ('card_house', ()),
     ('card_trip', ()),
+    # Two pills in the kitchen tablet's top bar (wish of 2026-12-27): whether the house is ready for the night, and that the
+    # bathroom is taken (its source bath_busy), never by whom.
+    ('good_night', ()),
+    ('bath_busy', ()),
 )
 SUBS = dict(IDEAS)
 
@@ -53,6 +57,7 @@ VALUES = {
     'card_warning': {'level': ('int', 2, 1, 4)},
     'card_house': {'at': ('time', '20:00', '15:00', '23:00'), 'minutes': ('int', 10, 0, 240)},
     'card_trip': {'reserve': ('int', 30, 0, 200)},
+    'good_night': {'from': ('time', '22:30', '18:00', '23:59'), 'to': ('time', '06:00', '00:00', '12:00')},
     'pv_light': {'green_w': ('int', 1500, 0, 20000), 'yellow_w': ('int', 300, 0, 20000), 'cheap': ('number', 0.20, 0, 1)},
 }
 _TIME = re.compile(r'^([01][0-9]|2[0-3]):[0-5][0-9]$')

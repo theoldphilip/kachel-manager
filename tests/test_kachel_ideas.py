@@ -112,7 +112,7 @@ class Base(unittest.TestCase):
 class ExtrasOfTheBuild(unittest.TestCase):
     KEYS = ['shopping', 'bins_eve', 'birthdays', 'guest_wifi', 'window_open', 'door_cam', 'welcome_back', 'rain_soon',
             'pv_light', 'charge_plan', 'month_review', 'photo_frame', 'parcel_brief', 'football', 'news',
-            'card_bins', 'card_warning', 'card_house', 'card_trip']
+            'card_bins', 'card_warning', 'card_house', 'card_trip', 'good_night', 'bath_busy']
 
     def test_twelve_new_ideas_each_on_or_off(self):
         self.assertEqual([idea for idea, _ in ke.IDEAS], ['morning', 'leave', *self.KEYS])

@@ -1,3 +1,10 @@
+## Kachel Manager 1.0.22
+
+- **Zwei neue Symbole für die Kopfzeile** (Küchen-Display: ab 4.1.0-b1), jedes mit eigenem Schalter unter Funktionen → Extras:
+  - **Gute Nacht:** von 22:30 bis 6 Uhr. Grün heißt „Alles zu“, Orange sagt, wie viel noch offen oder an ist. Ein Tipp öffnet die Liste. Die Zeiten stellst du ein.
+  - **Bad belegt:** solange der gewählte Sensor im Bad jemanden meldet. Es steht nie da, wer. Den Sensor wählst du unter Funktionen → Tasten → Bad belegt.
+- **Karten auf dem Bildschirmschoner auch für das Küchen-Display** (ab 4.1.0-b1): dieselben Einstellungen wie beim Echo.
+
 ## Kachel Manager 1.0.21
 
 - **Vier neue Karten für den Bildschirmschoner** (Echo: ab 0.1.1-b5). Jede hat unter Funktionen → Extras ihren eigenen Schalter und kommt nur, wenn es etwas zu sagen gibt:

@@ -180,6 +180,13 @@ class Ask(unittest.TestCase):
         with self.assertRaises(ValueError):
             ke.clean_values({'card_warning': {'level': 5}})
 
+    def test_the_good_nights_hours(self):
+        self.assertEqual(ke.clean_values({'good_night': {'from': '21:45', 'to': '06:00'}}), {'good_night': {'from': '21:45'}})
+        for bad in ({'from': '12:00'}, {'to': '13:00'}):
+            with self.assertRaises(ValueError):
+                ke.clean_values({'good_night': bad})
+        self.assertEqual(ke.full({'bath_busy': {'on': False}}, ['good_night', 'bath_busy']), {'good_night': {'on': True}, 'bath_busy': {'on': False}})
+
 
 if __name__ == '__main__':
     unittest.main()

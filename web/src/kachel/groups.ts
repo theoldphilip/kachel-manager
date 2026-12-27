@@ -26,13 +26,14 @@ export function keyGroup(source: { key: string; domains: string[] }): KeyGroup {
 /** The groups of the extras (Functions → Extras), as IDEEN.md has them. */
 export const EXTRA_GROUPS: { group: string; ideas: string[] }[] = [
   { group: "everyday", ideas: ["morning", "leave", "shopping", "bins_eve", "birthdays", "guest_wifi"] },
-  { group: "house", ideas: ["window_open", "door_cam", "welcome_back", "rain_soon", "parcel_brief"] },
+  { group: "house", ideas: ["window_open", "door_cam", "welcome_back", "rain_soon", "parcel_brief", "good_night", "bath_busy"] },
   { group: "energy", ideas: ["pv_light", "charge_plan", "month_review"] },
   { group: "tablet", ideas: ["photo_frame", "football", "news", "card_bins", "card_warning", "card_house", "card_trip"] },
 ];
 /** The keys an idea needs on the tablet (its sources): one not chosen is said in the idea's line. */
 export const IDEA_KEYS: Record<string, string[]> = {
   shopping: ["shopping"], birthdays: ["birthdays"], window_open: ["window_open"], door_cam: ["door_cam"],
+  bath_busy: ["bath_busy"],
   pv_light: ["pv_grid", "pv_tariff"], charge_plan: ["charge_plan"], parcel_brief: ["parcel_cal"],
 };
 

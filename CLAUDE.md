@@ -332,6 +332,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   - `kachel_cards.py` (1.0.21, Wunsch 27.12.): Ask `cards` {} → nur, was es zu zeigen gibt: bins, warning, house, trip, seconds (Aufbau im Kopf der Datei). Extras
     `card_bins`, `card_warning`, `card_house`, `card_trip` mit Werten (`kachel_extras.VALUES`); alle aus → `no_source`. Quellen sind die schon gewählten
     (notices, moments, energy, Gute-Nacht-Check), nichts wird doppelt eingerichtet. Tests `tests/test_kachel_cards.py`.
+  - Extras `good_night` (Werte `from`, `to`) und `bath_busy` (1.0.22, Wunsch 27.12.): zwei Symbole in der Kopfzeile des Küchen-Displays, das sie im hello anbietet.
+    Hier nur Schalter und Zeiten; gezählt wird am Gerät mit dem Ask `check`, der Sensor kommt über die Quelle `bath_busy` des Geräts.
   - `kachel_radio.py` (1.0.14, Wunsch 25.12.): „Radio-Seite“ (`functions.radio`: on, look tiles|dial|list, player, stations [{uri, name, sub}] ≤ 12, titles,
     sleep). Nur an Geräte mit hello-Merkmal `radio`: Nachricht `{"op":"radio",…}` nach jedem hello und bei Änderung (Aufbau im Kopf der Datei); die Adressen
     der Sender bleiben hier, das Gerät kennt nur `station_id`. Ask `radio` {do: play, id} → `music_assistant.play_media`; Lautstärke, Stopp und

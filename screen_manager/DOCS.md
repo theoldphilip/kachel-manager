@@ -125,6 +125,22 @@ zählen nur Termine von heute, die noch bevorstehen und bei denen ein Ort einget
 Hause hin und zurück; steht „mind.“ vor den Kilometern, war ein Ort nicht zu finden. Für die Wege gehen die Adressen an die
 Wegsuche, wie bei der Abfahrtszeit. Ohne diese Karte wird dort nichts gefragt.
 
+### Gute Nacht und „Bad belegt“ in der Kopfzeile
+
+Das Küchen-Display (ab 4.1.0-b1) zeigt oben zwei Symbole, jedes nur, wenn es etwas zu sagen gibt.
+
+| Symbol | Wann | Was es zeigt | Einrichten |
+|---|---|---|---|
+| **Gute Nacht** | von 22:30 bis 6 Uhr | Grün „Alles zu“ oder Orange „2 offen“. Ein Tipp öffnet die Gute-Nacht-Liste | Zeiten unter **Extras → Gute-Nacht-Symbol → Einstellen** |
+| **Bad belegt** | solange der Sensor im Bad jemanden meldet, und 90 Sekunden danach | nur, dass jemand drin ist, nie wer | Sensor unter **Tasten → Bad belegt** wählen |
+
+- „Gute Nacht“ zählt, was auch die Liste zeigt: Fenster und Türen, Haustür, Lichter, Rollläden, Fernseher, Auto und fertige Geräte. Lichter,
+  Rollläden, Fernseher und Schloss lassen sich dort mit einem Tipp erledigen.
+- Fehlt seit fünf Minuten eine Antwort von Home Assistant, verschwindet das Symbol. Es zeigt nie ein altes „Alles zu“.
+- „Bad belegt“ braucht einen Bewegungs- oder Präsenzmelder. Meldet er länger als zwei Stunden ohne Pause, verschwindet das Symbol,
+  weil dann eher der Sensor hängt.
+- Ausschalten: unter **Extras** für das Gerät oder am Gerät unter Geräteeinstellungen → Extras.
+
 ### Morgen und Raum
 
 Ein Gerät, das es kann (Echo Show 5 mit Kachel OS ab 0.1.0-b4), zeigt von selbst, was ansteht, wenn jemand im Raum ist.

@@ -394,6 +394,23 @@ describe("the layout with topics", () => {
       { extras: { card_trip: { on: false } }, extra_values: { card_bins: { at: "18:30" } } });
   });
 
+  it("sets the good-night symbol's hours and turns the bathroom's off", async () => {
+    vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: [] }
+      : { functions: {}, supported: true, delivered: true });
+    openScreen({ ...KACHEL, kachel_extras: ["good_night", "bath_busy"] } as unknown as Screen);
+    const wrapper = mount(FunctionsPanel);
+    await flushPromises();
+    await wrapper.find('[data-extra="bath_busy"] .switch').trigger("click");
+    await wrapper.find("[data-open=good_night]").trigger("click");
+    await flushPromises();
+    await wrapper.find("#extra-good_night-from").setValue("21:45");
+    vi.mocked(send).mockResolvedValue({ functions: {}, supported: true, delivered: true });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
+      { extras: { bath_busy: { on: false } }, extra_values: { good_night: { from: "21:45" } } });
+  });
+
   it("keeps the guests' Wi-Fi of the house on its own route, the password never shown, kept unless typed anew", async () => {
     vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: [] }
       : path === "kachel/guest_wifi" ? { ssid: "Gast", security: "WPA", hidden: false, password_set: true }

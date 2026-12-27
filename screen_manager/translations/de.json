@@ -5289,6 +5289,16 @@
           "evening": "Abendliste „Pakete heute“",
           "at": "Uhrzeit der Abendliste"
         },
+        "good_night": {
+          "title": "Gute-Nacht-Symbol",
+          "about": "Oben in der Kopfzeile, nachts: Grün heißt, alles ist zu und aus. Orange zeigt, wie viel noch offen oder an ist. Ein Tipp öffnet die Liste, dort lässt sich das meiste gleich erledigen. Geprüft wird dasselbe wie beim Gute-Nacht-Check.",
+          "from": "Ab",
+          "to": "Bis"
+        },
+        "bath_busy": {
+          "title": "Bad belegt",
+          "about": "Zeigt oben „Bad belegt“, solange der gewählte Sensor im Bad jemanden meldet, und kurz danach. Es steht nie da, wer. Sensor unter Tasten: Bad belegt"
+        },
         "card_bins": {
           "title": "Karte „Müll“",
           "about": "Auf dem Bildschirmschoner: am Vorabend und bis 10 Uhr am Morgen, welche Tonne dran ist. Der Abfallkalender ist derselbe wie bei den Meldungen oder unter „Morgen und Raum“.",

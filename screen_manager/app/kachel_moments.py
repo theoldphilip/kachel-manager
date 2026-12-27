@@ -23,7 +23,8 @@ appointment of the calendars, whoever is there: the screensaver's cards show it 
 
 Who is there: each person's watch names the room it is in (Bermuda's sensor.<watch>_area); it counts once it has stayed for
 `dwell` seconds, and as gone after GONE seconds elsewhere. The overview and the radio wait for SURE seconds (`Presence.sure`). A motion sensor and a light may count too (`by`): they say
-somebody, not who, and then everybody's appointments are shown.
+somebody, not who, and then everybody's appointments are shown. With watches as well, motion is what is there at once (the
+night's light), the overview waits NAME_WAIT for a name, and a watch nobody moved with is not `sure`: it is next door.
 """
 import asyncio
 import json
@@ -44,6 +45,8 @@ EVERY = 3              # seconds between two looks
 GONE = 60              # a watch elsewhere this long has left
 SURE = 45              # seconds in the room, together, within SURE_WITHIN: then the overview and the radio are for them
 SURE_WITHIN = 120
+MOTION_HOLD = 120      # a motion sensor falls silent while somebody stands still: this long after it they are still there
+NAME_WAIT = 90         # seconds the overview waits for a watch to say who it is that moves: the sensor is quicker
 BYTES = 3300           # one message of the session
 EVENT_SECONDS = 300
 NEXT_DAYS = 7          # how far ahead the next appointment may be
@@ -276,6 +279,10 @@ class Presence:
     def __init__(self):
         self.people = {}      # name: {'since': when they came, 'seen': last look they were there}
         self.other = None     # since when somebody without a name is there
+        self.moving = False   # the motion sensor sees somebody now
+        self.moved = None     # when it last did
+        self.blind = True     # there is no motion sensor, or it says nothing
+        self.unnamed = None   # since when somebody is there, without a break
         self.stays = {}       # name: [[from, to, still there], …] their watch was in the room, the last times
 
     def stay(self, name, here, changed, now):
@@ -295,6 +302,8 @@ class Presence:
     def sure(self, choice, now):
         """Who is certainly there. A watch in the next room may be taken for one in this for half a minute, which must not
         use up the day's greeting nor start the radio in an empty room."""
+        if not self.blind and (self.moved is None or now - self.moved > SURE_WITHIN):
+            return []
         need = max(SURE, choice['dwell'])
         begin = now - max(SURE_WITHIN, need)
         return [n for n in self.who(choice) if sum(max(0, to - max(at, begin)) for at, to, _ in self.stays.get(n, ())) >= need]
@@ -319,8 +328,18 @@ class Presence:
                     self.people[person['name']] = {'since': now, 'seen': now}
             elif known and now - known['seen'] >= GONE:
                 del self.people[person['name']]
-        lit = any(kind in choice['by'] and _state(states, choice[kind]) == 'on' for kind in ('motion', 'light'))
-        self.other = (self.other or now) if lit else None
+        sensor = _state(states, choice['motion']) if 'motion' in choice['by'] else None
+        self.blind = sensor is None
+        started = sensor == 'on' and not self.moving
+        self.moving = sensor == 'on'
+        if self.moving:
+            self.moved = now
+        lit = 'light' in choice['by'] and _state(states, choice['light']) == 'on'
+        if started or lit and self.other is None:
+            self.other = now       # moving again is as good as coming in: the night's light comes back
+        elif not lit and not (sensor and self.moved is not None and now - self.moved < MOTION_HOLD):
+            self.other = None
+        self.unnamed = (self.unnamed or now) if self.other is not None else None
 
     def who(self, choice):
         return [p['name'] for p in choice['people'] if p['name'] in self.people]
@@ -755,6 +774,11 @@ def overview_due(device, choice, now, tz, night):
     day = datetime.fromtimestamp(now, tz).date().isoformat()
     if device.presence.who(choice):
         return [n for n in device.presence.sure(choice, now) if device.done.get(f'morning:{n}') != day]
+    if 'watch' in choice['by'] and not device.presence.blind and any(p['watch'] for p in choice['people']):
+        # Somebody moves: their watch says who, a little later. Only one who stays without a name gets everybody's.
+        presence = device.presence
+        if now - presence.unnamed < NAME_WAIT or now - (presence.moved or 0) > MOTION_HOLD / 4:
+            return []
     everybody = [p['name'] for p in choice['people']]
     return everybody if all(device.done.get(f'morning:{n}') != day for n in everybody) and device.done.get('morning') != day else []
 
@@ -793,9 +817,12 @@ async def look(manager, keeper, inbox, choice, now, night):
         shown = device.overview['who'] if device.overview and now < device.overview['until'] else []
         who = [p['name'] for p in choice['people'] if p['name'] in {*shown, *due}]
         device.overview = {'id': f'{day}:{int(now)}', 'at': int(now), 'until': int(now + choice['morning']['minutes'] * 60), 'who': who}
+        known = device.presence.who(choice)
         for name in due:
-            device.done[f'morning:{name}'] = day
-        if not device.presence.who(choice):
+            # Nobody known: with a motion sensor each still has their own to come, with their name.
+            if known or device.presence.blind:
+                device.done[f'morning:{name}'] = day
+        if not known:
             device.done['morning'] = day
         LOG.info('%s: the morning overview comes up', inbox)
     elif not choice['people'] and choice['morning']['on'] and here and not night and _within(choice['morning'], now, tz) and device.done.get('morning') != day:
@@ -815,6 +842,8 @@ async def look(manager, keeper, inbox, choice, now, night):
                           'rows': rows(choice, found, device.overview['who'], now), 'hints': said}
         if choice['morning']['greet'] and (names := greeted(device, choice)):
             out['morning']['greet'] = names
+            for name in names:
+                device.done[f'morning:{name}'] = day
         weather = weather_view(choice, states, feeds, now, tz)
         if weather:
             out['morning']['weather'] = weather

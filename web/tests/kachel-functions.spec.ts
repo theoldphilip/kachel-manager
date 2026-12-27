@@ -360,6 +360,22 @@ describe("the layout with topics", () => {
       { football_team: { id: 7, name: "Borussia Dortmund" } });
   });
 
+  it("turns off only the headlines' pictures, for a tablet that shows headlines", async () => {
+    vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: [] }
+      : { functions: {}, supported: true, delivered: true });
+    openScreen({ ...KACHEL, kachel_extras: ["news"] } as unknown as Screen);
+    const wrapper = mount(FunctionsPanel);
+    await flushPromises();
+    await wrapper.find("[data-open=news]").trigger("click");
+    await flushPromises();
+    await wrapper.find('[data-extra="news.pictures"] .switch').trigger("click");
+    vi.mocked(send).mockResolvedValue({ functions: {}, supported: true, delivered: true });
+    await wrapper.find("#kachel-functions-save").trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith("screens/text.fire_kachel_inbox/kachel/functions", "PUT",
+      { extras: { news: { pictures: false } } });
+  });
+
   it("keeps the guests' Wi-Fi of the house on its own route, the password never shown, kept unless typed anew", async () => {
     vi.mocked(getJson).mockImplementation(async (path: string) => path.endsWith("/notices") ? { kinds: [], all: [] }
       : path === "kachel/guest_wifi" ? { ssid: "Gast", security: "WPA", hidden: false, password_set: true }

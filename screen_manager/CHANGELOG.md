@@ -1,3 +1,8 @@
+## Kachel Manager 1.0.20
+
+- **Nachrichten auf dem Bildschirmschoner:** Ein Gerät, das es kann (Echo: ab 0.1.1-b4), zeigt Schlagzeilen der Tagesschau aus Inland, Ausland und Wirtschaft, mit Bild. Am Gerät ist die Karte ab Werk aus. Unter Funktionen → Extras → Nachrichten lassen sie sich ganz oder nur die Bilder abschalten. Gelesen wird höchstens alle 30 Minuten, die Inhalte sind nur für den privaten Gebrauch.
+- **Bewegungsmelder und Uhren zusammen:** Sind bei „Morgen und Raum“ beide gewählt, zeigt das Gerät Übersicht, Begrüßung und Musik erst, wenn sich im Raum auch jemand bewegt. Eine Uhr, die nur im Nebenzimmer liegt, löst nichts mehr aus. Erkennt das Gerät 90 Sekunden lang keine Uhr, kommt die Übersicht ohne Namen, und die persönliche Begrüßung bleibt für später erhalten. Fällt der Bewegungsmelder aus, zählen wieder die Uhren allein.
+
 ## Kachel Manager 1.0.19
 
 - **Energie und Auto auf dem Bildschirmschoner:** Ein Gerät, das es kann (Echo: ab 0.1.1-b3), bekommt zwei neue Karten. **Photovoltaik** zeigt die Leistung jetzt als Ring, dazu Heute, Hausverbrauch und Hausakku. **Elektroauto** zeigt den Ladestand als Ring, dazu Reichweite und Kabel, beim Laden die Leistung und wann es fertig ist. Die Sensoren wählst du unter Funktionen → Energie und Auto, jede Karte ist einzeln abschaltbar. Ohne diese Einrichtung ändert sich am Gerät nichts.

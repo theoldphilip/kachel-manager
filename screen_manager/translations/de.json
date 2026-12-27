@@ -5296,6 +5296,11 @@
           "none": "Kein Verein",
           "failed": "Die Vereine sind gerade nicht abrufbar. Bitte später noch einmal öffnen.",
           "source": "Daten: OpenLigaDB, von Freiwilligen gepflegt. Tore können ein paar Minuten später erscheinen."
+        },
+        "news": {
+          "title": "Nachrichten",
+          "about": "Die drei wichtigsten Schlagzeilen der Tagesschau aus Inland, Ausland und Wirtschaft auf dem Bildschirmschoner. Am Gerät unter Bildschirmschoner einschalten. Nur für den privaten Gebrauch. Die Bilder lädt das Gerät selbst von der Tagesschau",
+          "pictures": "Mit Bildern"
         }
       },
       "topic_sections": {

@@ -94,6 +94,17 @@ Ein Gerät mit Karten auf dem Bildschirmschoner kann auch deine **Photovoltaik**
 
 Was du leer lässt oder was gerade keinen Wert hat, fehlt auf der Karte. Ohne Leistung oder Ladestand kommt die Karte nicht.
 
+### Nachrichten auf dem Bildschirmschoner
+
+Ein Gerät, das es kann (Echo ab 0.1.1-b4), zeigt zwischen den anderen Karten Schlagzeilen der Tagesschau aus Inland, Ausland und
+Wirtschaft: bei jedem Auftritt eine andere von dreien, höchstens 24 Stunden alt, mit Quelle und Bildnachweis.
+
+1. Am Gerät: Einstellungen → Bildschirm → Bildschirmschoner → „Nachrichten“ einschalten. „Karten zeigen“ muss an sein.
+2. Hier: Gerät öffnen → **Funktionen** → **Extras** → **Nachrichten**. Dort schaltest du sie ganz oder nur die Bilder aus.
+
+Der Kachel Manager liest höchstens alle 30 Minuten, das Bild lädt das Gerät direkt bei der Tagesschau. Die Inhalte sind nur für den
+privaten Gebrauch bestimmt.
+
 ### Morgen und Raum
 
 Ein Gerät, das es kann (Echo Show 5 mit Kachel OS ab 0.1.0-b4), zeigt von selbst, was ansteht, wenn jemand im Raum ist.
@@ -120,6 +131,10 @@ sieben Tage aus den hier gewählten Kalendern, egal wer da ist. Gezeigt wird er 
 In den Nachtstunden des Geräts bleibt alles davon still. Wecker und Timer klingeln trotzdem. Was der Bildschirm nachts zeigt, wenn
 jemand kommt, wählst du bei **Nachts Ruhe**: die schwache rote Uhr, nichts oder **Kacheln, normal hell** (Echo ab 0.1.0-b8). Bei der letzten
 Wahl reicht auch ein Tipp. „Wieder dunkel nach“ zählt dann ab der letzten Berührung.
+
+**Uhr und Bewegungsmelder zusammen:** Die Uhr sagt, wer da ist, der Bewegungsmelder, dass wirklich jemand im Raum ist. Übersicht,
+Begrüßung und Musik kommen erst, wenn beides passt. Nach der letzten Bewegung gilt der Raum noch zwei Minuten als belegt. Wird 90 Sekunden
+lang keine Uhr erkannt, kommt die Übersicht ohne Namen. Hat der Bewegungsmelder keinen Wert, zählen die Uhren allein.
 
 ## Geräte ohne Postfach
 

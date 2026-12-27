@@ -5296,6 +5296,11 @@
           "none": "No club",
           "failed": "The clubs cannot be read right now. Please open this again later.",
           "source": "Data: OpenLigaDB, kept by volunteers. Goals may appear a few minutes late."
+        },
+        "news": {
+          "title": "News",
+          "about": "The three top headlines of the German Tagesschau from Germany, abroad and the economy on the screensaver. Turn it on at the device under Screensaver. For private use only. The device loads the pictures itself from the Tagesschau",
+          "pictures": "With pictures"
         }
       },
       "topic_sections": {

@@ -290,6 +290,89 @@ class CertainlyThere(Base):
         self.assertIn('morning', await self.look(at(7) + 180))
 
 
+class SomebodyMoves(Base):
+    """A motion sensor beside the watches: quick, but it does not know who."""
+
+    def setUp(self):
+        super().setUp()
+        self.choice = km.clean({**SETUP, 'motion': 'binary_sensor.bewegung', 'by': ['watch', 'motion']})
+        self.moves('off')
+
+    def moves(self, state):
+        self.m.ha.states['binary_sensor.bewegung'] = {'state': state}
+
+    async def test_there_at_once_and_still_while_standing_still(self):
+        self.assertFalse((await self.look(at(12)))['here'])
+        self.moves('on')
+        self.assertEqual((await self.look(at(12) + 3))['since'], int(at(12) + 3))
+        self.moves('off')
+        self.assertTrue((await self.look(at(12) + 90))['here'])
+        self.moves('on')
+        self.assertEqual((await self.look(at(12) + 100))['since'], int(at(12) + 100))    # the night's light once more
+        self.moves('off')
+        self.assertTrue((await self.look(at(12) + 219))['here'])
+        self.assertFalse((await self.look(at(12) + 221))['here'])
+        self.moves('unavailable')
+        self.assertFalse((await self.look(at(12) + 230))['here'])
+
+    async def test_the_overview_waits_for_the_watch_and_greets_by_name(self):
+        self.moves('on')
+        self.assertNotIn('morning', await self.look(at(7)))
+        self.goes('anna', 'Bad', at(7) + 50)
+        self.assertNotIn('morning', await self.look(at(7) + 80))
+        out = await self.look(at(7) + 95)
+        self.assertEqual((out['morning']['greet'], [r['name'] for r in out['morning']['rows']]), (['Anna'], ['Anna']))
+        self.goes('anna', 'Flur', at(7, 10))
+        self.moves('off')
+        await self.look(at(7, 12))
+        await self.look(at(7, 15))
+        self.moves('on')
+        self.goes('ben', 'Bad', at(8))
+        await self.look(at(8))
+        self.assertEqual((await self.look(at(8) + 45))['morning']['greet'], ['Ben'])
+
+    async def test_one_without_a_watch_gets_everybodys_and_uses_up_nobodys(self):
+        self.moves('on')
+        await self.look(at(7))
+        self.assertNotIn('morning', await self.look(at(7) + 89))
+        out = await self.look(at(7) + 90)
+        self.assertEqual([r['name'] for r in out['morning']['rows']], ['Anna', 'Ben'])
+        self.assertNotIn('greet', out['morning'])
+        self.moves('off')
+        self.assertNotIn('morning', await self.look(at(7, 10)))
+        self.moves('on')
+        self.assertNotIn('morning', await self.look(at(7, 20)))
+        self.assertNotIn('morning', await self.look(at(7, 22)))                          # not a second time
+        self.goes('anna', 'Bad', at(7, 23))
+        self.assertEqual((await self.look(at(7, 24)))['morning']['greet'], ['Anna'])
+
+    async def test_recognized_while_everybodys_is_up_is_greeted_once(self):
+        self.moves('on')
+        await self.look(at(7))
+        first = (await self.look(at(7) + 90))['morning']['id']
+        self.goes('anna', 'Bad', at(7) + 100)
+        out = (await self.look(at(7) + 121))['morning']
+        self.assertEqual((out['id'], out['greet']), (first, ['Anna']))
+        self.assertEqual((await self.look(at(7) + 200))['morning']['id'], first)         # it does not come up anew
+        self.assertNotIn('morning', await self.look(at(7, 30)))
+
+    async def test_passing_by_shows_nothing(self):
+        self.moves('on')
+        await self.look(at(7))
+        self.moves('off')
+        for second in range(20, 200, 10):
+            self.assertNotIn('morning', await self.look(at(7) + second))
+
+    async def test_a_watch_nobody_moved_with_is_next_door(self):
+        self.goes('anna', 'Bad', at(7))
+        for second in (0, 60, 120):
+            out = await self.look(at(7) + second)
+            self.assertFalse('morning' in out or 'music' in out)
+        self.moves('unavailable')                                                        # without the sensor as before it
+        out = await self.look(at(7) + 180)
+        self.assertTrue('morning' in out and 'music' in out)
+
+
 class Morning(Base):
     async def test_once_a_day_for_each_person_never_at_night(self):
         self.m.ha.calendar['calendar.familie'] = [

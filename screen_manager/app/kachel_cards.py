@@ -31,6 +31,8 @@ TRIP_UNTIL = '12:00'
 OPEN_COUNT = 3
 MAX_WAYS = 6
 IDEAS = ('card_bins', 'card_warning', 'card_house', 'card_trip')
+# The recycling yard's opening days stand in the same calendars and are no collection.
+_YARD = re.compile(r'wertstoffhof|recyclinghof|geöffnet|geoeffnet', re.I)
 _BEFORE = re.compile(r'^(?:amtliche[rs]?\s+)?(unwetter|wetter)?warnung\s+vor\s+', re.I)
 # The first that is in a warning's words names its picture.
 KINDS = (('storm', ('gewitter', 'thunder', 'blitz')), ('wind', ('sturm', 'böen', 'orkan', 'wind', 'storm', 'gale')),
@@ -106,7 +108,7 @@ def bins(events, now, tz, at):
         except (AttributeError, TypeError, ValueError):
             continue
         name = ' '.join(str(event.get('summary') or '').split())[:40]
-        if name and day >= today and name not in days.setdefault(day, []):
+        if name and not _YARD.search(name) and day >= today and name not in days.setdefault(day, []):
             days[day].append(name)
     coming = [d for d in sorted(days) if days[d] and not (d == today and clock >= MORNING)]
     if not coming or coming[0] > today + timedelta(days=1) or (coming[0] > today and clock < at):

@@ -1,3 +1,12 @@
+## Kachel Manager 1.0.21
+
+- **Vier neue Karten für den Bildschirmschoner** (Echo: ab 0.1.1-b5). Jede hat unter Funktionen → Extras ihren eigenen Schalter und kommt nur, wenn es etwas zu sagen gibt:
+  - **Unwetter:** steht als erste Karte da, solange eine Warnung gilt. Ab welcher Stufe, stellst du ein.
+  - **Müll:** am Vorabend und morgens bis 10 Uhr, welche Tonne dran ist und was danach kommt.
+  - **Noch offen:** abends Fenster, Türen, Garage und Schloss, die noch offen sind, und seit wann.
+  - **Auto am Morgen:** ob die Reichweite für die Wege zu den heutigen Terminen reicht, hin und zurück.
+- **Nichts doppelt einrichten:** Die Karten nehmen den Abfallkalender, die Warnungen, die Fenster, das Auto und die Kalender, die du für das Gerät schon gewählt hast.
+
 ## Kachel Manager 1.0.20
 
 - **Nachrichten auf dem Bildschirmschoner:** Ein Gerät, das es kann (Echo: ab 0.1.1-b4), zeigt Schlagzeilen der Tagesschau aus Inland, Ausland und Wirtschaft, mit Bild. Am Gerät ist die Karte ab Werk aus. Unter Funktionen → Extras → Nachrichten lassen sie sich ganz oder nur die Bilder abschalten. Gelesen wird höchstens alle 30 Minuten, die Inhalte sind nur für den privaten Gebrauch.

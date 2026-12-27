@@ -329,6 +329,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   - `kachel_news.py` (1.0.20, Wunsch 27.12.): Ask `news` {width} → {source, news: [{id, title, text, topic, at, picture, credit}] ≤ 3, seconds}; Fehler `no_source`
     bei ausgeschaltetem Extra `news` (Teil `pictures`). Quelle RSS der Tagesschau, nur Inland, Ausland, Wirtschaft, ≤ 24 h, ein Abruf je 30 min für alle
     Geräte; Bilder nur von `images.tagesschau.de`, das Gerät lädt sie selbst. Nur privater Gebrauch. Tests `tests/test_kachel_news.py`.
+  - `kachel_cards.py` (1.0.21, Wunsch 27.12.): Ask `cards` {} → nur, was es zu zeigen gibt: bins, warning, house, trip, seconds (Aufbau im Kopf der Datei). Extras
+    `card_bins`, `card_warning`, `card_house`, `card_trip` mit Werten (`kachel_extras.VALUES`); alle aus → `no_source`. Quellen sind die schon gewählten
+    (notices, moments, energy, Gute-Nacht-Check), nichts wird doppelt eingerichtet. Tests `tests/test_kachel_cards.py`.
   - `kachel_radio.py` (1.0.14, Wunsch 25.12.): „Radio-Seite“ (`functions.radio`: on, look tiles|dial|list, player, stations [{uri, name, sub}] ≤ 12, titles,
     sleep). Nur an Geräte mit hello-Merkmal `radio`: Nachricht `{"op":"radio",…}` nach jedem hello und bei Änderung (Aufbau im Kopf der Datei); die Adressen
     der Sender bleiben hier, das Gerät kennt nur `station_id`. Ask `radio` {do: play, id} → `music_assistant.play_media`; Lautstärke, Stopp und

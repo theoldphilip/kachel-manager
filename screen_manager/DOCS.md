@@ -105,6 +105,26 @@ Wirtschaft: bei jedem Auftritt eine andere von dreien, höchstens 24 Stunden alt
 Der Kachel Manager liest höchstens alle 30 Minuten, das Bild lädt das Gerät direkt bei der Tagesschau. Die Inhalte sind nur für den
 privaten Gebrauch bestimmt.
 
+### Müll, Unwetter, noch offen und Auto auf dem Bildschirmschoner
+
+Ein Gerät, das es kann (Echo ab 0.1.1-b5), bekommt vier weitere Karten. Jede kommt nur, wenn es etwas zu sagen gibt.
+
+| Karte | Wann sie kommt | Woher die Angaben kommen | Einstellbar |
+|---|---|---|---|
+| **Unwetter** | als erste Karte, solange eine Warnung gilt | Warnungen aus „Meldungen“ oder „Morgen und Raum“ | ab Warnstufe 1 bis 4, vorgegeben 2 |
+| **Müll** | am Vorabend ab 17 Uhr und am Abholtag bis 10 Uhr | Abfallkalender aus „Meldungen“ oder „Morgen und Raum“ | Uhrzeit am Vorabend |
+| **Noch offen** | abends ab 20 Uhr, wenn etwas länger als 10 Minuten offen ist | Fenster, Türen, Garage und Schlösser auf den Seiten des Geräts, im Gute-Nacht-Check und unter „Morgen und Raum“ | Uhrzeit und Minuten |
+| **Auto am Morgen** | bis 12 Uhr, wenn heute noch Termine mit Adresse anstehen | Reichweite aus „Energie und Auto“, Termine aus den Kalendern | Reserve in km, vorgegeben 30 |
+
+1. Gerät öffnen → **Funktionen** → **Extras**. Dort stehen die vier Karten einzeln, mit ihren Werten hinter **Einstellen**.
+2. Am Gerät: Einstellungen → Bildschirm → Bildschirmschoner. „Karten zeigen“ muss an sein; dort lässt sich jede Karte auch nur für
+   dieses Gerät ausschalten.
+
+**Kommt eine Karte nicht?** Meist fehlt ihre Quelle, also der Abfallkalender, eine Warnung oder die Reichweite des Autos. Beim Auto
+zählen nur Termine von heute, die noch bevorstehen und bei denen ein Ort eingetragen ist. Gerechnet wird jeder Weg einzeln von zu
+Hause hin und zurück; steht „mind.“ vor den Kilometern, war ein Ort nicht zu finden. Für die Wege gehen die Adressen an die
+Wegsuche, wie bei der Abfahrtszeit. Ohne diese Karte wird dort nichts gefragt.
+
 ### Morgen und Raum
 
 Ein Gerät, das es kann (Echo Show 5 mit Kachel OS ab 0.1.0-b4), zeigt von selbst, was ansteht, wenn jemand im Raum ist.

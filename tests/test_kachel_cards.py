@@ -47,7 +47,7 @@ def ask(m, clock, day=5):
     return asyncio.run(kc.cards(m, BOX, {}, {}, now=at(clock, day)))
 
 
-BINS = {'calendar.abfall': [{'summary': 'Papier', 'start': '2027-01-06'}, {'summary': 'Gelber Sack', 'start': '2027-01-08'},
+BINS = {'calendar.abfall': [{'summary': 'Wertstoffhof geöffnet', 'start': '2027-01-06'}, {'summary': 'Papier', 'start': '2027-01-06'}, {'summary': 'Gelber Sack', 'start': '2027-01-08'},
                             {'summary': 'Gelber Sack', 'start': '2027-01-08'}]}
 
 

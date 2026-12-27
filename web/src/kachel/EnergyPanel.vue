@@ -5,25 +5,26 @@
 import { computed } from "vue";
 import { t } from "../i18n";
 import { useInventoryStore } from "../stores/inventory";
+import type { Entity } from "../types";
 import EntitySelect from "./EntitySelect.vue";
 import KachelGroup from "./KachelGroup.vue";
 
 type Part = "solar" | "car";
 export type Energy = Partial<Record<Part, Record<string, any>>>;
-type Field = { name: string; domains: string[]; words: RegExp; units?: string[] };
+type Field = { name: string; domains: string[]; words: RegExp };
 const NUMBERS = ["sensor", "number", "input_number"], SWITCHES = ["binary_sensor", "input_boolean", "switch"];
 const FIELDS: Record<Part, Field[]> = {
-  solar: [{ name: "now", domains: NUMBERS, words: /pv|solar|photovolta|dach/i, units: ["W", "kW", "MW"] },
-    { name: "today", domains: NUMBERS, words: /pv|solar|photovolta|erzeug|ertrag|yield|production/i, units: ["Wh", "kWh", "MWh"] },
-    { name: "house", domains: NUMBERS, words: /home|haus|heim|verbrauch|consumption|load/i, units: ["W", "kW", "MW"] },
-    { name: "battery", domains: NUMBERS, words: /batter|akku|speicher|soc|state_of_charge/i, units: ["%"] }],
-  car: [{ name: "soc", domains: NUMBERS, words: /batter|akku|soc|ladestand|state_of_charge/i, units: ["%"] },
-    { name: "range", domains: NUMBERS, words: /range|reichweite/i, units: ["km", "mi", "m"] },
+  solar: [{ name: "now", domains: NUMBERS, words: /pv|solar|photovolta|dach/i },
+    { name: "today", domains: NUMBERS, words: /pv|solar|photovolta|erzeug|ertrag|yield|production/i },
+    { name: "house", domains: NUMBERS, words: /home|haus|heim|verbrauch|consumption|load/i },
+    { name: "battery", domains: NUMBERS, words: /batter|akku|speicher|soc|state_of_charge/i }],
+  car: [{ name: "soc", domains: NUMBERS, words: /batter|akku|soc|ladestand|state_of_charge/i },
+    { name: "range", domains: NUMBERS, words: /range|reichweite/i },
     { name: "plugged", domains: SWITCHES, words: /connect|verbunden|plug|kabel|angesteckt/i },
     { name: "charging", domains: SWITCHES, words: /charg|l(ä|ae|a)dt|laden/i },
-    { name: "power", domains: NUMBERS, words: /charg|lade|wallbox/i, units: ["W", "kW", "MW"] },
+    { name: "power", domains: NUMBERS, words: /charg|lade|wallbox/i },
     { name: "limit", domains: [...NUMBERS, "select"], words: /limit|target|ziel/i },
-    { name: "remaining", domains: NUMBERS, words: /remaining|rest/i, units: ["s", "min", "h", "d"] }],
+    { name: "remaining", domains: NUMBERS, words: /remaining|rest/i }],
 };
 const NEEDED: Record<Part, string> = { solar: "now", car: "soc" };
 const PARTS: Part[] = ["solar", "car"];
@@ -43,10 +44,10 @@ const missing = (part: Part) => on(part) && !get(part, NEEDED[part]);
 const lists = computed(() => {
   const out: Record<string, [string, string][]> = {};
   for (const part of PARTS) for (const field of FIELDS[part]) {
-    const fits = inv.inventory.entities.filter((e: any) => field.domains.includes(e.id.split(".")[0]) && (!field.units || !e.unit || field.units.includes(e.unit)));
+    const fits = inv.inventory.entities.filter((e) => field.domains.includes(e.id.split(".")[0]));
     // The likely ones first, for the rest is long.
-    const likely = (e: any) => (field.words.test(`${e.id} ${e.name}`) ? 0 : 1);
-    out[`${part}.${field.name}`] = fits.map((e: any) => [likely(e), e] as const).sort((a, b) => a[0] - b[0]).slice(0, 400)
+    const likely = (e: Entity) => (field.words.test(`${e.id} ${e.name}`) ? 0 : 1);
+    out[`${part}.${field.name}`] = fits.map((e) => [likely(e), e] as const).sort((a, b) => a[0] - b[0]).slice(0, 400)
       .map(([, e]) => [e.id, `${e.name}${e.area ? ` · ${e.area}` : ""}`] as [string, string]);
   }
   return out;

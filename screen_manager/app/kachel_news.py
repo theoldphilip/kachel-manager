@@ -1,4 +1,4 @@
-"""Kachel Manager: headlines for the screensaver (Philip, 2026-12-27): the first few of the Tagesschau's front page from
+"""Kachel Manager: headlines for the screensaver (wish of 2026-12-27): the first few of the Tagesschau's front page from
 Germany, abroad and the economy, each with its picture.
 
 The device asks (kachel_ask `news` {width}, the pixels its picture is wide) and gets {source, news, seconds}: `seconds`

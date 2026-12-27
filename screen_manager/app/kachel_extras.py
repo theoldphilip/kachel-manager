@@ -32,7 +32,7 @@ IDEAS = (
     ('parcel_brief', ('doorbell', 'evening')),
     # A football club's match on the screensaver (Philip 2026-12-23, kachel_football); nothing without a club.
     ('football', ()),
-    # Headlines on the screensaver (Philip 2026-12-27, kachel_news), with their pictures or without.
+    # Headlines on the screensaver (wish of 2026-12-27, kachel_news), with their pictures or without.
     ('news', ('pictures',)),
 )
 SUBS = dict(IDEAS)

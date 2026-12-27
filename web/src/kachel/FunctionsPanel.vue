@@ -289,7 +289,7 @@ const EXTRAS: { key: string; subs: string[] }[] = [
   { key: "parcel_brief", subs: ["doorbell", "evening"] },
   // A football club's match on the screensaver (1.0.7, Philip 2026-12-23).
   { key: "football", subs: [] },
-  // Headlines on the screensaver (1.0.20, Philip 2026-12-27).
+  // Headlines on the screensaver (1.0.20, wish of 2026-12-27).
   { key: "news", subs: ["pictures"] },
 ];
 // The values of an idea (kachel_extras.VALUES): kept only when set and not the default; the tablet takes its default.

@@ -21,6 +21,7 @@ Fields (keys):
   football_team                 object {id, name}, a club of GET /api/kachel/football/teams; {} for none
   moments                       object, the settings of kachel_moments (`clean`) as a whole; {} turns it off
   radio                         object, the settings of kachel_radio (`clean`) as a whole; {} turns it off
+  energy                        object, the settings of kachel_energy (`clean`) as a whole; {} turns it off
   sent.<doorbell|mailbox|parcel|other>   bool: Home Assistant's kachel_notify reaches this tablet
 """
 import asyncio
@@ -29,6 +30,7 @@ import time
 from copy import deepcopy
 
 import kachel_bare
+import kachel_energy
 import kachel_extras
 import kachel_football
 import kachel_functions
@@ -117,6 +119,8 @@ def fields(manager, screen):
         out['moments'] = {'value': functions.get('moments') or {}, 'kind': 'object'}
     if (manager.kachel_sources.offered.get(inbox) or {}).get('radio'):
         out['radio'] = {'value': functions.get('radio') or {}, 'kind': 'object'}
+    if (manager.kachel_sources.offered.get(inbox) or {}).get('energy'):
+        out['energy'] = {'value': functions.get('energy') or {}, 'kind': 'object'}
     if 'football' in ideas:
         out['football_team'] = {'value': functions.get('football_team') or {}, 'kind': 'object'}
     if 'photo_frame' in ideas:
@@ -250,6 +254,15 @@ def apply(manager, screen, key, value):
         if value.get('player'):
             _exists(manager, value['player'])
         functions['radio'] = value
+    elif key == 'energy':
+        if not isinstance(value, dict):
+            raise Refused('value must be an object')
+        try:
+            for entity in sorted(kachel_energy.watched(kachel_energy.clean(value))):
+                _exists(manager, entity)
+        except ValueError as error:
+            raise Refused(f'{error} does not fit') from None
+        functions['energy'] = value
     elif key == 'football_team':
         try:
             functions['football_team'] = kachel_football.clean_team(value)

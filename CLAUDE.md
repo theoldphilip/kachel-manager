@@ -321,6 +321,9 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
     Sicher da (1.0.18): Übersicht und Radio erst nach zusammen 45 s in 120 s (`Presence.sure`), `here`/`who` weiter nach `dwell`. Feuchte: auch ein Anstieg um `rise`
     in 30 Minuten zählt, ab `rise`/2 über normal (`Air.look`).
     Begrüßung (1.0.13): `morning.greet` = Namen der Erkannten (`greeted`), fehlt bei „niemand erkannt“ oder abgeschaltet; das Gerät zeichnet nur.
+  - `kachel_energy.py` (1.0.19, Wunsch 27.12.): „Energie und Auto“ (`functions.energy`: solar {on, now, today, house, battery, peak kW}, car {on, soc, range,
+    plugged, charging, power, limit, remaining}), nur an Geräte mit Merkmal `energy`: `{"op":"energy",…}` in W, kWh, %, km bei Änderung (höchstens alle 10 s) und
+    alle 60 s, das Gerät vergisst sie nach 150 s. Auch über `kachel_config` (Feld `energy`). Oberfläche `EnergyPanel.vue`. Tests `tests/test_kachel_energy.py`, `web/tests/kachel-energy.spec.ts`.
   - `kachel_radio.py` (1.0.14, Wunsch 25.12.): „Radio-Seite“ (`functions.radio`: on, look tiles|dial|list, player, stations [{uri, name, sub}] ≤ 12, titles,
     sleep). Nur an Geräte mit hello-Merkmal `radio`: Nachricht `{"op":"radio",…}` nach jedem hello und bei Änderung (Aufbau im Kopf der Datei); die Adressen
     der Sender bleiben hier, das Gerät kennt nur `station_id`. Ask `radio` {do: play, id} → `music_assistant.play_media`; Lautstärke, Stopp und

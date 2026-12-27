@@ -5180,7 +5180,8 @@
         "keys": "Keys",
         "extras": "Extras",
         "moments": "Morning and room",
-        "radio": "Radio page"
+        "radio": "Radio page",
+        "energy": "Energy and car"
       },
       "status": {
         "off": "Not set up",
@@ -5466,6 +5467,35 @@
         "titles_about": "Only when the station sends them.",
         "sleep": "Switch off after a time",
         "sleep_about": "A key on the device: after 15, 30 or 60 minutes."
+      },
+      "energy": {
+        "about": "Two cards for the device's screensaver. What you leave empty is not on the card.",
+        "show": "Show the card",
+        "is_on": "on",
+        "is_off": "off",
+        "solar": {
+          "title": "Solar power",
+          "about": "A ring with the power now, beside it today, the house and the home battery",
+          "need": "power is missing",
+          "now": "Power now",
+          "today": "Yield today",
+          "house": "House consumption",
+          "battery": "Home battery",
+          "peak": "Ring full at",
+          "peak_about": "The highest power of your system"
+        },
+        "car": {
+          "title": "Electric car",
+          "about": "A ring with the charge, beside it range and charging",
+          "need": "charge is missing",
+          "soc": "Charge",
+          "range": "Range",
+          "plugged": "Cable plugged in",
+          "charging": "Charging now",
+          "power": "Charging power",
+          "limit": "Charge up to",
+          "remaining": "Time left while charging"
+        }
       }
     },
     "kachel_confirm": {

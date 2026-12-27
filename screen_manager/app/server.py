@@ -32,6 +32,7 @@ import kachel_geocode
 import kachel_ideas
 import kachel_moments
 import kachel_radio
+import kachel_energy
 import kachel_installer
 import kachel_light
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
@@ -5126,6 +5127,8 @@ def create_app(manager, development=False):
             screen['kachel_moments'] = bool((manager.kachel_sources.offered.get(screen['id']) or {}).get('moments'))
             # Kachel Manager: whether it has a radio page (kachel_radio): the editor shows its topic.
             screen['kachel_radio'] = bool((manager.kachel_sources.offered.get(screen['id']) or {}).get('radio'))
+            # Kachel Manager: whether its screensaver has the cards for solar power and the car (kachel_energy).
+            screen['kachel_energy'] = bool((manager.kachel_sources.offered.get(screen['id']) or {}).get('energy'))
             # Kachel Manager: whether its kacheld draws the Kachel marks (kachel.ICONS), from its hello (F3).
             screen['kachel_icons'] = kachel.ICONS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
             # A screen with 4 MB of flash that still has ESPHome's partition table (app 0.4.82): the editor says to update
@@ -6629,7 +6632,7 @@ async def main():
             esp = [manager.updates.run(), manager.pairing_loop(), manager.video_loop()] if kachel.ESP_SCREENS else []
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), *esp,
                                  manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
-                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_moments.loop(manager), kachel_radio.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager),
+                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_moments.loop(manager), kachel_radio.loop(manager), kachel_energy.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
             await cameras.cleanup()

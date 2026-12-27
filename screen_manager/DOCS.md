@@ -81,6 +81,19 @@ immer an zweiter Stelle. Das Thema erscheint nur bei einem Gerät, das die Seite
 Am Gerät lässt sich unter Einstellungen → Seiten → Radio-Seite ein anderes Aussehen wählen oder die Seite ausschalten.
 **Extras:** Titel und Interpret zeigen, Ausschalten nach 15, 30 oder 60 Minuten.
 
+### Energie und Auto
+
+Ein Gerät mit Karten auf dem Bildschirmschoner kann auch deine **Photovoltaik** und dein **Elektroauto** zeigen (Echo: ab
+0.1.1-b3). Das Thema erscheint nur bei einem Gerät, das die Karten kann.
+
+1. Gerät öffnen → **Funktionen** → **Energie und Auto**, die gewünschte Karte einschalten.
+2. **Photovoltaik:** mindestens „Leistung jetzt“ wählen. Heute, Hausverbrauch und Hausakku sind freiwillig. Bei „Voller Ring
+   bei“ trägst du die höchste Leistung deiner Anlage ein.
+3. **Elektroauto:** mindestens „Ladestand“ wählen. Reichweite, Kabel und die Angaben zum Laden sind freiwillig.
+4. Speichern. Am Gerät muss unter Einstellungen → Bildschirm → Bildschirmschoner „Karten zeigen“ an sein.
+
+Was du leer lässt oder was gerade keinen Wert hat, fehlt auf der Karte. Ohne Leistung oder Ladestand kommt die Karte nicht.
+
 ### Morgen und Raum
 
 Ein Gerät, das es kann (Echo Show 5 mit Kachel OS ab 0.1.0-b4), zeigt von selbst, was ansteht, wenn jemand im Raum ist.

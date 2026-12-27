@@ -14,6 +14,7 @@ import UiSelect from "../components/ui/UiSelect.vue";
 import EntitySelect from "./EntitySelect.vue";
 import KachelSourcesPanel from "./SourcesPanel.vue";
 import PhotoFolderPicker from "./PhotoFolderPicker.vue";
+import EnergyPanel, { type Energy } from "./EnergyPanel.vue";
 import FootballTeamPicker, { type Team } from "./FootballTeamPicker.vue";
 import KachelGroup from "./KachelGroup.vue";
 import MomentsPanel, { type Moments } from "./MomentsPanel.vue";
@@ -35,6 +36,7 @@ type Functions = {
   football_team?: Team;
   moments?: Moments;
   radio?: Radio;
+  energy?: Energy;
 };
 type Assistant = { entity: string; value: string | null; options: string[] };
 type View = { functions: Functions; supported: boolean; delivered: boolean; assistant?: Assistant | null; online?: boolean };
@@ -349,10 +351,10 @@ function setExtra(idea: string, sub: string | null, on: boolean) {
 }
 
 // The topics at the left, each with its state in plain words; one that is not set up says so in red.
-type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "moments" | "radio" | "keys" | "extras";
+type Topic = "presence" | "controls" | "notices" | "warnings" | "night" | "moments" | "radio" | "energy" | "keys" | "extras";
 const topic = ref<Topic>("presence");
 watch(() => scr.currentScreen?.id, () => { topic.value = "presence"; });
-const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", moments: "F059A", radio: "F0439", keys: "F11D9", extras: "F04D2" };
+const ICONS: Record<Topic, string> = { presence: "F0013", controls: "F0741", notices: "F009C", warnings: "F002A", night: "F0594", moments: "F059A", radio: "F0439", energy: "F0D9B", keys: "F11D9", extras: "F04D2" };
 const topics = computed(() => {
   const list: { key: Topic; status: string; off: boolean }[] = [];
   const n = presence.value.length;
@@ -374,6 +376,11 @@ const topics = computed(() => {
     const ready = Boolean(radio && radio.on !== false && radio.player && radio.stations?.length);
     list.push({ key: "radio", off: !ready, status: ready ? t("editor.kachel_functions.radio.status", radio!.stations!.length) : "" });
   }
+  if (scr.currentScreen?.kachel_energy) {
+    const { solar, car } = draft.value.energy || {};
+    const cards = [solar && solar.on !== false && solar.now ? "solar" : "", car && car.on !== false && car.soc ? "car" : ""].filter(Boolean);
+    list.push({ key: "energy", off: !cards.length, status: cards.map((card) => t(`editor.kachel_functions.energy.${card}.title`)).join(", ") });
+  }
   if (keyed.value) {
     const keys = keysPanel.value?.summary;
     list.push({ key: "keys", off: Boolean(keys) && !keys!.set, status: keys ? t("editor.kachel_functions.status.keys", { set: keys.set, offered: keys.offered }) : "" });
@@ -387,7 +394,7 @@ const topics = computed(() => {
 const topicTitle = (key: Topic) => t(`editor.kachel_functions.topics.${key}`);
 // 0.3.31 (Philip 2026-12-16): the topics under three headings – using the tablet, what it tells, its keys and extras.
 const TOPIC_SECTIONS: { section: string; topics: Topic[] }[] = [
-  { section: "use", topics: ["presence", "moments", "radio", "controls", "night"] },
+  { section: "use", topics: ["presence", "moments", "radio", "energy", "controls", "night"] },
   { section: "hints", topics: ["notices", "warnings"] },
   { section: "more", topics: ["keys", "extras"] },
 ];
@@ -575,6 +582,11 @@ const assistFlips = computed(() => Boolean(view.value) && assistOn.value !== Boo
         <section v-if="scr.currentScreen?.kachel_radio" v-show="topic === 'radio'" class="kf-card" data-function="radio">
           <h3><span class="mdi">{{ glyph(ICONS.radio) }}</span>{{ topicTitle("radio") }}</h3>
           <RadioPanel v-model="draft.radio" :open="topic === 'radio'" />
+        </section>
+
+        <section v-if="scr.currentScreen?.kachel_energy" v-show="topic === 'energy'" class="kf-card" data-function="energy">
+          <h3><span class="mdi">{{ glyph(ICONS.energy) }}</span>{{ topicTitle("energy") }}</h3>
+          <EnergyPanel v-model="draft.energy" />
         </section>
 
         <section v-if="extras.length" v-show="topic === 'extras'" class="kf-card" data-function="extras">

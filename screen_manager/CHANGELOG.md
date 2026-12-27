@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.19
+
+- **Energie und Auto auf dem Bildschirmschoner:** Ein Gerät, das es kann (Echo: ab 0.1.1-b3), bekommt zwei neue Karten. **Photovoltaik** zeigt die Leistung jetzt als Ring, dazu Heute, Hausverbrauch und Hausakku. **Elektroauto** zeigt den Ladestand als Ring, dazu Reichweite und Kabel, beim Laden die Leistung und wann es fertig ist. Die Sensoren wählst du unter Funktionen → Energie und Auto, jede Karte ist einzeln abschaltbar. Ohne diese Einrichtung ändert sich am Gerät nichts.
+
 ## Kachel Manager 1.0.18
 
 - **Begrüßung und Musik am Morgen warten auf eine sichere Erkennung:** Eine Uhr im Nebenzimmer wird manchmal für eine halbe Minute dem falschen Raum zugeordnet. Bisher war damit die Begrüßung für den Tag verbraucht und das Radio spielte im leeren Raum. Jetzt muss die Uhr zusammen 45 Sekunden innerhalb von zwei Minuten im Raum sein. Das Licht in der Nacht kommt weiter so schnell wie bisher.

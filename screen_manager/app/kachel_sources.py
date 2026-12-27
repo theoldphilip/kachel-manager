@@ -127,6 +127,9 @@ def hello(answer):
     # Whether it has a radio page (kachel_radio).
     if isinstance(answer.get('features'), list) and 'radio' in answer['features']:
         out['radio'] = True
+    # Whether its screensaver has the cards for solar power and the car (kachel_energy).
+    if isinstance(answer.get('features'), list) and 'energy' in answer['features']:
+        out['energy'] = True
     return out
 
 

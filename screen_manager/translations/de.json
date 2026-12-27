@@ -5180,7 +5180,8 @@
         "keys": "Tasten",
         "extras": "Extras",
         "moments": "Morgen und Raum",
-        "radio": "Radio-Seite"
+        "radio": "Radio-Seite",
+        "energy": "Energie und Auto"
       },
       "status": {
         "off": "Nicht eingerichtet",
@@ -5466,6 +5467,35 @@
         "titles_about": "Nur wenn der Sender sie mitschickt.",
         "sleep": "Ausschalten nach Zeit",
         "sleep_about": "Eine Taste am Gerät: nach 15, 30 oder 60 Minuten."
+      },
+      "energy": {
+        "about": "Zwei Karten für den Bildschirmschoner des Geräts. Was du leer lässt, fehlt auf der Karte.",
+        "show": "Karte zeigen",
+        "is_on": "an",
+        "is_off": "aus",
+        "solar": {
+          "title": "Photovoltaik",
+          "about": "Ring mit der Leistung jetzt, daneben Heute, Hausverbrauch und Hausakku",
+          "need": "Leistung fehlt",
+          "now": "Leistung jetzt",
+          "today": "Ertrag heute",
+          "house": "Hausverbrauch",
+          "battery": "Hausakku",
+          "peak": "Voller Ring bei",
+          "peak_about": "Die höchste Leistung deiner Anlage"
+        },
+        "car": {
+          "title": "Elektroauto",
+          "about": "Ring mit dem Ladestand, daneben Reichweite und Laden",
+          "need": "Ladestand fehlt",
+          "soc": "Ladestand",
+          "range": "Reichweite",
+          "plugged": "Kabel angesteckt",
+          "charging": "Lädt gerade",
+          "power": "Ladeleistung",
+          "limit": "Laden bis",
+          "remaining": "Restzeit beim Laden"
+        }
       }
     },
     "kachel_confirm": {

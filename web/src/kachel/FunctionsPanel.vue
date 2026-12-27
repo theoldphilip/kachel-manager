@@ -291,11 +291,17 @@ const EXTRAS: { key: string; subs: string[] }[] = [
   { key: "football", subs: [] },
   // Headlines on the screensaver (1.0.20, wish of 2026-12-27).
   { key: "news", subs: ["pictures"] },
+  // Four more cards on the screensaver (1.0.21, wish of 2026-12-27).
+  ...["card_bins", "card_warning", "card_house", "card_trip"].map((key) => ({ key, subs: [] })),
 ];
 // The values of an idea (kachel_extras.VALUES): kept only when set and not the default; the tablet takes its default.
 type ExtraValue = { name: string; kind: "time" | "int" | "number"; def: string | number; min: string | number; max: string | number; step?: number; unit?: string };
 const VALUES: Record<string, ExtraValue[]> = {
   bins_eve: [{ name: "at", kind: "time", def: "19:00", min: "15:00", max: "22:00" }],
+  card_bins: [{ name: "at", kind: "time", def: "17:00", min: "12:00", max: "22:00" }],
+  card_warning: [{ name: "level", kind: "int", def: 2, min: 1, max: 4 }],
+  card_house: [{ name: "at", kind: "time", def: "20:00", min: "15:00", max: "23:00" }, { name: "minutes", kind: "int", def: 10, min: 0, max: 240, unit: "min" }],
+  card_trip: [{ name: "reserve", kind: "int", def: 30, min: 0, max: 200, unit: "km" }],
   parcel_brief: [{ name: "at", kind: "time", def: "18:00", min: "12:00", max: "22:00" }],
   window_open: [{ name: "minutes", kind: "int", def: 30, min: 5, max: 240, unit: "min" }, { name: "below", kind: "number", def: 12, min: -20, max: 30, step: 0.5, unit: "°C" }],
   pv_light: [{ name: "green_w", kind: "int", def: 1500, min: 0, max: 20000, step: 100, unit: "W" }, { name: "yellow_w", kind: "int", def: 300, min: 0, max: 20000, step: 100, unit: "W" },

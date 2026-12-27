@@ -5289,6 +5289,27 @@
           "evening": "Evening list \"Parcels today\"",
           "at": "Time of the evening list"
         },
+        "card_bins": {
+          "title": "Card “Bins”",
+          "about": "On the screensaver: which bin is due, the evening before and until 10 in the morning. The calendar is the one of the notices or of “Morning and room”.",
+          "at": "The evening before from"
+        },
+        "card_warning": {
+          "title": "Card “Severe weather”",
+          "about": "On the screensaver, always the first card and only while a warning holds. The sources are those of the notices or of “Morning and room”. Level 1 also tells of small things such as light frost, level 4 only of extreme weather.",
+          "level": "From warning level (1 to 4)"
+        },
+        "card_house": {
+          "title": "Card “Still open”",
+          "about": "In the evening on the screensaver: windows, doors, the garage and the lock that are still open. It does not come when all is closed. It takes what is on the device's pages, in the good-night check and under “Morning and room”.",
+          "at": "From",
+          "minutes": "Only when open for"
+        },
+        "card_trip": {
+          "title": "Card “Car in the morning”",
+          "about": "Until noon on the screensaver: does the range do for the ways to today's appointments, there and back? Needs the car under “Energy and car” and appointments with an address. The addresses go to the route search, as for the time to leave.",
+          "reserve": "Reserve"
+        },
         "football": {
           "title": "Football",
           "about": "Your club's match on the screensaver: from the day before whom it plays and when, the score during the match, the result until 4 hours after. Nothing without a club",

@@ -5289,6 +5289,27 @@
           "evening": "Abendliste „Pakete heute“",
           "at": "Uhrzeit der Abendliste"
         },
+        "card_bins": {
+          "title": "Karte „Müll“",
+          "about": "Auf dem Bildschirmschoner: am Vorabend und bis 10 Uhr am Morgen, welche Tonne dran ist. Der Abfallkalender ist derselbe wie bei den Meldungen oder unter „Morgen und Raum“.",
+          "at": "Am Vorabend ab"
+        },
+        "card_warning": {
+          "title": "Karte „Unwetter“",
+          "about": "Auf dem Bildschirmschoner, immer als erste Karte und nur, solange eine Warnung gilt. Die Quellen sind dieselben wie bei den Meldungen oder unter „Morgen und Raum“. Stufe 1 meldet auch Kleines wie leichten Frost, Stufe 4 nur extremes Wetter.",
+          "level": "Ab Warnstufe (1 bis 4)"
+        },
+        "card_house": {
+          "title": "Karte „Noch offen“",
+          "about": "Abends auf dem Bildschirmschoner: Fenster, Türen, Garage und Schloss, die noch offen sind. Ist alles zu, kommt sie nicht. Genommen wird, was auf den Seiten des Geräts, beim Gute-Nacht-Check und unter „Morgen und Raum“ steht.",
+          "at": "Ab",
+          "minutes": "Erst wenn offen seit"
+        },
+        "card_trip": {
+          "title": "Karte „Auto am Morgen“",
+          "about": "Bis 12 Uhr auf dem Bildschirmschoner: Reicht die Reichweite für die Wege zu den heutigen Terminen, jeweils hin und zurück? Braucht das Auto unter „Energie und Auto“ und Termine mit Adresse. Die Adressen gehen dafür wie bei der Abfahrtszeit an die Wegsuche.",
+          "reserve": "Reserve"
+        },
         "football": {
           "title": "Fußball",
           "about": "Das Spiel deines Vereins auf dem Bildschirmschoner: ab einem Tag vorher Gegner und Anstoß, währenddessen der Stand, bis 4 Stunden danach das Ergebnis. Ohne Verein erscheint nichts",

@@ -34,6 +34,12 @@ IDEAS = (
     ('football', ()),
     # Headlines on the screensaver (wish of 2026-12-27, kachel_news), with their pictures or without.
     ('news', ('pictures',)),
+    # Four more cards on the screensaver (wish of 2026-12-27, kachel_cards): the bins, a weather warning, what is still open
+    # in the evening, the car's charge against the day's ways.
+    ('card_bins', ()),
+    ('card_warning', ()),
+    ('card_house', ()),
+    ('card_trip', ()),
 )
 SUBS = dict(IDEAS)
 
@@ -43,6 +49,10 @@ VALUES = {
     'bins_eve': {'at': ('time', '19:00', '15:00', '22:00')},
     'parcel_brief': {'at': ('time', '18:00', '12:00', '22:00')},
     'window_open': {'minutes': ('int', 30, 5, 240), 'below': ('number', 12, -20, 30)},
+    'card_bins': {'at': ('time', '17:00', '12:00', '22:00')},
+    'card_warning': {'level': ('int', 2, 1, 4)},
+    'card_house': {'at': ('time', '20:00', '15:00', '23:00'), 'minutes': ('int', 10, 0, 240)},
+    'card_trip': {'reserve': ('int', 30, 0, 200)},
     'pv_light': {'green_w': ('int', 1500, 0, 20000), 'yellow_w': ('int', 300, 0, 20000), 'cheap': ('number', 0.20, 0, 1)},
 }
 _TIME = re.compile(r'^([01][0-9]|2[0-3]):[0-5][0-9]$')

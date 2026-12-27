@@ -22,7 +22,7 @@ shift: the device then lifts its night, without a sound (`early_shift`). `next` 
 appointment of the calendars, whoever is there: the screensaver's cards show it (`next_up`). The device asks (kachel_ask) `moments` {do: "music_stop"|"air_start"}.
 
 Who is there: each person's watch names the room it is in (Bermuda's sensor.<watch>_area); it counts once it has stayed for
-`dwell` seconds, and as gone after GONE seconds elsewhere. A motion sensor and a light may count too (`by`): they say
+`dwell` seconds, and as gone after GONE seconds elsewhere. The overview and the radio wait for SURE seconds (`Presence.sure`). A motion sensor and a light may count too (`by`): they say
 somebody, not who, and then everybody's appointments are shown.
 """
 import asyncio
@@ -42,6 +42,8 @@ FILE = 'kachel_moments.json'
 KEEPALIVE = 60
 EVERY = 3              # seconds between two looks
 GONE = 60              # a watch elsewhere this long has left
+SURE = 45              # seconds in the room, together, within SURE_WITHIN: then the overview and the radio are for them
+SURE_WITHIN = 120
 BYTES = 3300           # one message of the session
 EVENT_SECONDS = 300
 NEXT_DAYS = 7          # how far ahead the next appointment may be
@@ -55,6 +57,7 @@ TRAVEL_AHEAD = 4 * 3600  # the way is looked up for appointments this near
 AIR_ASKED = 90         # seconds after a start here before what the ventilation says of itself counts
 AIR_DRIFT = 120        # seconds its own time may differ from the one counted here
 HUMID_MIN = 30         # samples (one a minute) before a normal level is known
+HUMID_JUMP = 1800      # seconds within which a rise is a shower's, also from below the normal level
 MAX_PEOPLE, MAX_LIST, MAX_SHIFTS = 4, 8, 6
 BY = ('watch', 'motion', 'light')
 MISSING = ('unknown', 'unavailable', '', None)
@@ -273,18 +276,43 @@ class Presence:
     def __init__(self):
         self.people = {}      # name: {'since': when they came, 'seen': last look they were there}
         self.other = None     # since when somebody without a name is there
+        self.stays = {}       # name: [[from, to, still there], …] their watch was in the room, the last times
+
+    def stay(self, name, here, changed, now):
+        """Notes how long the watch `name` has been in the room; `changed` is since when it is where it is now."""
+        stays = self.stays.setdefault(name, [])
+        if here:
+            start = min(changed, now)
+            if stays and stays[-1][2]:
+                stays[-1][1] = now
+            else:
+                stays.append([start, now, True])
+        elif stays and stays[-1][2]:
+            # It left between two looks.
+            stays[-1][1:] = [max(stays[-1][1], min(changed, now)), False]
+        self.stays[name] = [s for s in stays if s[1] > now - 2 * max(SURE_WITHIN, GONE)]
+
+    def sure(self, choice, now):
+        """Who is certainly there. A watch in the next room may be taken for one in this for half a minute, which must not
+        use up the day's greeting nor start the radio in an empty room."""
+        need = max(SURE, choice['dwell'])
+        begin = now - max(SURE_WITHIN, need)
+        return [n for n in self.who(choice) if sum(max(0, to - max(at, begin)) for at, to, _ in self.stays.get(n, ())) >= need]
 
     def look(self, choice, states, now):
         rooms = {r.casefold() for r in choice['rooms']}
         names = {p['name'] for p in choice['people']}
         for gone in set(self.people) - names:
             del self.people[gone]
+        for gone in set(self.stays) - names:
+            del self.stays[gone]
         for person in choice['people']:
             state = _state(states, person['watch']) if 'watch' in choice['by'] else None
             here = state is not None and (state in ('on', 'home') or state.strip().casefold() in rooms)
             known = self.people.get(person['name'])
+            since = _changed(states, person['watch']) or now
+            self.stay(person['name'], here, since, now)
             if here:
-                since = _changed(states, person['watch']) or now
                 if known:
                     known['seen'] = now
                 elif now - since >= choice['dwell']:
@@ -544,7 +572,11 @@ class Air:
                     self.normal = fresh
         if self.normal is None:
             return
-        if self.wet_since is None and value >= self.normal + settings['rise']:
+        # A sensor that reports every half an hour may miss the top of a shower, and an aired room starts from far below: a
+        # rise as large within HUMID_JUMP counts as well, once it is half of it above normal.
+        low = min((v for t, v in self.samples if now - t <= HUMID_JUMP), default=value)
+        damp = value >= self.normal + settings['rise'] or (value >= low + settings['rise'] and value >= self.normal + settings['rise'] / 2)
+        if self.wet_since is None and damp:
             self.wet_since, self.pressed = now, False
         elif self.wet_since is not None and value <= self.normal + max(2, settings['rise'] * 0.3):
             self.wet_since = None
@@ -721,9 +753,8 @@ def overview_due(device, choice, now, tz, night):
     if not settings['on'] or night or not _within(settings, now, tz) or not device.presence.here:
         return []
     day = datetime.fromtimestamp(now, tz).date().isoformat()
-    who = device.presence.who(choice)
-    if who:
-        return [n for n in who if device.done.get(f'morning:{n}') != day]
+    if device.presence.who(choice):
+        return [n for n in device.presence.sure(choice, now) if device.done.get(f'morning:{n}') != day]
     everybody = [p['name'] for p in choice['people']]
     return everybody if all(device.done.get(f'morning:{n}') != day for n in everybody) and device.done.get('morning') != day else []
 
@@ -733,7 +764,7 @@ def music_due(device, choice, now, tz, night):
     day = datetime.fromtimestamp(now, tz).date().isoformat()
     radio = {p['name'] for p in choice['people'] if p['radio']}
     return bool(settings['on'] and settings['player'] and settings['station'] and not night and _within(settings, now, tz)
-                and device.done.get('music') != day and radio & set(device.presence.who(choice)))
+                and device.done.get('music') != day and radio & set(device.presence.sure(choice, now)))
 
 
 async def look(manager, keeper, inbox, choice, now, night):
@@ -753,7 +784,8 @@ async def look(manager, keeper, inbox, choice, now, night):
     early = early_shift(device, choice, found, now, tz, night)
     asleep = night or now < device.held         # nothing that would wake the others, nor their overview
     if early:
-        due = [n for n in early if device.done.get(f'morning:{n}') != day]
+        sure = device.presence.sure(choice, now)
+        due = [n for n in early if n in sure and device.done.get(f'morning:{n}') != day]
     else:
         due = overview_due(device, choice, now, tz, asleep)
     night = asleep and not early                # what is only shown

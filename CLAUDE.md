@@ -318,6 +318,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
     Nachts ganzer Bildschirm (1.0.12): `quiet.show` = `tiles`; das Gerät ist dann hell wie am Tag (`dark_after` ab der letzten Berührung), `tiles`/`level` gelten nicht.
     Einstellungen am Gerät (1.0.17, ersetzt `air_auto` aus 1.0.16): `set` {"air.auto": true, …} nennt, was das Gerät selbst schalten darf (`offered`, nur
     Eingerichtetes); Ask `moments` {do: set, key, value} (`set_by_device`) speichert es über dasselbe `clean`.
+    Sicher da (1.0.18): Übersicht und Radio erst nach zusammen 45 s in 120 s (`Presence.sure`), `here`/`who` weiter nach `dwell`. Feuchte: auch ein Anstieg um `rise`
+    in 30 Minuten zählt, ab `rise`/2 über normal (`Air.look`).
     Begrüßung (1.0.13): `morning.greet` = Namen der Erkannten (`greeted`), fehlt bei „niemand erkannt“ oder abgeschaltet; das Gerät zeichnet nur.
   - `kachel_radio.py` (1.0.14, Wunsch 25.12.): „Radio-Seite“ (`functions.radio`: on, look tiles|dial|list, player, stations [{uri, name, sub}] ≤ 12, titles,
     sleep). Nur an Geräte mit hello-Merkmal `radio`: Nachricht `{"op":"radio",…}` nach jedem hello und bei Änderung (Aufbau im Kopf der Datei); die Adressen

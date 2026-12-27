@@ -143,7 +143,7 @@ class Settings(unittest.TestCase):
 
 class Greeting(Base):
     async def comes(self, person, hour, minute):
-        self.goes(person, 'Bad', at(hour, minute) - 30)
+        self.goes(person, 'Bad', at(hour, minute) - 50)
         return await self.look(at(hour, minute))
 
     async def test_the_overview_greets_who_was_recognized(self):
@@ -166,7 +166,7 @@ class EarlyShift(Base):
         self.m.ha.calendar['calendar.familie'] = [{'summary': 'Ben Frühschicht', 'start': {'date': '2027-01-11'}, 'end': {'date': '2027-01-12'}}]
 
     async def comes(self, person, hour, minute, night=True):
-        self.goes(person, 'Bad', at(hour, minute) - 30)
+        self.goes(person, 'Bad', at(hour, minute) - 50)
         return await self.look(at(hour, minute), night)
 
     async def test_the_night_is_lifted_for_who_has_the_shift(self):
@@ -251,6 +251,43 @@ class WhoIsThere(Base):
         out = await self.look(at(12))
         self.assertTrue(out['here'])
         self.assertEqual(out['who'], [])
+
+
+class CertainlyThere(Base):
+    async def moves(self, person, *steps, until):
+        """The watch is in `room` from each (second, room) on; a look every three seconds."""
+        out, start = [], at(7)
+        for second in range(0, until + 1, 3):
+            for when, room in steps:
+                if when <= second < when + 3:
+                    self.goes(person, room, start + when)
+            out.append(await self.look(start + second))
+        return out
+
+    async def test_half_a_minute_neither_greets_nor_plays_and_leaves_the_day_open(self):
+        out = await self.moves('anna', (0, 'Bad'), (27, 'Flur'), until=240)
+        self.assertTrue(any(o['here'] for o in out))         # the night's light still comes after `dwell`
+        self.assertFalse(any('morning' in o or 'music' in o for o in out))
+        self.goes('anna', 'Bad', at(8))
+        self.assertNotIn('morning', await self.look(at(8) + 44))
+        out = await self.look(at(8) + 45)
+        self.assertEqual(out['morning']['greet'], ['Anna'])
+        self.assertIn('music', out)
+
+    async def test_a_reading_that_jumps_counts_together(self):
+        out = await self.moves('anna', (0, 'Bad'), (24, 'Flur'), (36, 'Bad'), until=66)
+        first = next(i for i, o in enumerate(out) if 'morning' in o) * 3
+        self.assertEqual(first, 57)                          # 24 seconds and 21
+
+    async def test_what_is_long_ago_does_not_count(self):
+        out = await self.moves('anna', (0, 'Bad'), (30, 'Flur'), (150, 'Bad'), (180, 'Flur'), until=240)
+        self.assertFalse(any('morning' in o for o in out))
+
+    async def test_a_longer_dwell_holds_for_it_too(self):
+        self.choice = km.clean({**SETUP, 'dwell': 180})
+        self.goes('anna', 'Bad', at(7))
+        self.assertNotIn('morning', await self.look(at(7) + 179))
+        self.assertIn('morning', await self.look(at(7) + 180))
 
 
 class Morning(Base):
@@ -435,6 +472,26 @@ class Damp(Base):
         self.humid(56)
         self.assertNotIn('air', await self.look(at(13, 40)))
         self.assertEqual(self.m.ha.calls, [])   # nothing starts by itself
+
+    async def test_a_fast_rise_in_an_aired_room_is_a_shower_too(self):
+        await self.day(120)
+        self.humid(48)
+        self.assertNotIn('air', await self.look(at(14, 1)))
+        self.humid(60.5)
+        self.assertEqual((await self.look(at(14, 30)))['air']['state'], 'wet')
+
+    async def test_a_room_that_only_goes_back_to_normal_is_not_damp(self):
+        await self.day(120)
+        self.humid(46)
+        self.assertNotIn('air', await self.look(at(14, 1)))
+        self.humid(55)
+        self.assertNotIn('air', await self.look(at(14, 30)))
+
+    async def test_a_slow_rise_is_none(self):
+        await self.day(120)
+        for minute, value in ((0, 52), (31, 56), (62, 60.5)):
+            self.humid(value)
+            self.assertNotIn('air', await self.look(at(14) + minute * 60))
 
     async def test_the_key_airs_and_says_until_when(self):
         await self.day()

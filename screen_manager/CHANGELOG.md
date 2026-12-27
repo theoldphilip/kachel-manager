@@ -1,3 +1,8 @@
+## Kachel Manager 1.0.18
+
+- **Begrüßung und Musik am Morgen warten auf eine sichere Erkennung:** Eine Uhr im Nebenzimmer wird manchmal für eine halbe Minute dem falschen Raum zugeordnet. Bisher war damit die Begrüßung für den Tag verbraucht und das Radio spielte im leeren Raum. Jetzt muss die Uhr zusammen 45 Sekunden innerhalb von zwei Minuten im Raum sein. Das Licht in der Nacht kommt weiter so schnell wie bisher.
+- **Lüften erkennt auch einen schnellen Anstieg:** War der Raum gerade gelüftet und trocken, blieb eine Dusche bisher manchmal unter der Schwelle. Jetzt zählt auch ein Anstieg um den eingestellten Wert innerhalb einer halben Stunde, wenn die Luft dabei deutlich feuchter als normal ist.
+
 ## Kachel Manager 1.0.17
 
 - **Seite „Automatik“ am Gerät vorbereitet:** Ein Gerät mit „Morgen und Raum“ kann jetzt mehr davon in seinen eigenen Einstellungen schalten: Lüftung von selbst starten, Morgenübersicht, Begrüßung mit Namen, Abfahrt, Dauer und Töne des Zahnputz-Timers, Musik am Morgen und „Nachts Ruhe“ (Echo: ab 0.1.1-b2). Es sind dieselben Einstellungen wie hier im Kachel Manager, und angeboten wird nur, was hier eingerichtet ist. Sensoren, Kalender, Personen und Sender bleiben im Kachel Manager.

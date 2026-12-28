@@ -36,6 +36,8 @@ import kachel_radio
 import kachel_energy
 import kachel_installer
 import kachel_light
+import kachel_backup  # Kachel Manager: backups of the devices, put back on the same or another one (kachel_backup.py)
+import kachel_watch  # Kachel Manager: a message on a phone when a device needs somebody (kachel_watch.py)
 import kachel_health  # Kachel Manager: health and endurance test of a device (F1, F2)
 import kachel_notices  # Kachel Manager: doorbell and mail to the chosen devices (F4)
 import kachel_config  # Kachel Manager 0.3.32: fields set from Home Assistant (kachel_config)
@@ -1145,6 +1147,10 @@ class Manager:
         self.kachel_geocode = kachel_geocode.Geocode(self.path.parent)
         # Kachel Manager: the service that knows the faces at the door, its address and key (kachel_faces.py).
         self.kachel_faces = kachel_faces.Faces(self.path.parent)
+        # Kachel Manager: the device watcher's settings and what it told (kachel_watch.py).
+        self.kachel_watch = kachel_watch.Watch(self.path.parent)
+        # Kachel Manager: the devices' backups (kachel_backup.py).
+        self.kachel_backup = kachel_backup.Backups(self.path.parent)
         # Kachel Manager: the guests' Wi-Fi of the house (A6, kachel_ideas.py), never logged.
         self.kachel_guest_wifi = kachel_ideas.GuestWifi(self.path.parent)
         # Kachel Manager: what a screen says by itself while somebody is in its room (kachel_moments.py).
@@ -6532,6 +6538,8 @@ def create_app(manager, development=False):
     kachel_installer.routes(app)  # Kachel Manager: the first install from the browser (read-only trial for now)
     kachel_light.routes(app)  # Kachel Manager: Kachel light set up from the browser, the checked APK (L1)
     kachel_health.routes(app, manager)  # Kachel Manager: a device's health and endurance test (F1, F2)
+    kachel_backup.routes(app, manager)  # Kachel Manager: backups (kachel_backup.py)
+    kachel_watch.routes(app, manager)  # Kachel Manager: the device watcher (kachel_watch.py)
     kachel_faces.routes(app, manager)  # Kachel Manager: who rang (kachel_faces.py)
     kachel_football.routes(app, manager)  # Kachel Manager: a club's match on the screensaver (kachel_football.py)
     kachel_radio.routes(app, manager)  # Kachel Manager: a device's radio page (kachel_radio.py)
@@ -6642,7 +6650,7 @@ async def main():
             esp = [manager.updates.run(), manager.pairing_loop(), manager.video_loop()] if kachel.ESP_SCREENS else []
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), *esp,
                                  manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
-                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_moments.loop(manager), kachel_radio.loop(manager), kachel_energy.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager), kachel_faces.loop(manager),
+                                 manager.media_loop(), manager.photo_loop(), kachel_remove.loop(manager), kachel_sources.loop(manager), kachel_ask.loop(manager), kachel_moments.loop(manager), kachel_radio.loop(manager), kachel_energy.loop(manager), kachel_notices.loop(manager), kachel_config.loop(manager), kachel_faces.loop(manager), kachel_watch.loop(manager), kachel_backup.loop(manager),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
             await cameras.cleanup()

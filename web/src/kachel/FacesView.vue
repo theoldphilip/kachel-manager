@@ -5,6 +5,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { editorLanguage, t } from "../i18n";
 import { useUiStore } from "../stores/ui";
+import RingList from "./RingList.vue";
 import { dropFace, loadFaces, nameFace, openFaces, pictureOf, type Face } from "./faces";
 
 const ui = useUiStore();
@@ -14,10 +15,11 @@ const missing = reactive<Record<string, boolean>>({});
 const busy = ref(""); // the face being answered for
 const sure = ref(""); // the one whose "not remembered" was tapped once
 const loading = ref(true);
+const list = ref<InstanceType<typeof RingList> | null>(null);
 
 async function load() {
   loading.value = true;
-  await loadFaces();
+  await Promise.all([loadFaces(), list.value?.load()]);
   loading.value = false;
 }
 onMounted(load);
@@ -47,6 +49,7 @@ async function answer(face: Face, what: () => Promise<string>) {
   busy.value = face.id;
   try {
     ui.toast(await what());
+    void list.value?.load(); // the name stands there too now
   } catch (error: any) {
     ui.toast(error.message);
     await loadFaces(); // named at the tablet meanwhile, perhaps
@@ -91,6 +94,7 @@ function drop(face: Face) {
       </article>
     </section>
     <small v-if="rings.length" class="faces-note">{{ words("note") }}</small>
+    <RingList v-if="openFaces?.on" ref="list" />
   </div>
 </template>
 

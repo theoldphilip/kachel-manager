@@ -1069,6 +1069,23 @@
       },
       "kachel_sources": {
         "request": "These sources are not possible on this device."
+      },
+      "kachel_watch": {
+        "phone": "Please choose a phone first.",
+        "settings": "This setting does not fit.",
+        "away": "The message could not be sent."
+      },
+      "kachel_backup": {
+        "gone": "This backup is no longer there.",
+        "file": "This is not a Kachel backup.",
+        "newer": "This backup is from a newer Kachel Manager. Please update first.",
+        "nothing": "There is nothing to back up yet.",
+        "target": "This device is no longer there.",
+        "no_grid": "The device has not said its grid yet. Please switch it on once.",
+        "grid": "The pages do not fit this device's grid.",
+        "offline": "The device does not answer, or does not know these settings yet.",
+        "busy": "Something is being restored already.",
+        "failed": "That did not work."
       }
     },
     "status": {
@@ -1725,6 +1742,15 @@
         "unknown": "Left out {entity}: it is not an entity of this Home Assistant.",
         "no_page": "There is no page {page}."
       }
+    },
+    "kachel_watch": {
+      "title": "Kachel",
+      "offline": "{name} has been away for {minutes} minutes.",
+      "back": "{name} is back.",
+      "battery": "{name}: battery at only {level} %. Please check the charger.",
+      "failed": "{name}: the update did not work.",
+      "rolled_back": "{name}: the update did not work. The version before is running again.",
+      "test": "The device watcher reaches this phone."
     }
   },
   "editor": {
@@ -3305,7 +3331,21 @@
           "key": "The key does not fit",
           "away": "Not reachable"
         },
-        "note": "Only remember people who agree to it. The key stays here and is never shown again. Pictures and names stay in your home network, and a name never opens a door."
+        "note": "Only remember people who agree to it. The key stays here and is never shown again. Pictures and names stay in your home network, and a name never opens a door.",
+        "rings": {
+          "title": "Who was there?",
+          "about": "Shows who rang in the last seven days. The list stays in the home network; turning it off deletes it.",
+          "today": "Today",
+          "yesterday": "Yesterday",
+          "none": "Nobody rang in the last seven days.",
+          "unknown": "Unknown",
+          "nobody": "No face recognised",
+          "maybe": "maybe {name}",
+          "on": "Ring list on",
+          "off": "Ring list off and deleted",
+          "more": "Show all",
+          "away": "The face service does not answer right now."
+        }
       },
       "kachel_integration": {
         "title": "Kachel integration",
@@ -3322,6 +3362,72 @@
       "kachel_log": {
         "title": "Device log",
         "text": "What a tablet wrote down, fetched through Home Assistant: open the device, its card Log is under Screen settings."
+      },
+      "kachel_watch": {
+        "title": "Device watcher",
+        "text": "Sends a message to your phone when a display needs you. Each case is told only once.",
+        "on": "Device watcher",
+        "phone": "Phone",
+        "phone_none": "Please choose",
+        "no_phones": "Home Assistant knows no phone yet. Sign in to the Home Assistant app on the phone.",
+        "offline": "Not reachable",
+        "minutes": "Tell after",
+        "battery": "Battery low",
+        "level": "Tell below",
+        "update": "Update did not work",
+        "quiet": "Silent at night",
+        "quiet_about": "Nothing comes from 10 pm to 7 am. What still holds in the morning comes then.",
+        "devices": "Watched devices",
+        "test": "Send a test message",
+        "tested": "Test message sent",
+        "min": "min"
+      },
+      "kachel_backup": {
+        "title": "Backup",
+        "text": "Backs up the pages, functions and settings of all Kachel devices. A backup can go back onto the same device or onto another.",
+        "nightly": "Back up every night",
+        "nightly_about": "Only when something changed. The last 14 stay.",
+        "now": "Back up now",
+        "file": "Read a file",
+        "none": "No backup yet.",
+        "made": "Backed up",
+        "read": "File read",
+        "more": "Show older ones",
+        "kind": {
+          "auto": "Automatic",
+          "hand": "By hand",
+          "before": "Before a restore",
+          "file": "From a file"
+        },
+        "devices": "1 device | {n} devices",
+        "open": "Restore",
+        "download": "Download",
+        "delete": "Delete",
+        "delete_confirm": "Delete this backup?",
+        "from": "Device in the backup",
+        "to": "Restore onto",
+        "choose": "Please choose",
+        "part": {
+          "pages": "Pages",
+          "functions": "Functions",
+          "sources": "Sources and room",
+          "notices": "Notices",
+          "saver": "Screensaver",
+          "settings": "Settings on the device",
+          "before": "As it is now"
+        },
+        "other": "This is another device. Its room, network and device settings stay as they are. Check the speakers and presence of its functions afterwards.",
+        "adapt": "The grid is another one. The pages are laid out anew, which can add pages.",
+        "go": "Restore",
+        "confirm": "{name} will be overwritten. What it has now is backed up first. Restore?",
+        "running": "Restoring: {part} …",
+        "done": "Done: {name}",
+        "ok": "restored",
+        "left": "Left out: {what}",
+        "by_hand": "Please set at the device itself: {what}",
+        "safe": "Passwords, PINs, Wi-Fi and ways in from outside are never included.",
+        "cancel": "Close",
+        "bad_file": "This is not a Kachel backup."
       }
     },
     "firmware": {
@@ -5467,13 +5573,18 @@
           "window": "Window open",
           "windows": "Windows and doors",
           "window_minutes": "Open for at least",
-          "window_below": "Only when colder outside than"
+          "window_below": "Only when colder outside than",
+          "power": "Power at night",
+          "power_use": "Sensor of the power used",
+          "power_above": "Tell from so much more than usual",
+          "power_devices": "Single devices (optional)"
         },
         "weight": {
           "title": "Weight",
           "about": "Shows the weight of the person recognized at the top, and what it changed by since the last time. Everybody in the room can read it",
           "weight": "Weight of {name}",
-          "goal": "Goal of {name} (optional)"
+          "goal": "Goal of {name} (optional)",
+          "curve": "Curve on a tap"
         },
         "air": {
           "title": "Airing after a shower",

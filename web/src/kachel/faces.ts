@@ -41,3 +41,9 @@ export async function dropFace(face: Face) {
   await send(path(face), "DELETE");
   over(face);
 }
+
+/** Who rang (kachel_faces.rings): kept by the service, and only while it is turned on. */
+export type Ring = { at: number; people: { name?: string; sure?: boolean }[] };
+export type Rings = { can: boolean; on: boolean; rings: Ring[]; why?: "away" | "key" };
+export const loadRings = () => getJson<Rings>("kachel/faces/rings");
+export const keepRings = (on: boolean) => send<Rings>("kachel/faces/rings", "PUT", { on });

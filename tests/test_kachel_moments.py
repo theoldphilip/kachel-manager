@@ -1,6 +1,7 @@
 """Kachel Manager: what a small screen says by itself while somebody is in its room (kachel_moments.py). All names, places
 and values here are made up."""
 import asyncio
+import copy
 import json
 import sys
 import tempfile
@@ -705,9 +706,9 @@ class Damp(Base):
 
     async def test_the_weight_of_who_is_recognised_and_what_it_changed_by(self):
         # Weighed just now, the last time four days ago: up, away from the goal, though the weeks before went down.
-        self.assertEqual(await self.weighs(80.95, {9: 82.4, 6: 81, 4: 80.24}), {'name': 'Anna', 'value': 81.0, 'unit': 'kg', 'change': 0.7, 'way': 'up', 'good': False})
+        self.assertEqual(await self.weighs(80.95, {9: 82.4, 6: 81, 4: 80.24}), {'name': 'Anna', 'value': 81.0, 'unit': 'kg', 'curve': True, 'change': 0.7, 'way': 'up', 'good': False})
         # Weighed yesterday and not since: still that change.
-        self.assertEqual(await self.weighs(80.95, {4: 80.24, 1: 80.95}), {'name': 'Anna', 'value': 81.0, 'unit': 'kg', 'change': 0.7, 'way': 'up', 'good': False})
+        self.assertEqual(await self.weighs(80.95, {4: 80.24, 1: 80.95}), {'name': 'Anna', 'value': 81.0, 'unit': 'kg', 'curve': True, 'change': 0.7, 'way': 'up', 'good': False})
         down = await self.weighs(80, {3: 80.6})
         self.assertEqual((down['change'], down['way'], down['good']), (-0.6, 'down', True))
         self.assertTrue((await self.weighs(80.6, {3: 80}, goal='85'))['good'])
@@ -717,7 +718,77 @@ class Damp(Base):
 
     async def test_a_weight_of_the_first_time_has_no_change(self):
         for days in ({}, {2: 82}):
-            self.assertEqual(await self.weighs(82, days), {'name': 'Anna', 'value': 82.0, 'unit': 'kg'})
+            self.assertEqual(await self.weighs(82, days), {'name': 'Anna', 'value': 82.0, 'unit': 'kg', 'curve': True})
+
+    async def test_the_curve_of_whose_weight_is_shown(self):
+        await self.weighs(80.95, {33: 90, 19: 84, 9: 82.4, 6: 81, 4: 80.24})
+        ask = lambda: km.weight_curve(self.m, self.m.kachel_moments, BOX, self.choice, at(7, 3))
+        self.assertEqual(await ask(), {'name': 'Anna', 'unit': 'kg', 'days': 30, 'goal': 78.0, 'points': [[19, 84], [9, 82.4], [6, 81], [4, 80.2], [0, 81.0]]})
+        self.choice['weight']['curve'] = False
+        with self.assertRaises(ValueError):
+            await ask()
+        self.choice['weight']['curve'] = True
+        self.goes('anna', 'Flur', at(7, 3))
+        await self.look(at(7, 10))
+        with self.assertRaises(ValueError):          # she has gone: nobody else sees it
+            await ask()
+
+    def test_a_day_has_its_last_weighing(self):
+        hour = lambda ago, clock, low, high: (at(clock) - ago * 86400, low, high)
+        hours = [hour(31, 8, 90, 90), hour(3, 8, 81, 81), hour(3, 9, 81, 81), hour(2, 8, 80.5, 81), hour(2, 9, 80.5, 80.5), hour(1, 7, 80.5, 80.5),
+                 hour(1, 18, 80.5, 80.5), hour(1, 19, 80.1, 80.1), hour(0, 6, 80.1, 80.1)]
+        self.assertEqual(km.curve(hours, 79.96, at(7), TZ), [[3, 81], [2, 80.5], [1, 80.1], [0, 80.0]])
+        self.assertEqual(km.curve(hours, 80.1, at(7), TZ), [[3, 81], [2, 80.5], [1, 80.1]], 'not weighed today')
+        self.assertEqual(km.curve([*hours, hour(0, 7, 79.4, 80.1)], 79.4, at(8), TZ)[-1], [0, 79.4])
+        self.assertEqual(km.curve([], 80, at(7), TZ), [[0, 80]])
+
+    def nights(self, used, unit='kWh', entity='sensor.verbrauch', gap=()):
+        """Hourly statistics: each of `used` {days ago: kWh between midnight and five}; 0.3 kWh in every other hour."""
+        self.m.ha.states[entity] = {'state': '1', 'attributes': {'unit_of_measurement': unit, 'friendly_name': entity.split('.')[1].title()}}
+        out = []
+        for ago, much in used.items():
+            for hour in range(24 if ago else 7):
+                if (ago, hour) not in gap:
+                    kwh = much / 5 if hour < 5 else 0.3
+                    out.append({'start': (at(hour) - ago * 86400) * 1000, **({'mean': kwh * 1000} if unit == 'W' else {'change': kwh})})
+        return out
+
+    async def said_of_the_night(self, statistics, **settings):
+        self.choice = km.clean({**SETUP, 'hints': {**SETUP['hints'], 'power_use': 'sensor.verbrauch', **settings}})
+        self.m.ha.request = mock.AsyncMock(return_value=statistics)
+        self.m.kachel_moments.feeds.clear()
+        found = await km.night_power(self.m, self.choice, self.m.ha.states, at(7), TZ)
+        said, notes = km.hints(self.choice, self.m.ha.states, {'night': found}, at(7), TZ)
+        self.assertFalse([n for n in notes if n['kind'] == 'power'], 'only in the overview')
+        return next(((h['text'], h['value'], h['usual']) for h in said if h['kind'] == 'power'), None)
+
+    async def test_a_night_that_used_much_more_than_usual(self):
+        usual = {ago: 1.0 for ago in range(1, 15)}
+        for unit in ('kWh', 'W'):
+            self.assertEqual(await self.said_of_the_night({'sensor.verbrauch': self.nights({**usual, 0: 2.4}, unit)}), ('', 24, 10), unit)
+        self.assertIsNone(await self.said_of_the_night({'sensor.verbrauch': self.nights({**usual, 0: 1.4})}), 'less than power_above more')
+        self.assertIsNone(await self.said_of_the_night({'sensor.verbrauch': self.nights({**{a: 5 for a in usual}, 0: 6})}), 'much, but not for this house')
+        self.assertIsNone(await self.said_of_the_night({'sensor.verbrauch': self.nights({1: 1, 2: 1, 0: 9})}), 'too few nights to know')
+        self.assertIsNone(await self.said_of_the_night({'sensor.verbrauch': self.nights({**usual, 0: 9}, gap={(0, 3)})}), 'an hour is missing')
+        self.assertIsNone(await self.said_of_the_night({'sensor.verbrauch': self.nights({**usual, 0: 9}, '°C')}))
+        self.assertIsNone(await self.said_of_the_night({}))
+
+    async def test_the_device_that_ran(self):
+        usual = {ago: 1.0 for ago in range(1, 15)}
+        plugs = {'power_devices': ['sensor.rechner', 'sensor.lampe']}
+        house = self.nights({**usual, 0: 2.4})
+        rechner, lampe = (self.nights({**{a: 0.1 for a in usual}, 0: last}, 'W', f'sensor.{n}') for n, last in (('rechner', 1.2), ('lampe', 0.2)))
+        self.assertEqual(await self.said_of_the_night({'sensor.verbrauch': house, 'sensor.rechner': rechner, 'sensor.lampe': lampe}, **plugs), ('Rechner', 24, 10))
+        self.assertEqual(await self.said_of_the_night({'sensor.verbrauch': house, 'sensor.lampe': lampe}, **plugs), ('', 24, 10))
+
+    async def test_the_night_is_asked_for_after_it_and_only_when_wanted(self):
+        async def asked(hour, **settings):
+            await self.said_of_the_night({}, **settings)
+            self.m.ha.request.reset_mock()
+            await km.read(self.m, self.m.kachel_moments, BOX, self.choice, at(hour), TZ)
+            return self.m.ha.request.await_count
+        self.assertEqual((await asked(4), await asked(6), await asked(6, power=False), await asked(6, power_use='')), (0, 1, 0, 0))
+        self.assertIn('sensor.verbrauch', km.watched(km.clean({'hints': {'power_use': 'sensor.verbrauch'}})))
 
     def test_who_steps_on_twice_is_told_about_the_day_before(self):
         hour = lambda ago, clock, low, high: (at(clock) - ago * 86400, low, high)
@@ -838,6 +909,22 @@ class Session(Base):
             self.assertFalse(await km.sync(self.m, BOX))
             sender.session = 's2'
             self.assertTrue(await km.sync(self.m, BOX))
+
+    async def test_a_device_without_words_for_the_nights_power_is_not_told(self):
+        sent = []
+
+        async def auxiliary(message, session=None, revision=None):
+            sent.append(message)
+            return True
+        sender = SimpleNamespace(session='s1', confirmed='r1', features={'moments'}, name='Bad', auxiliary=auxiliary)
+        self.m.page_senders[BOX] = sender
+        self.m.kachel_functions.put(BOX, {'moments': self.choice})
+        said = {'on': True, 'morning': {'id': 'm', 'hints': [{'key': 'c', 'kind': 'car', 'value': 64}, {'key': 'p', 'kind': 'power', 'value': 24, 'usual': 10}]}}
+        with mock.patch('kachel_moments.night_of', return_value=False), mock.patch('kachel_moments.look', side_effect=lambda *a: copy.deepcopy(said)):
+            for features, kinds in (({'moments'}, ['car']), ({'moments', 'moments_power'}, ['car', 'power'])):
+                sender.features = features
+                await km.sync(self.m, BOX)
+                self.assertEqual([h['kind'] for h in sent[-1]['morning']['hints']], kinds)
 
     async def test_the_devices_keys(self):
         self.assertIs(ka.ASKS['moments'], ka._moments)

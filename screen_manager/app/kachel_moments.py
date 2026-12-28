@@ -3,8 +3,9 @@ Functions). Eight functions, each on or off by itself:
 
 - `morning`  the day's overview, once a day for each person, when they come in;
 - `leave`    „leave in 10 minutes“ before an appointment;
-- `hints`    rain, bins, birthdays, a window left open, warnings, the car's charge;
+- `hints`    rain, bins, birthdays, a window left open, warnings, the car's charge, a night that used much more power;
 - `weight`   the weight of whoever is recognised, with what it changed by since the last time (only with a sensor of theirs);
+             a tap shows the last CURVE_DAYS days (`curve`, asked with `weight`);
 - `air`      the room is damp after a shower: air it;
 - `music`    a radio station starts by itself in the morning, for the people it is on for;
 - `brush`    the tooth-brushing timer (runs on the device, set up here);
@@ -20,7 +21,7 @@ the room is like; the device draws, plays its gong and says what was tapped. Onl
 
 at every change and at least every KEEPALIVE seconds. `"early":true` is with it while somebody recognised is up for an early
 shift: the device then lifts its night, without a sound (`early_shift`). `next` {title, start, end, all_day} is the next
-appointment of the calendars, whoever is there: the screensaver's cards show it (`next_up`). The device asks (kachel_ask) `moments` {do: "music_stop"|"air_start"}.
+appointment of the calendars, whoever is there: the screensaver's cards show it (`next_up`). The device asks (kachel_ask) `moments` {do: "music_stop"|"air_start"|"weight"}.
 
 Who is there: each person's watch names the room it is in (Bermuda's sensor.<watch>_area); it counts once it has stayed for
 `dwell` seconds, and as gone after GONE seconds elsewhere. The overview and the radio wait for SURE seconds (`Presence.sure`). A motion sensor and a light may count too (`by`): they say
@@ -40,6 +41,7 @@ import atomic
 LOG = logging.getLogger('screen_manager')
 
 FEATURE = 'moments'
+POWER = 'moments_power'  # the device has words for the hint `power`
 FILE = 'kachel_moments.json'
 KEEPALIVE = 60
 EVERY = 3              # seconds between two looks
@@ -65,6 +67,12 @@ AIR_RUNS = 3           # runs of one damp spell after which none starts by itsel
 WEIGHT_DAYS = 90       # how far back the last time may be
 WEIGHT_FLAT = 0.2      # a change less than this is none
 WEIGHT_SECONDS = 1800
+CURVE_DAYS = 30
+NIGHT = (0, 5)         # the hours a night's power is counted in: everybody sleeps, nothing is cooked
+NIGHT_DAYS = 14        # the nights before that say what is usual
+NIGHT_LEAST = 5        # and how many of them there must be
+NIGHT_MORE = 1.3       # so many times the usual at least, besides `power_above`
+NIGHT_SECONDS = 1800
 HUMID_MIN = 30         # samples (one a minute) before a normal level is known
 HUMID_JUMP = 1800      # seconds within which a rise is a shower's, also from below the normal level
 MAX_PEOPLE, MAX_LIST, MAX_SHIFTS = 4, 8, 6
@@ -87,8 +95,10 @@ SETTINGS = {
               'window': ('bool', True), 'warning': ('bool', True), 'car': ('bool', True),
               'waste': ('entity', '', ('calendar',)), 'birthdays': ('entity', '', ('calendar',)),
               'windows': ('entities', [], ('binary_sensor',), MAX_LIST), 'window_minutes': ('int', 30, 5, 240),
-              'window_below': ('number', 12, -20, 30), 'warnings': ('warnings', []), 'car_soc': ('entity', '', ('sensor',))},
-    'weight': {'on': ('bool', True)},
+              'window_below': ('number', 12, -20, 30), 'warnings': ('warnings', []), 'car_soc': ('entity', '', ('sensor',)),
+              'power': ('bool', True), 'power_use': ('entity', '', ('sensor',)), 'power_above': ('number', 0.5, 0.1, 10),
+              'power_devices': ('entities', [], ('sensor',), MAX_LIST)},
+    'weight': {'on': ('bool', True), 'curve': ('bool', True)},
     'air': {'on': ('bool', True), 'humidity': ('entity', '', ('sensor',)), 'rise': ('int', 8, 3, 40),
             'button': ('entity', '', ('button', 'input_button', 'script', 'switch', 'fan')), 'minutes': ('int', 10, 1, 120),
             'remaining': ('entity', '', ('sensor',)), 'auto': ('bool', False)},
@@ -233,6 +243,7 @@ def watched(choice):
         return set()
     out = {p[k] for p in choice['people'] for k in ('watch', 'person', 'weight', 'goal')} | {choice['motion'], choice['light'], choice['weather']}
     out |= {choice['air']['humidity'], choice['air']['remaining'], choice['hints']['car_soc'], choice['music']['player']}
+    out |= {choice['hints']['power_use'], *choice['hints']['power_devices']} if choice['hints']['power'] else set()
     out |= set(choice['hints']['windows']) | set(choice['hints']['warnings'])
     out |= {s[k] for p in choice['people'] for s in p['shifts'] for k in ('leave', 'start')}
     return out - {''}
@@ -559,7 +570,63 @@ def hints(choice, states, feeds, now, tz):
     soc = _number(states, settings['car_soc']) if settings['car'] else None
     if soc is not None:
         out.append({'key': 'car', 'kind': 'car', 'text': '', 'value': round(soc)})
+    much = feeds.get('night')
+    if much:
+        out.append({'key': f'power:{today}', 'kind': 'power', 'text': much['who'][:40], 'value': round(much['used'] * 10),
+                    'usual': round(much['usual'] * 10)})
     return out[:6], notes[:2]
+
+
+# ----- the night's power -----
+
+def per_night(hours, tz):
+    """{day: kWh used in NIGHT} of the hours [(stamp, kWh)]; only nights with every hour."""
+    nights = {}
+    for stamp, used in hours or ():
+        at = datetime.fromtimestamp(stamp, tz)
+        if NIGHT[0] <= at.hour < NIGHT[1]:
+            nights.setdefault(at.date(), {})[at.hour] = used
+    return {day: sum(used.values()) for day, used in nights.items() if len(used) == NIGHT[1] - NIGHT[0]}
+
+
+def usual_night(nights, today):
+    before = sorted(used for day, used in nights.items() if 0 < (today - day).days <= NIGHT_DAYS)
+    if len(before) < NIGHT_LEAST:
+        return None
+    half = len(before) // 2
+    return before[half] if len(before) % 2 else (before[half - 1] + before[half]) / 2
+
+
+def much_power(whole, devices, above, today):
+    """{used, usual, who} when the night just over used much more than nights do, else None. `whole` and each of `devices`
+    {name: …} are per_night(); `who` is the device that explains at least half of it, or ''."""
+    used, usual = whole.get(today), usual_night(whole, today)
+    if used is None or usual is None or used - usual < above or used < usual * NIGHT_MORE:
+        return None
+    more = {name: nights[today] - (usual_night(nights, today) or 0) for name, nights in devices.items() if today in nights}
+    who = max(more, key=more.get, default='')
+    return {'used': used, 'usual': usual, 'who': who if who and more[who] >= (used - usual) / 2 else ''}
+
+
+async def night_power(manager, choice, states, now, tz):
+    """What much_power says of last night, from Home Assistant's hourly statistics (they are kept for good). A sensor counts
+    kWh (or Wh) or says watts; one of another unit is left out."""
+    settings = choice['hints']
+    midnight = datetime.fromtimestamp(now, tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    entities = [settings['power_use'], *(e for e in settings['power_devices'] if e != settings['power_use'])]
+    found = await manager.ha.request('recorder/statistics_during_period', start_time=(midnight - timedelta(days=NIGHT_DAYS)).isoformat(),
+                                     statistic_ids=entities, period='hour', types=['change', 'mean'], units={'energy': 'kWh', 'power': 'W'})
+
+    def nights(entity):
+        unit, hours = str(((states.get(entity) or {}).get('attributes') or {}).get('unit_of_measurement') or ''), []
+        for row in (found or {}).get(entity) or ():
+            at = row.get('start')
+            used = row.get('mean') / 1000 if unit in ('W', 'kW', 'MW') and isinstance(row.get('mean'), (int, float)) else row.get('change') if unit.endswith('Wh') else None
+            if isinstance(at, (int, float)) and isinstance(used, (int, float)) and used >= 0:
+                hours.append((at / 1000 if at > 1e11 else at, used))
+        return per_night(hours, tz)
+
+    return much_power(nights(entities[0]), {_name(states, e): nights(e) for e in entities[1:]}, settings['power_above'], midnight.date())
 
 
 # ----- the room's air -----
@@ -716,6 +783,11 @@ async def read(manager, keeper, inbox, choice, now, tz):
         entity = choice['hints'][name]
         if entity and choice['hints']['on'] and choice['hints'][on]:
             out[name] = await keeper.feed((name, day, entity), EVENT_SECONDS, lambda entity=entity: calendars([entity], 2))
+    settings = choice['hints']
+    if settings['on'] and settings['power'] and settings['power_use'] and datetime.fromtimestamp(now, tz).hour >= NIGHT[1]:
+        # The night's hours are in the statistics a few minutes after the last of them.
+        out['night'] = await keeper.feed(('night', day, settings['power_use'], settings['power_above'], *settings['power_devices']), NIGHT_SECONDS,
+                                         lambda: night_power(manager, choice, getattr(manager.ha, 'states', {}) or {}, now, tz))
     if choice['weather']:
         for kind in ('daily', 'hourly'):
             out[kind] = await keeper.feed(('forecast', choice['weather'], kind), FORECAST_SECONDS, lambda kind=kind: forecast(kind))
@@ -736,12 +808,15 @@ def last_time(hours, value, now, tz):
     return next((low for stamp, low, high in reversed(hours[:at]) if low == high and stamp < day), None)
 
 
-async def weight_view(manager, keeper, choice, who, states, now, tz):
-    """The weight of the first of those there who has a sensor for it, and what it changed by since the last time; None without one."""
-    person = next((p for p in choice['people'] if p['name'] in who and p['weight'] and _number(states, p['weight'])), None)
-    if not choice['weight']['on'] or person is None:
+def weighed(choice, who, states):
+    """The first of those there who has a sensor for their weight, or None."""
+    if not choice['weight']['on']:
         return None
-    entity, value, goal = person['weight'], _number(states, person['weight']), _number(states, person['goal'])
+    return next((p for p in choice['people'] if p['name'] in who and p['weight'] and _number(states, p['weight'])), None)
+
+
+async def weight_hours(manager, keeper, entity, now, tz):
+    """The sensor's hours of the last WEIGHT_DAYS days: [(stamp, lowest, highest)], the oldest first."""
     start = datetime.fromtimestamp(now, tz).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=WEIGHT_DAYS)
 
     async def hours():
@@ -755,9 +830,23 @@ async def weight_view(manager, keeper, choice, who, states, now, tz):
                 out.append((at / 1000 if at > 1e11 else at, low, high))
         return sorted(out)
 
-    unit = str(((states.get(entity) or {}).get('attributes') or {}).get('unit_of_measurement') or 'kg')[:4]
-    out = {'name': person['name'], 'value': round(value, 1), 'unit': unit}
-    before = last_time(await keeper.feed(('weight', entity, start.date().isoformat()), WEIGHT_SECONDS, hours) or [], value, now, tz)
+    return await keeper.feed(('weight', entity, start.date().isoformat()), WEIGHT_SECONDS, hours) or []
+
+
+def _unit(states, entity):
+    return str(((states.get(entity) or {}).get('attributes') or {}).get('unit_of_measurement') or 'kg')[:4]
+
+
+async def weight_view(manager, keeper, choice, who, states, now, tz):
+    """The weight of the first of those there who has a sensor for it, and what it changed by since the last time; None without one."""
+    person = weighed(choice, who, states)
+    if person is None:
+        return None
+    entity, value, goal = person['weight'], _number(states, person['weight']), _number(states, person['goal'])
+    out = {'name': person['name'], 'value': round(value, 1), 'unit': _unit(states, entity)}
+    if choice['weight']['curve']:
+        out['curve'] = True  # a tap may ask for it
+    before = last_time(await weight_hours(manager, keeper, entity, now, tz), value, now, tz)
     if before is None:
         return out
     change = value - before
@@ -766,6 +855,36 @@ async def weight_view(manager, keeper, choice, who, states, now, tz):
     if goal and out['way'] != 'flat':
         out['good'] = abs(value - goal) < abs(before - goal)
     return out
+
+
+def curve(hours, value, now, tz):
+    """[[days ago, weight]] of the weighings of the last CURVE_DAYS days, the oldest first, each day's last. The sensor says
+    its last weight every hour, so only a new one is a weighing; an hour of several says somebody weighed, and the next one
+    what came of it. `value`, when the hours do not have it yet, was weighed just now."""
+    today, days, last, stepped = datetime.fromtimestamp(now, tz).date(), {}, None, None
+    for stamp, low, high in hours:
+        day = datetime.fromtimestamp(stamp, tz).date()
+        if low != high:
+            stepped = day
+            continue
+        if stepped or last is None or abs(low - last) >= 0.005:
+            days[(today - (stepped or day)).days] = round(low, 1)
+        last, stepped = low, None
+    if stepped or last is None or abs(value - last) >= 0.005:
+        days[(today - (stepped or today)).days] = round(value, 1)
+    return [[ago, days[ago]] for ago in sorted(days, reverse=True) if 0 <= ago < CURVE_DAYS]
+
+
+async def weight_curve(manager, keeper, inbox, choice, now):
+    """The answer to the device's `weight`: the curve of whoever's weight it shows, and of nobody else. Kept nowhere."""
+    states, tz = getattr(manager.ha, 'states', {}) or {}, getattr(manager.ha, 'time_zone', None) or timezone.utc
+    person = weighed(choice, keeper.device(inbox).presence.who(choice), states)
+    if person is None or not choice['weight']['curve']:
+        raise ValueError('off')
+    value, goal = _number(states, person['weight']), _number(states, person['goal'])
+    return {'name': person['name'], 'unit': _unit(states, person['weight']), 'days': CURVE_DAYS,
+            'points': curve(await weight_hours(manager, keeper, person['weight'], now, tz), value, now, tz),
+            **({'goal': round(goal, 1)} if goal else {})}
 
 
 async def with_ways(manager, keeper, inbox, choice, found, now):
@@ -1094,6 +1213,8 @@ async def act(manager, inbox, screen, args):
         await air_start(manager, keeper, inbox, choice, time.time())
     elif what == 'set':
         set_by_device(manager, inbox, choice, args.get('key'), args.get('value'))
+    elif what == 'weight':
+        return await weight_curve(manager, keeper, inbox, choice, time.time())
     else:
         raise ValueError('do')
     manager.ha.changed.set()
@@ -1123,6 +1244,8 @@ async def sync(manager, inbox):
     device = keeper.device(inbox)
     if choice:
         body = fitting(await look(manager, keeper, inbox, choice, time.time(), night_of(manager, manager.screen(inbox))))
+        if POWER not in sender.features and body.get('morning'):
+            body['morning'] = {**body['morning'], 'hints': [h for h in body['morning'].get('hints') or [] if h['kind'] != 'power']}
     else:
         if device.music:
             _drop(device)

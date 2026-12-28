@@ -9,6 +9,8 @@ import BuildServerCard from "./BuildServerCard.vue";
 import Icon from "./ui/Icon.vue";
 import KachelIntegrationCard from "../kachel/IntegrationCard.vue";
 import KachelFacesCard from "../kachel/FacesCard.vue";
+import KachelWatchCard from "../kachel/WatchCard.vue";
+import KachelBackupCard from "../kachel/BackupCard.vue";
 import KachelLogShortcut from "../kachel/LogShortcut.vue";
 import { useUiStore } from "../stores/ui";
 import { useRegionStore } from "../stores/region";
@@ -226,6 +228,10 @@ const useProfile = () => whileSaving(() => region.saveLanguage(different.value))
       <KachelIntegrationCard v-if="!inv.espScreens" />
       <!-- Kachel Manager: the service that knows who rings (src/kachel/FacesCard.vue). -->
       <KachelFacesCard v-if="!inv.espScreens" />
+      <!-- Kachel Manager: a message on a phone when a device needs somebody (src/kachel/WatchCard.vue). -->
+      <KachelWatchCard v-if="!inv.espScreens" />
+      <!-- Kachel Manager: the devices' backups, and putting one back (src/kachel/BackupCard.vue). -->
+      <KachelBackupCard v-if="!inv.espScreens" />
       <!-- Kachel Manager: the way to each device's log (src/kachel/LogShortcut.vue). -->
       <KachelLogShortcut v-if="!inv.espScreens" />
       <section v-if="inv.pluginsEnabled && inv.espScreens" class="card" id="video">

@@ -147,6 +147,15 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Routen `/api/kachel/faces/open`(`/{id}`, `/{id}.jpg`); Bilder nur durchgereicht, `no-store`, nichts gespeichert.
   Handy-Nachricht (1.0.28): Ereignis `kachel_faces_check` {seconds, request_id} → `kachel_faces_open` {ok, new, waiting, request_id};
   nur Zahlen, nur auf Frage.
+  „Wer war da?“ (1.1.0, Wunsch 28.12.): `rings`/`keep_rings`, Route `/api/kachel/faces/rings` (GET, PUT {on}), `RingList.vue`; die Liste
+  führt der Dienst (`/klingeln`), 404 = zu alt (`can: false`). Hier wird nichts davon gespeichert.
+- **Sicherung** (1.1.0, Wunsch 28.12.): `kachel_backup.py`, Karte `BackupCard.vue`, Dateien in `/data/kachel_backups/`, Schalter in `kachel_backup.json`. Einspielen geht über
+  dieselben Wege wie Speichern im Editor (`manager.save`, `clean`, `kachel_settings.change`); vorher immer Art `before`, ohne die wird nichts angefasst.
+  `NEVER` (Zugänge, Mikrofon, Update-Kanal) stellt nie eine Sicherung um; `ONE_DEVICE` bleibt beim Ziel. Anderes Raster: `plan` → Seite rechnet mit `adaptGrid`.
+  Neue Funktion mit eigener Datei je Gerät: in `of_device` und `HOW` nachtragen. Tests `tests/test_kachel_backup.py`, `web/tests/kachel-backup.spec.ts`.
+- **Gerätewächter** (1.1.0, Wunsch 28.12.): `kachel_watch.py` (`Watch`, `look`, `loop`, `/data/kachel_watch.json` merkt sich, was gesagt wurde),
+  Routen `/api/kachel/watch` (GET, PUT) und `/test`, Karte `WatchCard.vue`. Aus, bis ein Handy gewählt ist; ruft nur `notify.mobile_app_…`.
+  Tests `tests/test_kachel_watch.py`, `web/tests/kachel-watch.spec.ts`.
 - **Mehr Warmwasser** (23.12., mit `echo-app`): `kachel_hot_water.py`. Kachel auf Register 40698 von `nibe_heatpump`
   bekommt `x.hw` = `{"status","minutes"}` aus 31079 und 40226 derselben Pumpe, erkannt an der Registernummer. Nur lesen;
   `minutes` fehlt, wenn nicht lesbar. Test `tests/test_kachel_hot_water.py`.
@@ -320,6 +329,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
     `/data/kachel_moments.json` (heute gezeigt, normale Feuchte). Lüften von selbst (1.0.23, Wunsch 28.12.): je Feuchtephase bis `AIR_RUNS` Läufe,
     `AIR_AGAIN` Pause, Schluss bei Fehler oder vorzeitigem Aus (`Air.due`).
     `weight` (1.0.24, Wunsch 28.12.): je Person `weight`/`goal`, ab 1.0.26 die Veränderung seit dem letzten Wiegen (`change`) aus den Stundenwerten der Langzeitstatistik (`last_time`, `weight_view`); Anzeige ab Echo 0.1.1-b9. Auch über das Ereignis `kachel_config` (Feld `moments`). Tests `tests/test_kachel_moments.py`.
+    1.1.0: Verlauf (`weight.curve`, Frage `moments` {do: "weight"} → `weight_curve`, nur neue Werte zählen als Wiegen) und Hinweis `power` (`night_power`, 0–5 Uhr gegen
+    den Median der 14 Nächte davor, Stundenstatistik), nur an Geräte mit Merkmal `moments_power`.
     Früher Dienst (1.0.9): `early_shift` schickt `"early":true`, das Gerät hebt seine Nacht auf (Töne bleiben aus); Radio und Lüftung bleiben gesperrt.
     Restzeit (1.0.10): `air.remaining` (Sensor, Minuten) bestimmt den Lauf (`Air.follow`); `key`/`until` bleiben je Lauf fest, weil das Gerät die Karte danach wegräumt.
     Nächster Termin (1.0.11): `next` {title,start,end,all_day} geht immer mit, auch wenn niemand da ist (`next_up`, 7 Tage); der Bildschirmschoner des Geräts zeigt ihn.

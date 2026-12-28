@@ -21,6 +21,10 @@ The editor's page "Wer war das?" (1.0.27, wish of 2026-12-28: from the phone too
 has every face still open, not only the last ring's: the service keeps one nobody named for seven days. Its pictures go
 through this app as well, to nobody but the editor's page, and are never kept.
 
+Above them the page has who rang ("Wer war da?", wish of 2026-12-28): GET /klingeln → {an, klingeln: [{zeit, personen:
+[{name, sicher} | {id}]}]}, kept by the service alone for seven days and only while it is turned on (PUT /klingeln {an};
+turned off it forgets them). A service from before says 404: the page then does not offer it. This app keeps nothing of it.
+
 An automation may ask whether a face waits (1.0.28, wish of 2026-12-28: a message on the phone after the doorbell): the event
 `kachel_faces_check` {seconds, request_id} is answered with `kachel_faces_open` {request_id, ok, new, waiting}: how many
 open faces are at most that many seconds old, and how many wait in all. Numbers only, and only when asked.
@@ -64,6 +68,7 @@ ANSWER_BYTES = 3400
 CHECK_EVENT = 'kachel_faces_check'
 OPEN_EVENT = 'kachel_faces_open'
 CHECK_SECONDS = 120    # "new" without a time asked for
+MAX_RINGS = 200
 MAX_OPEN = 60          # the most the editor's page shows, the newest first
 
 _ID = re.compile(r'[0-9A-Za-z][0-9A-Za-z_-]{0,63}')
@@ -227,10 +232,7 @@ class Faces:
         if not isinstance(data, list):
             self.say('away', 'answer')
             raise Away('away')
-        try:
-            now = parsedate_to_datetime(headers.get('Date', '')).timestamp()
-        except (TypeError, ValueError):
-            now = time.time()
+        now = _clock(headers)
         return [row for row in data if isinstance(row, dict)], now
 
     async def names(self):
@@ -261,6 +263,35 @@ class Faces:
             found.append((-at, x if _number(x) else 0, {'id': ident, 'at': int(at + behind), **({'guess': guess} if guess else {})}))
         found.sort(key=lambda face: face[:2])
         return [face for *_, face in found[:MAX_OPEN]]
+
+    async def rings(self):
+        """Who rang, the newest first: {can, on, rings: [{at (this app's clock), people: [{name, sure} | {}]}]}."""
+        status, raw, headers = await self.call('GET', '/klingeln')
+        if status == 404:
+            return {'can': False, 'on': False, 'rings': []}
+        try:
+            data = json.loads(raw) if status == 200 else None
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or not isinstance(data.get('klingeln'), list):
+            self.say('away', 'answer')
+            raise Away('away')
+        behind, found = time.time() - _clock(headers), []
+        for row in data['klingeln'][:MAX_RINGS]:
+            if not isinstance(row, dict) or not _number(row.get('zeit')):
+                continue
+            people = []
+            for one in (row.get('personen') if isinstance(row.get('personen'), list) else [])[:MAX_FACES]:
+                name = person(one.get('name')) if isinstance(one, dict) else None
+                people.append({'name': name, 'sure': one.get('sicher') is True} if name else {})
+            found.append({'at': int(row['zeit'] + behind), 'people': people})
+        found.sort(key=lambda ring: -ring['at'])
+        return {'can': True, 'on': data.get('an') is True, 'rings': found}
+
+    async def keep_rings(self, on):
+        status, _, _ = await self.call('PUT', '/klingeln', {'an': on})
+        if status != 200:
+            raise Away('away')
 
     # ----- what a device was offered -----
 
@@ -309,6 +340,14 @@ class Faces:
                 return None
             return (f'"{hashlib.sha1(body).hexdigest()[:16]}"', body) if body else None
         return load
+
+
+def _clock(headers):
+    """The service's own time, as it dated its answer."""
+    try:
+        return parsedate_to_datetime(headers.get('Date', '')).timestamp()
+    except (TypeError, ValueError):
+        return time.time()
 
 
 def _number(value):
@@ -458,6 +497,25 @@ def routes(app, manager):
             return web.json_response({'on': True, 'faces': [], 'names': [], 'why': error.why})
         return web.json_response({'on': True, 'faces': found, 'names': names})
 
+    async def rings(request):
+        """Who rang; PUT {on} has the service keep that, or stop and forget it."""
+        keeper = manager.kachel_faces
+        try:
+            if request.method == 'PUT':
+                body = await request.json()
+                if not isinstance(body, dict) or not isinstance(body.get('on'), bool):
+                    raise ValueError(t('addon.errors.kachel_faces.away'))
+                if not keeper.on:
+                    raise Away('away')
+                await keeper.keep_rings(body['on'])
+            if not keeper.on:
+                return web.json_response({'can': False, 'on': False, 'rings': []})
+            return web.json_response(await keeper.rings())
+        except Away as error:
+            if request.method == 'PUT':
+                raise said(error) from None
+            return web.json_response({'can': False, 'on': False, 'rings': [], 'why': error.why})
+
     async def picture(request):
         from kachel_ideas import jpeg
         ident, body = face_id(request.match_info['id']), None
@@ -489,6 +547,8 @@ def routes(app, manager):
             raise said(error) from None
         return web.json_response({'name': _kept(raw, name)} if name else {})
 
+    app.router.add_get('/api/kachel/faces/rings', rings)
+    app.router.add_put('/api/kachel/faces/rings', rings)
     app.router.add_get('/api/kachel/faces/open', waiting)
     app.router.add_get('/api/kachel/faces/open/{id}.jpg', picture)
     app.router.add_post('/api/kachel/faces/open/{id}', decide)

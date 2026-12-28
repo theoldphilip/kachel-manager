@@ -1,3 +1,11 @@
+## Kachel Manager 1.1.0
+
+- **Neu: Sicherung.** Der Kachel Manager sichert Seiten, Funktionen und Einstellungen aller Kachel-Geräte, jede Nacht von selbst, auf Knopfdruck oder als Datei. Eine Sicherung kannst du auf dasselbe oder ein anderes Gerät einspielen. Hat es ein anderes Raster, werden die Seiten umgelegt. Vorher wird immer der jetzige Stand gesichert. Einstellungen → Sicherung.
+- **Neu: Gerätewächter.** Du bekommst eine Nachricht aufs Handy, wenn eine Anzeige länger weg ist, ihr Akku leer wird oder ein Update nicht geklappt hat. Jedes davon ist einzeln schaltbar, auch je Gerät. Nachts bleibt es still, was morgens noch gilt, kommt dann. Einschalten: Einstellungen → Gerätewächter.
+- **Neu: „Wer war da?“** Auf der Seite „Wer war das?“ steht auf Wunsch, wer in den letzten sieben Tagen geklingelt hat, mit Uhrzeit und Name, wenn er bekannt ist. Dafür braucht der Gesichter-Dienst eine neue Version. Beim Ausschalten wird die Liste gelöscht.
+- **Neu: Gewichtsverlauf** (Echo ab 1.1.0-b1). Ein Tipp auf das Gewicht zeigt die letzten 30 Tage mit der Linie für dein Ziel. Eigener Schalter unter Funktionen → Morgen und Raum → Gewicht.
+- **Neu: Hinweis auf viel Strom in der Nacht** (Echo ab 1.1.0-b1). Lief zwischen 0 und 5 Uhr deutlich mehr Strom als sonst, steht es morgens in der Übersicht, auf Wunsch mit dem Gerät, das es war. Du richtest es unter Funktionen → Morgen und Raum → Hinweise ein.
+
 ## Kachel Manager 1.0.28
 
 - **Nachricht bei einem unbekannten Gesicht:** Eine Automation kann nach dem Klingeln fragen, ob ein Gesicht ohne Namen wartet, und dir dann eine Nachricht aufs Handy schicken. Ein Tippen darauf öffnet „Wer war das?“. Home Assistant erfährt dabei nur die Anzahl, nie einen Namen oder ein Bild. Ein fertiges Beispiel steht in der Anleitung unter „Wer klingelt?“.

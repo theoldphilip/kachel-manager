@@ -32,6 +32,8 @@ NAMES = {
     'wifi': ('Wifi signal', 'sensor'),
     # Wi-Fi rejoins by kacheld since its start (fire-app offered it for F1, kacheld 1.0.2): shown once the device has it.
     'rejoins': ('Wifi rejoins', 'sensor'),
+    # What became of the last update, for the device watcher (kachel_watch.py).
+    'outcome': ('Update outcome', 'event'),
 }
 BY_NAME = {value: key for key, value in NAMES.items()}
 _kept = {}

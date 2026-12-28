@@ -50,6 +50,7 @@ class Service:
                      OLD: {'zeit': now - 4000, 'vorschlag': None, 'wert': 0.1, 'x': 5}}
         self.people = {'Anna': 2, 'Ben': 1}
         self.slow, self.break_with, self.calls = 0, None, []
+        self.rings = None  # a service from before the list
 
     async def handle(self, request):
         self.calls.append((request.method, request.raw_path))
@@ -64,6 +65,11 @@ class Service:
             return web.json_response([{'id': i, **o} for i, o in self.open.items()])
         if (request.method, parts) == ('GET', ['personen']):
             return web.json_response([{'name': n, 'bilder': c} for n, c in self.people.items()])
+        if parts == ['klingeln'] and self.rings is not None:
+            if request.method == 'PUT':
+                self.rings['an'] = (await request.json())['an']
+                self.rings['klingeln'] = self.rings['klingeln'] if self.rings['an'] else []
+            return web.json_response(self.rings)
         if parts[0] == 'offen' and len(parts) == 2:
             ident = parts[1].removesuffix('.jpg')
             if ident not in self.open:
@@ -340,6 +346,32 @@ class TheSetting(Base):
             self.assertEqual((await client.get(f'/api/kachel/faces/open/{TWO}.jpg')).status, 404)
             self.m.kachel_faces.put({'address': ''})
             self.assertEqual((await ask('GET'))[1], {'on': False, 'faces': [], 'names': []})
+
+    async def test_who_was_there(self):
+        app = web.Application()
+        kf.routes(app, self.m)
+        from aiohttp.test_utils import TestClient, TestServer
+        async with TestClient(TestServer(app)) as client:
+            async def ask(method='GET', body=None):
+                return await (await client.request(method, '/api/kachel/faces/rings', json=body)).json()
+            self.assertEqual(await ask(), {'can': False, 'on': False, 'rings': []}, 'a service from before')
+            now = int(time.time())
+            self.service.rings = {'an': True, 'klingeln': [
+                {'zeit': now - 9000, 'personen': []},
+                {'zeit': now - 60, 'personen': [{'name': 'Anna', 'sicher': True}, {'name': 'Ben', 'sicher': False, 'id': ONE}, {'id': TWO}, {'name': '<b>'}, 7]},
+                {'zeit': 'heute'}, None]}
+            found = await ask()
+            self.assertEqual((found['can'], found['on']), (True, True))
+            self.assertEqual([r['people'] for r in found['rings']], [[{'name': 'Anna', 'sure': True}, {'name': 'Ben', 'sure': False}, {}, {}, {}], []])
+            self.assertAlmostEqual(found['rings'][0]['at'], now - 60, delta=3)
+            self.assertNotIn(ONE, json.dumps(found))
+            self.assertEqual(await ask('PUT', {'on': False}), {'can': True, 'on': False, 'rings': []})
+            self.assertTrue((await ask('PUT', {'on': True}))['on'])
+            self.service.break_with = lambda: web.Response(status=500)
+            self.assertEqual(await ask(), {'can': False, 'on': False, 'rings': [], 'why': 'away'})
+            self.service.break_with = None
+            self.m.kachel_faces.put({'address': ''})
+            self.assertEqual(await ask(), {'can': False, 'on': False, 'rings': []})
 
     async def test_an_automation_hears_numbers_and_nothing_else(self):
         fired = []

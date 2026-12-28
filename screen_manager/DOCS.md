@@ -170,6 +170,12 @@ möchtest:
   1.0.26, Echo ab 1.0.1-b2). Rot führt vom Ziel weg, Grün zum Ziel, Grau heißt ohne Ziel oder weniger als 0,2 Unterschied. Wer sich
   am selben Tag zweimal wiegt, sieht den Vergleich zum Tag davor. Ohne früheres Wiegen steht nur das Gewicht da. Sind mehrere
   Personen mit Gewicht da, zählt die erste in der Liste. Alle im Raum können es lesen.
+  **Verlauf** (ab 1.1.0, Echo ab 1.1.0-b1): Ein Tipp auf das Gewicht zeigt die Messungen der letzten 30 Tage mit der Linie für das
+  Ziel. Nach einer Minute oder einem Tipp ist er wieder weg. Er hat einen eigenen Schalter.
+- **Viel Strom in der Nacht** (bei Hinweise, ab 1.1.0, Echo ab 1.1.0-b1): Wähle den Sensor für den Verbrauch des Hauses, in kWh oder
+  Watt. Lädt nachts ein Auto, nimm einen Sensor ohne die Ladung. Der Kachel Manager vergleicht 0 bis 5 Uhr mit den 14 Nächten davor.
+  Es müssen mindestens fünf davon bekannt sein. Die Zeile kommt nur, wenn es mindestens 30 Prozent mehr war und mehr als der Wert, den
+  du einstellst (0,5 kWh). Trägst du einzelne Geräte ein, steht das dabei, das den größten Teil davon verbraucht hat.
 - **Auch am Gerät schaltbar** (Echo ab 0.1.1-b2, Einstellungen → Automatik): Lüftung von selbst starten, Morgenübersicht, Begrüßung,
   Abfahrt, Zahnputz-Timer und Musik am Morgen; „Nachts Ruhe“ steht dort bei Bildschirm. Es sind dieselben Einstellungen wie hier.
 
@@ -254,6 +260,39 @@ mode: parallel
 Auf Android heißt `url` stattdessen `clickAction`. Schaltest du die Automation aus, kommt keine Nachricht mehr.
 
 Merke nur Personen, die einverstanden sind. Ein Name öffnet nie eine Tür und löst nichts aus. Der Schlüssel wird nie wieder angezeigt.
+
+**Wer war da?** (ab 1.1.0) Auf derselben Seite steht darunter, wer in den letzten sieben Tagen geklingelt hat: Tag, Uhrzeit und Name,
+wenn der Dienst die Person kennt. „Vielleicht“ heißt, er ist nicht sicher. Gibst du einem Gesicht später einen Namen, steht er auch in
+der Liste. Am Anfang ist sie aus. Der Schalter daneben stellt sie an, und beim Ausschalten wird sie gelöscht. Die Liste liegt nur beim
+Dienst in deinem Haus. Ein älterer Dienst kennt sie nicht, dann fehlt sie hier.
+
+## Sicherung
+
+Ab 1.1.0 unter **Einstellungen → Sicherung**. Gesichert werden je Gerät: die Seiten, die Funktionen, Quellen und Raum, die Auswahl der Meldungen,
+der hier gewählte Bildschirmschoner und die Einstellungen des Geräts selbst (bei Geräten, die sie melden). Ist ein Gerät aus, kommen seine
+Einstellungen aus der letzten Sicherung.
+
+- **Jede Nacht sichern** (ab 3 Uhr, von Anfang an eingeschaltet): nur wenn sich etwas geändert hat, die letzten 14 bleiben. **Jetzt sichern** geht jederzeit.
+- **Herunterladen** und **Datei einlesen:** So hast du eine Sicherung auch außerhalb. In der Datei stehen Namen von Geräten, Räumen und Personen, die
+  du eingetragen hast. Gib sie nicht weiter. Die Sicherungen liegen im Kachel Manager und sind damit auch in der Sicherung von Home Assistant.
+- **Einspielen:** Gerät in der Sicherung und Zielgerät wählen, dann die Teile. Vorher wird der jetzige Stand des Ziels gesichert („Vor dem
+  Einspielen“). Damit kannst du es zurücknehmen. Am Ende steht je Teil, was geklappt hat und was ausgelassen wurde, zum Beispiel eine Entität, die es nicht mehr gibt.
+- **Auf ein anderes Gerät:** Ein anderes Raster ist kein Problem, die Seiten werden umgelegt und können mehr werden. Raum, Netzwerk und
+  Geräte-Einstellungen des Ziels bleiben. Eine Einstellung, die das Ziel nicht kennt, wird ausgelassen. Prüfe danach Lautsprecher und Anwesenheit.
+- **Nicht dabei:** Passwörter, PIN, WLAN, der Schlüssel für „Wer klingelt?“, das Gäste-WLAN und die Einstellungen des Kachel Managers selbst.
+  Mikrofon, „Bitte nicht stören“, Demo-Modus, SSH und andere Zugänge und der Update-Kanal werden nie umgestellt. Weichen sie ab, nennt sie das Ergebnis.
+
+## Gerätewächter
+
+Ab 1.1.0 unter **Einstellungen → Gerätewächter**. Wähle ein Handy mit der Home-Assistant-App. Dann kommt eine Nachricht, wenn
+
+- eine Anzeige länger nicht erreichbar ist (30 Minuten, einstellbar) und wenn sie wieder da ist,
+- ihr Akku unter 20 Prozent fällt (einstellbar), also wohl nicht lädt,
+- ein Update nicht geklappt hat.
+
+Jedes davon ist einzeln schaltbar, und jedes Gerät kannst du ausnehmen. Jede Meldung kommt nur einmal. Mit **Nachts still** kommt
+zwischen 22 und 7 Uhr keine; was dann noch gilt, kommt am Morgen. **Testnachricht senden** zeigt, ob das Handy sie bekommt. In der Nachricht stehen
+nur der Name des Geräts und eine Zahl. Läuft Home Assistant oder der Kachel Manager selbst nicht, kommt keine.
 
 ## Vor dem Schalten nachfragen
 

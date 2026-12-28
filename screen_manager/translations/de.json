@@ -1069,6 +1069,23 @@
       },
       "kachel_sources": {
         "request": "Diese Quellen sind auf diesem Gerät nicht möglich."
+      },
+      "kachel_watch": {
+        "phone": "Bitte zuerst ein Handy auswählen.",
+        "settings": "Diese Einstellung passt nicht.",
+        "away": "Die Nachricht konnte nicht gesendet werden."
+      },
+      "kachel_backup": {
+        "gone": "Diese Sicherung gibt es nicht mehr.",
+        "file": "Das ist keine Kachel-Sicherung.",
+        "newer": "Diese Sicherung stammt von einem neueren Kachel Manager. Bitte zuerst aktualisieren.",
+        "nothing": "Es gibt noch nichts zu sichern.",
+        "target": "Dieses Gerät ist nicht mehr da.",
+        "no_grid": "Das Gerät hat sein Raster noch nicht gemeldet. Bitte einmal einschalten.",
+        "grid": "Die Seiten passen nicht auf das Raster dieses Geräts.",
+        "offline": "Das Gerät antwortet nicht oder kennt diese Einstellungen noch nicht.",
+        "busy": "Es wird gerade schon etwas eingespielt.",
+        "failed": "Das hat nicht geklappt."
       }
     },
     "status": {
@@ -1725,6 +1742,15 @@
         "unknown": "{entity} ausgelassen: Das ist keine Entität dieses Home Assistant.",
         "no_page": "Es gibt keine Seite {page}."
       }
+    },
+    "kachel_watch": {
+      "title": "Kachel",
+      "offline": "{name} ist seit {minutes} Minuten nicht erreichbar.",
+      "back": "{name} ist wieder da.",
+      "battery": "{name}: Akku nur noch {level} %. Bitte das Ladegerät prüfen.",
+      "failed": "{name}: Das Update hat nicht geklappt.",
+      "rolled_back": "{name}: Das Update hat nicht geklappt. Die vorige Version läuft wieder.",
+      "test": "Der Gerätewächter erreicht dieses Handy."
     }
   },
   "editor": {
@@ -3756,7 +3782,21 @@
           "key": "Der Schlüssel passt nicht",
           "away": "Nicht erreichbar"
         },
-        "note": "Merke nur Personen, die einverstanden sind. Der Schlüssel bleibt hier und wird nie wieder angezeigt. Bilder und Namen bleiben im Heimnetz, und ein Name öffnet nie eine Tür."
+        "note": "Merke nur Personen, die einverstanden sind. Der Schlüssel bleibt hier und wird nie wieder angezeigt. Bilder und Namen bleiben im Heimnetz, und ein Name öffnet nie eine Tür.",
+        "rings": {
+          "title": "Wer war da?",
+          "about": "Zeigt, wer in den letzten sieben Tagen geklingelt hat. Die Liste bleibt im Heimnetz; beim Ausschalten wird sie gelöscht.",
+          "today": "Heute",
+          "yesterday": "Gestern",
+          "none": "In den letzten sieben Tagen hat niemand geklingelt.",
+          "unknown": "Unbekannt",
+          "nobody": "Kein Gesicht erkannt",
+          "maybe": "vielleicht {name}",
+          "on": "Klingelliste an",
+          "off": "Klingelliste aus und gelöscht",
+          "more": "Alle anzeigen",
+          "away": "Der Gesichter-Dienst antwortet gerade nicht."
+        }
       },
       "kachel_integration": {
         "title": "Kachel-Integration",
@@ -3773,6 +3813,72 @@
       "kachel_log": {
         "title": "Protokoll eines Geräts",
         "text": "Was ein Tablet aufgeschrieben hat, geholt über Home Assistant: Gerät öffnen, die Karte „Protokoll“ steht unter den Bildschirm-Einstellungen."
+      },
+      "kachel_watch": {
+        "title": "Gerätewächter",
+        "text": "Schickt dir eine Nachricht aufs Handy, wenn ein Display dich braucht. Jeder Fall wird nur einmal gemeldet.",
+        "on": "Gerätewächter",
+        "phone": "Handy",
+        "phone_none": "Bitte auswählen",
+        "no_phones": "Home Assistant kennt noch kein Handy. Melde dich dafür am Handy in der Home-Assistant-App an.",
+        "offline": "Nicht erreichbar",
+        "minutes": "Melden nach",
+        "battery": "Akku schwach",
+        "level": "Melden unter",
+        "update": "Update hat nicht geklappt",
+        "quiet": "Nachts still",
+        "quiet_about": "Von 22 bis 7 Uhr kommt nichts. Was morgens noch gilt, kommt dann.",
+        "devices": "Überwachte Geräte",
+        "test": "Testnachricht senden",
+        "tested": "Testnachricht gesendet",
+        "min": "min"
+      },
+      "kachel_backup": {
+        "title": "Sicherung",
+        "text": "Sichert Seiten, Funktionen und Einstellungen aller Kachel-Geräte. Eine Sicherung lässt sich auf dasselbe oder ein anderes Gerät einspielen.",
+        "nightly": "Jede Nacht sichern",
+        "nightly_about": "Nur wenn sich etwas geändert hat. Die letzten 14 bleiben.",
+        "now": "Jetzt sichern",
+        "file": "Datei einlesen",
+        "none": "Noch keine Sicherung.",
+        "made": "Gesichert",
+        "read": "Datei eingelesen",
+        "more": "Ältere anzeigen",
+        "kind": {
+          "auto": "Automatisch",
+          "hand": "Von Hand",
+          "before": "Vor dem Einspielen",
+          "file": "Aus Datei"
+        },
+        "devices": "1 Gerät | {n} Geräte",
+        "open": "Einspielen",
+        "download": "Herunterladen",
+        "delete": "Löschen",
+        "delete_confirm": "Diese Sicherung löschen?",
+        "from": "Gesichertes Gerät",
+        "to": "Einspielen auf",
+        "choose": "Bitte auswählen",
+        "part": {
+          "pages": "Seiten",
+          "functions": "Funktionen",
+          "sources": "Quellen und Raum",
+          "notices": "Meldungen",
+          "saver": "Bildschirmschoner",
+          "settings": "Einstellungen am Gerät",
+          "before": "Jetziger Stand"
+        },
+        "other": "Das ist ein anderes Gerät. Raum, Netzwerk und Geräte-Einstellungen bleiben, wie sie dort sind. Prüfe danach Lautsprecher und Anwesenheit bei den Funktionen.",
+        "adapt": "Das Raster ist anders. Die Seiten werden umgelegt, dabei können Seiten dazukommen.",
+        "go": "Einspielen",
+        "confirm": "{name} wird überschrieben. Der jetzige Stand wird vorher gesichert. Einspielen?",
+        "running": "Wird eingespielt: {part} …",
+        "done": "Fertig: {name}",
+        "ok": "eingespielt",
+        "left": "Ausgelassen: {what}",
+        "by_hand": "Bitte am Gerät selbst einstellen: {what}",
+        "safe": "Passwörter, PIN, WLAN und Zugänge von außen sind nie dabei.",
+        "cancel": "Schließen",
+        "bad_file": "Das ist keine Kachel-Sicherung."
       }
     },
     "firmware": {
@@ -5467,13 +5573,18 @@
           "window": "Fenster offen",
           "windows": "Fenster und Türen",
           "window_minutes": "Offen seit mindestens",
-          "window_below": "Nur wenn es draußen kälter ist als"
+          "window_below": "Nur wenn es draußen kälter ist als",
+          "power": "Nachtstrom",
+          "power_use": "Sensor für den Stromverbrauch",
+          "power_above": "Melden ab so viel mehr als üblich",
+          "power_devices": "Einzelne Geräte (freiwillig)"
         },
         "weight": {
           "title": "Gewicht",
           "about": "Zeigt oben das Gewicht der erkannten Person und die Veränderung seit dem letzten Wiegen. Alle im Raum können es lesen",
           "weight": "Gewicht von {name}",
-          "goal": "Zielgewicht von {name} (freiwillig)"
+          "goal": "Zielgewicht von {name} (freiwillig)",
+          "curve": "Verlauf beim Antippen"
         },
         "air": {
           "title": "Lüften nach dem Duschen",

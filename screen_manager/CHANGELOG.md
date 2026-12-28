@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.26
+
+- **Gewicht:** Statt der Prognose steht jetzt da, was sich seit dem letzten Wiegen geändert hat, zum Beispiel „80,4 kg ↘ −0,6“. Rot führt vom Zielgewicht weg, Grün hin. Dafür braucht das Echo die Version 1.0.1-b2; ältere zeigen nur das Gewicht.
+
 ## Kachel Manager 1.0.25
 
 - **Alle Einstellungen eines Geräts an einem Ort:** Unter Einstellungen des Geräts stehen jetzt dieselben Kategorien und Zeilen wie im Menü des Geräts selbst, zum Beispiel Bildschirm, Nacht, Ton & Musik oder Automatik. Das Gerät meldet sie, deshalb erscheint auch jede neue Einstellung von allein.

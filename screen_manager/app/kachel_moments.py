@@ -4,7 +4,7 @@ Functions). Eight functions, each on or off by itself:
 - `morning`  the day's overview, once a day for each person, when they come in;
 - `leave`    „leave in 10 minutes“ before an appointment;
 - `hints`    rain, bins, birthdays, a window left open, warnings, the car's charge;
-- `weight`   the weight of whoever is recognised, with where it is heading (only with a sensor of theirs);
+- `weight`   the weight of whoever is recognised, with what it changed by since the last time (only with a sensor of theirs);
 - `air`      the room is damp after a shower: air it;
 - `music`    a radio station starts by itself in the morning, for the people it is on for;
 - `brush`    the tooth-brushing timer (runs on the device, set up here);
@@ -16,7 +16,7 @@ the room is like; the device draws, plays its gong and says what was tapped. Onl
 `moments` gets it, and only once it is set up here (`functions.moments`, `clean`):
 
     {"op":"moments","on":true,"here":true,"who":["…"],"since":…,"morning":{…},"leave":{…},"notes":[…],"air":{…},
-     "music":{…},"brush":{…},"quiet":{…},"next":{…},"weight":{"name":"…","value":80.4,"soon":79.9,"way":"down","good":true,"unit":"kg"}}
+     "music":{…},"brush":{…},"quiet":{…},"next":{…},"weight":{"name":"…","value":80.4,"change":-0.6,"way":"down","good":true,"unit":"kg"}}
 
 at every change and at least every KEEPALIVE seconds. `"early":true` is with it while somebody recognised is up for an early
 shift: the device then lifts its night, without a sound (`early_shift`). `next` {title, start, end, all_day} is the next
@@ -62,10 +62,8 @@ AIR_ASKED = 90         # seconds after a start here before what the ventilation 
 AIR_DRIFT = 120        # seconds its own time may differ from the one counted here
 AIR_AGAIN = 300        # seconds after a run before the next by itself, when the room is damp still
 AIR_RUNS = 3           # runs of one damp spell after which none starts by itself any more
-WEIGHT_DAYS = 14       # the days a weight's trend is taken from, and as far ahead it is said
-WEIGHT_MIN = 5         # days with a value among them, a week apart at least, before it is said
+WEIGHT_DAYS = 90       # how far back the last time may be
 WEIGHT_FLAT = 0.2      # a change less than this is none
-WEIGHT_MOST = 0.02     # and more than this part of the weight is not said: a few readings promise too much
 WEIGHT_SECONDS = 1800
 HUMID_MIN = 30         # samples (one a minute) before a normal level is known
 HUMID_JUMP = 1800      # seconds within which a rise is a shower's, also from below the normal level
@@ -724,42 +722,49 @@ async def read(manager, keeper, inbox, choice, now, tz):
     return out
 
 
-def trend(points):
-    """What a weight changes by in a day, from [(stamp, kg)]: the line through them. None from too few or without a new reading."""
-    if len(points) < WEIGHT_MIN or points[-1][0] - points[0][0] < 7 * 86400 or max(v for _, v in points) - min(v for _, v in points) < 0.01:
-        return None
-    mid_t, mid_v = (sum(p[i] for p in points) / len(points) for i in (0, 1))
-    return sum((t - mid_t) * (v - mid_v) for t, v in points) / sum((t - mid_t) ** 2 for t, _ in points) * 86400
+def last_time(hours, value, now, tz):
+    """What the scales said the last time before the day `value` was weighed, from the sensor's hours [(stamp, lowest, highest)],
+    the oldest first. An hour of one reading says it exactly; in one of several somebody weighed. Other readings of the same day
+    do not count: who steps on twice wants to know about the day before. None without an earlier one."""
+    at = len(hours)
+    while at and hours[at - 1][1] == hours[at - 1][2] and abs(hours[at - 1][1] - value) < 0.005:
+        at -= 1
+    weighed = now  # not among the hours yet
+    if at < len(hours):
+        weighed = hours[at - 1 if at and hours[at - 1][1] != hours[at - 1][2] else at][0]
+    day = datetime.fromtimestamp(weighed, tz).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    return next((low for stamp, low, high in reversed(hours[:at]) if low == high and stamp < day), None)
 
 
 async def weight_view(manager, keeper, choice, who, states, now, tz):
-    """The weight of the first of those there who has a sensor for it, and what it may be in WEIGHT_DAYS; None without one."""
+    """The weight of the first of those there who has a sensor for it, and what it changed by since the last time; None without one."""
     person = next((p for p in choice['people'] if p['name'] in who and p['weight'] and _number(states, p['weight'])), None)
     if not choice['weight']['on'] or person is None:
         return None
     entity, value, goal = person['weight'], _number(states, person['weight']), _number(states, person['goal'])
     start = datetime.fromtimestamp(now, tz).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=WEIGHT_DAYS)
 
-    async def days():
+    async def hours():
+        # The hours are kept for good, unlike the readings themselves, which the recorder forgets after ten days.
         found = await manager.ha.request('recorder/statistics_during_period', start_time=start.isoformat(), statistic_ids=[entity],
-                                         period='day', types=['mean'])
+                                         period='hour', types=['min', 'max'])
         out = []
         for row in (found or {}).get(entity) or ():
-            at, mean = row.get('start'), row.get('mean')
-            if isinstance(at, (int, float)) and isinstance(mean, (int, float)):
-                out.append((at / 1000 if at > 1e11 else at, mean))
+            at, low, high = row.get('start'), row.get('min'), row.get('max')
+            if all(isinstance(n, (int, float)) for n in (at, low, high)):
+                out.append((at / 1000 if at > 1e11 else at, low, high))
         return sorted(out)
 
     unit = str(((states.get(entity) or {}).get('attributes') or {}).get('unit_of_measurement') or 'kg')[:4]
     out = {'name': person['name'], 'value': round(value, 1), 'unit': unit}
-    slope = trend(await keeper.feed(('weight', entity, start.date().isoformat()), WEIGHT_SECONDS, days) or [])
-    if slope is None:
+    before = last_time(await keeper.feed(('weight', entity, start.date().isoformat()), WEIGHT_SECONDS, hours) or [], value, now, tz)
+    if before is None:
         return out
-    change = max(-value * WEIGHT_MOST, min(value * WEIGHT_MOST, slope * WEIGHT_DAYS))
-    out['soon'] = round(value + change, 1)
-    out['way'] = 'flat' if abs(change) < WEIGHT_FLAT else 'up' if change > 0 else 'down'
+    change = value - before
+    out['change'] = round(change, 1)
+    out['way'] = 'flat' if abs(out['change']) < WEIGHT_FLAT else 'up' if change > 0 else 'down'
     if goal and out['way'] != 'flat':
-        out['good'] = abs(value + change - goal) < abs(value - goal)
+        out['good'] = abs(value - goal) < abs(before - goal)
     return out
 
 

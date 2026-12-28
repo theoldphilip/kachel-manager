@@ -5445,7 +5445,7 @@
         },
         "weight": {
           "title": "Gewicht",
-          "about": "Zeigt oben das Gewicht der erkannten Person und wohin es in zwei Wochen geht. Alle im Raum können es lesen",
+          "about": "Zeigt oben das Gewicht der erkannten Person und die Veränderung seit dem letzten Wiegen. Alle im Raum können es lesen",
           "weight": "Gewicht von {name}",
           "goal": "Zielgewicht von {name} (freiwillig)"
         },

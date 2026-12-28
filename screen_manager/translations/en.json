@@ -5445,7 +5445,7 @@
         },
         "weight": {
           "title": "Weight",
-          "about": "Shows the weight of the person recognized at the top, and where it is heading in two weeks. Everybody in the room can read it",
+          "about": "Shows the weight of the person recognized at the top, and what it changed by since the last time. Everybody in the room can read it",
           "weight": "Weight of {name}",
           "goal": "Goal of {name} (optional)"
         },

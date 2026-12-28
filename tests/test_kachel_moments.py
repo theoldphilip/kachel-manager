@@ -684,35 +684,50 @@ class Damp(Base):
         self.m.ha.fails.clear()
         self.assertEqual((await self.damp(at(13, 1), 30))[0], [])
 
-    async def weighs(self, readings, goal='78', **states):
-        """What is said of Anna's weight, whose last days read `readings` (the newest last)."""
+    async def weighs(self, value, days, goal='78', **states):
+        """What is said of Anna's weight, now `value`; `days` are what the scales said at 8 o'clock, by how many days ago."""
         people = [{**SETUP['people'][0], 'weight': 'sensor.gewicht', 'goal': 'sensor.ziel'}, SETUP['people'][1]]
         self.choice = km.clean({**SETUP, 'people': people, 'weight': {'on': states.get('on', True)}})
-        self.m.ha.states['sensor.gewicht'] = {'state': str(readings[-1]), 'attributes': {'unit_of_measurement': 'kg'}}
+        self.m.ha.states['sensor.gewicht'] = {'state': str(value), 'attributes': {'unit_of_measurement': 'kg'}}
         self.m.ha.states['sensor.ziel'] = {'state': goal}
-        rows = [{'start': (at(0) - (len(readings) - 1 - i) * 86400) * 1000, 'mean': v} for i, v in enumerate(readings)]
+        rows, was = [], None
+        for hour in range(-20 * 24, 7):
+            ago, clock = -(hour // 24), hour % 24
+            new = days.get(ago) if clock == 8 else None
+            seen = [v for v in (was, new) if v is not None]
+            was = new if new is not None else was
+            if seen:
+                rows.append({'start': (at(0) + hour * 3600) * 1000, 'min': min(seen), 'max': max(seen)})
         self.m.ha.request = mock.AsyncMock(return_value={'sensor.gewicht': rows})
         self.m.kachel_moments.feeds.clear()
         self.goes('anna', 'Bad', at(7))
         return (await self.look(at(7, 2), night=states.get('night', False))).get('weight')
 
-    async def test_the_weight_of_who_is_recognised_and_where_it_is_heading(self):
-        down = [82 - i * 0.05 for i in range(15)]
-        self.assertEqual(await self.weighs(down), {'name': 'Anna', 'value': 81.3, 'unit': 'kg', 'soon': 80.6, 'way': 'down', 'good': True})
-        self.assertFalse((await self.weighs(down, goal='85'))['good'])
-        self.assertNotIn('good', await self.weighs(down, goal='unknown'))
-        self.assertEqual((await self.weighs(down[::-1]))['way'], 'up')
-        self.assertEqual((await self.weighs([82, 82.1] * 7))['way'], 'flat')
-        self.assertEqual((await self.weighs([90 - i for i in range(15)]))['soon'], 74.5)     # not 62: two in a hundred at most
+    async def test_the_weight_of_who_is_recognised_and_what_it_changed_by(self):
+        # Weighed just now, the last time four days ago: up, away from the goal, though the weeks before went down.
+        self.assertEqual(await self.weighs(80.95, {9: 82.4, 6: 81, 4: 80.24}), {'name': 'Anna', 'value': 81.0, 'unit': 'kg', 'change': 0.7, 'way': 'up', 'good': False})
+        # Weighed yesterday and not since: still that change.
+        self.assertEqual(await self.weighs(80.95, {4: 80.24, 1: 80.95}), {'name': 'Anna', 'value': 81.0, 'unit': 'kg', 'change': 0.7, 'way': 'up', 'good': False})
+        down = await self.weighs(80, {3: 80.6})
+        self.assertEqual((down['change'], down['way'], down['good']), (-0.6, 'down', True))
+        self.assertTrue((await self.weighs(80.6, {3: 80}, goal='85'))['good'])
+        self.assertNotIn('good', await self.weighs(80, {3: 80.6}, goal='unknown'))
+        flat = await self.weighs(80, {3: 80.1})
+        self.assertEqual((flat['change'], flat['way'], 'good' in flat), (-0.1, 'flat', False))
 
-    async def test_a_weight_without_new_readings_has_no_forecast(self):
-        for readings in ([82] * 14, [82, 81, 80], [82, 81.9, 81.8, 81.7, 81.6]):
-            self.assertEqual(await self.weighs(readings), {'name': 'Anna', 'value': readings[-1], 'unit': 'kg'})
+    async def test_a_weight_of_the_first_time_has_no_change(self):
+        for days in ({}, {2: 82}):
+            self.assertEqual(await self.weighs(82, days), {'name': 'Anna', 'value': 82.0, 'unit': 'kg'})
+
+    def test_who_steps_on_twice_is_told_about_the_day_before(self):
+        hour = lambda ago, clock, low, high: (at(clock) - ago * 86400, low, high)
+        hours = [hour(2, 9, 81.0, 81.0), hour(1, 7, 81.0, 81.0), hour(1, 8, 80.4, 81.0), hour(1, 9, 80.4, 80.4), hour(1, 10, 80.2, 80.4), hour(1, 11, 80.2, 80.2)]
+        self.assertEqual(km.last_time(hours, 80.2, at(7), TZ), 81.0)
+        self.assertEqual(km.last_time(hours, 79.9, at(7), TZ), 80.2)
 
     async def test_no_weight_off_at_night_or_with_nobody_known(self):
-        down = [82 - i * 0.05 for i in range(15)]
-        self.assertIsNone(await self.weighs(down, on=False))
-        self.assertIsNone(await self.weighs(down, night=True))
+        self.assertIsNone(await self.weighs(80, {3: 81}, on=False))
+        self.assertIsNone(await self.weighs(80, {3: 81}, night=True))
         self.goes('anna', 'Flur', at(7, 3))
         self.assertNotIn('weight', await self.look(at(7, 10)))
         self.assertIn(('weight', 'on'), km.offered(self.choice))

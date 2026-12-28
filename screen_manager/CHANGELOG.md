@@ -1,3 +1,11 @@
+## Kachel Manager 1.0.25
+
+- **Alle Einstellungen eines Geräts an einem Ort:** Unter Einstellungen des Geräts stehen jetzt dieselben Kategorien und Zeilen wie im Menü des Geräts selbst, zum Beispiel Bildschirm, Nacht, Ton & Musik oder Automatik. Das Gerät meldet sie, deshalb erscheint auch jede neue Einstellung von allein.
+- **Immer gleich auf beiden Seiten:** Was du hier änderst, stellt das Gerät sofort um. Änderst du etwas am Gerät, per Sprache oder in Home Assistant, steht es kurz danach auch hier.
+- **Suche nach Einstellungen:** Tippe zum Beispiel „hell“ ein. Die Treffer lassen sich gleich in der Liste ändern.
+- **Nur am Gerät** bleiben WLAN, IP-Adresse und die Art des Geräts. Sie sind hier zu sehen, aber nicht zu ändern.
+- Das Gerät braucht dafür eine Version, die ihre Einstellungen meldet. Ältere Versionen zeigen die Einstellungen wie bisher.
+
 ## Kachel Manager 1.0.24
 
 - **Gewicht mit Prognose** (Echo ab 0.1.1-b9): Wer an der Uhr erkannt wird, sieht oben ein kleines Schild mit dem Gewicht von heute, einem Pfeil und dem erwarteten Gewicht in zwei Wochen. Grün heißt auf dem Weg zum Zielgewicht, Orange davon weg. Du richtest es unter Funktionen → Morgen und Raum → Gewicht je Person ein. Ohne Sensor erscheint nichts, und ein eigener Schalter stellt es ab.

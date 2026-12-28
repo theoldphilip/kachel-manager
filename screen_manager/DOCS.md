@@ -43,20 +43,24 @@ Im Tab **Layout** stehen die Seiten des Tablets mit ihren Kacheln. Eine Entität
 ein Tipp auf eine Kachel öffnet rechts ihre Einstellungen. Die Leiste oben auf jeder Seite ist die Kopfzeile: links
 der Name, rechts Uhrzeit, Datum oder Entitäten.
 
-## Gerät
+## Einstellungen des Geräts
 
-Unter **Bildschirmeinstellungen → Gerät** stehen die Einstellungen, die das Tablet selbst in Home Assistant meldet:
+Unter **Bildschirmeinstellungen** stehen alle Einstellungen, die das Gerät selbst in seinem Menü hat, in denselben Gruppen
+wie dort: Automatik (nur Echo), Bildschirm, Nacht, Bildschirmschoner, Seiten, Meldungen, Sprachassistent, Ton & Musik,
+Netzwerk & Sicherheit, Gerät & Updates.
 
-- **Updates:** installierte Version, Update-Kanal, Suche nach Updates, automatische Updates, die Version im anderen
-  Slot und wie das letzte Update ausging (installiert, zurückgesetzt, fehlgeschlagen). Ein Update fragt vor dem Installieren, weil das Tablet danach neu startet. Den Slot wechselt der Kachel
-  Manager nicht, er zeigt ihn nur.
-- **Akku:** Ladestand, Ladegerät, Akkuschutz, volle Leistung.
-- **Bildschirm:** Helligkeit, Dimmen bei Ruhe, Nachtmodus und Nachtstunden (auch am Wochenende), aus bei leerem
-  Raum, Textgröße, Uhrzeit-Format, Design (hell/dunkel), Sprache, Einstellungssperre.
-- **Seiten:** Startseite, zurück zur Startseite, blättern mit.
+- **Suchen:** Tippe oben ein Wort ein, zum Beispiel „Helligkeit“ oder „Nacht“. Es erscheinen alle passenden Einstellungen
+  mit ihrer Gruppe, du änderst sie gleich in der Trefferliste.
+- **Beide Seiten gleich:** Eine Änderung hier gilt sofort am Gerät. Eine Änderung am Gerät steht nach wenigen Sekunden
+  hier, solange die Seite offen ist.
+- **Nur am Gerät:** WLAN, Farben, Zeitzone und der Zweck des Geräts werden hier angezeigt und am Gerät geändert. Passwörter und
+  PIN überträgt das Gerät nie.
+- **Updates:** installierte Version, Update-Kanal, Suche nach Updates, automatische Updates, die Version im anderen Slot und
+  wie das letzte Update ausging. Ein Update fragt vor dem Installieren, weil das Gerät danach neu startet.
 
-Dieselben Einstellungen stehen in Home Assistant beim Gerät des Tablets. Eine Änderung hier oder dort erscheint
-sofort auf beiden Seiten. Was ein Gerät nicht hat (der Fire etwa kein automatisches Update), fehlt.
+Dafür braucht das Gerät eine Firmware, die ihre Einstellungen meldet. Bei einer älteren stehen hier wie bisher nur die
+Einstellungen, die es in Home Assistant hat, und Nachtstunden sowie Bildschirmschoner liegen am Gerät noch unter
+Einstellungen → Bildschirm. Was ein Gerät nicht hat, fehlt.
 
 ## Funktionen
 
@@ -90,7 +94,7 @@ Ein Gerät mit Karten auf dem Bildschirmschoner kann auch deine **Photovoltaik**
 2. **Photovoltaik:** mindestens „Leistung jetzt“ wählen. Heute, Hausverbrauch und Hausakku sind freiwillig. Bei „Voller Ring
    bei“ trägst du die höchste Leistung deiner Anlage ein.
 3. **Elektroauto:** mindestens „Ladestand“ wählen. Reichweite, Kabel und die Angaben zum Laden sind freiwillig.
-4. Speichern. Am Gerät muss unter Einstellungen → Bildschirm → Bildschirmschoner „Karten zeigen“ an sein.
+4. Speichern. Am Gerät muss unter Einstellungen → Bildschirmschoner „Karten zeigen“ an sein.
 
 Was du leer lässt oder was gerade keinen Wert hat, fehlt auf der Karte. Ohne Leistung oder Ladestand kommt die Karte nicht.
 
@@ -99,7 +103,7 @@ Was du leer lässt oder was gerade keinen Wert hat, fehlt auf der Karte. Ohne Le
 Ein Gerät, das es kann (Echo ab 0.1.1-b4), zeigt zwischen den anderen Karten Schlagzeilen der Tagesschau aus Inland, Ausland und
 Wirtschaft: bei jedem Auftritt eine andere von dreien, höchstens 24 Stunden alt, mit Quelle und Bildnachweis.
 
-1. Am Gerät: Einstellungen → Bildschirm → Bildschirmschoner → „Nachrichten“ einschalten. „Karten zeigen“ muss an sein.
+1. Am Gerät: Einstellungen → Bildschirmschoner → „Nachrichten“ einschalten. „Karten zeigen“ muss an sein.
 2. Hier: Gerät öffnen → **Funktionen** → **Extras** → **Nachrichten**. Dort schaltest du sie ganz oder nur die Bilder aus.
 
 Der Kachel Manager liest höchstens alle 30 Minuten, das Bild lädt das Gerät direkt bei der Tagesschau. Die Inhalte sind nur für den
@@ -117,7 +121,7 @@ Ein Gerät, das es kann (Echo ab 0.1.1-b5), bekommt vier weitere Karten. Jede ko
 | **Auto am Morgen** | bis 12 Uhr, wenn heute noch Termine mit Adresse anstehen | Reichweite aus „Energie und Auto“, Termine aus den Kalendern | Reserve in km, vorgegeben 30 |
 
 1. Gerät öffnen → **Funktionen** → **Extras**. Dort stehen die vier Karten einzeln, mit ihren Werten hinter **Einstellen**.
-2. Am Gerät: Einstellungen → Bildschirm → Bildschirmschoner. „Karten zeigen“ muss an sein; dort lässt sich jede Karte auch nur für
+2. Am Gerät: Einstellungen → Bildschirmschoner. „Karten zeigen“ muss an sein; dort lässt sich jede Karte auch nur für
    dieses Gerät ausschalten.
 
 **Kommt eine Karte nicht?** Meist fehlt ihre Quelle, also der Abfallkalender, eine Warnung oder die Reichweite des Autos. Beim Auto

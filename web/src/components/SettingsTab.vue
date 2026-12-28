@@ -12,6 +12,9 @@ import Icon from "./ui/Icon.vue";
 import PluginSettings from "./PluginSettings.vue";
 // Kachel Manager: the tablet's own device (screen_manager/app/kachel_device.py).
 import KachelDevicePanel from "../kachel/DevicePanel.vue";
+// Kachel Manager: every setting of the device as its own menu has it, with the search (screen_manager/app/kachel_settings.py).
+import KachelAllSettings from "../kachel/AllSettings.vue";
+import { GROUP_ICONS, type SettingsReport } from "../kachel/allSettings";
 import KachelHealthCard from "../kachel/HealthCard.vue";
 import KachelIssueCard from "../kachel/IssueCard.vue";
 import { text } from "../model/plugins";
@@ -112,25 +115,46 @@ const startCalibration = () => scr.currentScreen && scr.calibrateTouch(scr.curre
 const kachelNav = computed(() => !inv.espScreens && Boolean(scr.currentScreen?.kachel || scr.currentScreen?.kachel_kind) && !scr.currentScreen?.virtual);
 const deviceSections = ref<string[]>([]);
 const settingsTopic = ref("");
-watch(() => scr.currentScreen?.id, () => { settingsTopic.value = ""; deviceSections.value = []; });
-const settingsTopics = computed(() => [...deviceSections.value, "grid", "health", ...(screenIcons.view ? ["icons"] : []), "issue"]);
+// A device that says its own settings: its categories stand in place of the Device page's sections, whose rows they hold.
+const report = ref<SettingsReport | null>(null);
+const query = ref("");
+const groupTopics = computed(() => (report.value?.groups || []).map((g) => `own-${g.id}`));
+const ownGroup = computed(() => (shownTopic.value?.startsWith("own-") ? shownTopic.value.slice(4) : ""));
+const searching = computed(() => Boolean(report.value && query.value.trim()));
+const topicName = (topic: string) => topic.startsWith("own-") ? report.value?.groups.find((g) => `own-${g.id}` === topic)?.label || ""
+  : t(`editor.screen_settings.kachel_device.nav.${topic}`);
+const topicIcon = (topic: string) => (topic.startsWith("own-") ? GROUP_ICONS[topic.slice(4)]?.icon : SETTINGS_ICONS[topic]) || "F0493";
+const topicColor = (topic: string) => (topic.startsWith("own-") ? GROUP_ICONS[topic.slice(4)]?.color : undefined);
+// On a phone the list comes first and gives way to what was chosen, with a way back.
+const picked = ref(false);
+function openTopic(topic: string) { settingsTopic.value = topic; query.value = ""; picked.value = true; }
+watch(() => scr.currentScreen?.id, () => { settingsTopic.value = ""; deviceSections.value = []; query.value = ""; picked.value = false; });
+const settingsTopics = computed(() => [...(report.value ? groupTopics.value : deviceSections.value), "grid", "health", ...(screenIcons.view ? ["icons"] : []), "issue"]);
 const shownTopic = computed(() => settingsTopics.value.includes(settingsTopic.value) ? settingsTopic.value : settingsTopics.value[0]);
-const showing = (topic: string) => !kachelNav.value || shownTopic.value === topic;
+const showing = (topic: string) => !kachelNav.value || (shownTopic.value === topic && !searching.value);
 const SETTINGS_ICONS: Record<string, string> = { screen: "F00DF", pages: "F056E", updates: "F06B0", battery: "F0084", android: "F0032",
   grid: "F0570", health: "F05F6", icons: "F0832", issue: "F02D7" };
 </script>
 
 <template>
-  <div class="settings" id="general-settings" :class="{ offline, 'kachel-settings': kachelNav }">
+  <div class="settings" id="general-settings" :class="{ offline, 'kachel-settings': kachelNav, own: kachelNav && report, picked: picked || searching }">
     <!-- Kachel Manager 0.3.31: the topics of a Kachel tablet's settings. -->
     <nav v-if="kachelNav" class="kachel-settings-nav" role="tablist">
+      <label v-if="report" class="kachel-settings-search">
+        <span class="mdi" aria-hidden="true">{{ glyph("F0349") }}</span>
+        <input v-model="query" type="search" autocomplete="off" :placeholder="t('editor.screen_settings.kachel_settings.search')"
+          :aria-label="t('editor.screen_settings.kachel_settings.search')" @keydown.esc="query = ''" />
+      </label>
+      <button v-if="report" type="button" class="kachel-settings-topic back" @click="picked = false; query = ''">
+        <span class="mdi">{{ glyph("F004D") }}</span>{{ t("editor.screen_settings.kachel_settings.back") }}
+      </button>
       <button v-for="topic in settingsTopics" :key="topic" type="button" role="tab" class="kachel-settings-topic" :data-settings-topic="topic"
-        :aria-selected="shownTopic === topic" :class="{ on: shownTopic === topic }" @click="settingsTopic = topic">
-        <span class="mdi">{{ glyph(SETTINGS_ICONS[topic] || "F0493") }}</span>{{ t(`editor.screen_settings.kachel_device.nav.${topic}`) }}
+        :aria-selected="shownTopic === topic && !searching" :class="{ on: shownTopic === topic && !searching, first: report && topic === 'grid' }" @click="openTopic(topic)">
+        <span class="mdi" :style="{ color: topicColor(topic) }">{{ glyph(topicIcon(topic)) }}</span>{{ topicName(topic) }}
       </button>
     </nav>
     <div class="kachel-settings-main">
-    <span v-if="!scr.currentScreen?.virtual" class="status" id="settings-status" role="status">{{ status }}</span>
+    <span v-if="!scr.currentScreen?.virtual && !report" class="status" id="settings-status" role="status">{{ status }}</span>
     <div class="set-grid" id="settings-groups">
       <!-- The grid of the pages (GridSettings): a change of the draft, sent with the next save, so it is here also while
            the screen is offline, and the only card of a preview screen. -->
@@ -164,7 +188,8 @@ const SETTINGS_ICONS: Record<string, string> = { screen: "F00DF", pages: "F056E"
       <ScreensaverCard v-if="group.group === 'brightness'" />
       </template>
       <!-- Kachel Manager: the tablet's updates, battery and screen (kachel/DevicePanel.vue). -->
-      <KachelDevicePanel :only="kachelNav ? (deviceSections.includes(shownTopic) ? shownTopic : '') : undefined" @sections="(list: string[]) => deviceSections = list" />
+      <KachelAllSettings v-if="kachelNav" :group="ownGroup" :query="query" @report="(value: SettingsReport | null) => report = value" @open="(group: string) => openTopic(`own-${group}`)" />
+      <KachelDevicePanel v-if="!report" :only="kachelNav ? (deviceSections.includes(shownTopic) ? shownTopic : '') : undefined" @sections="(list: string[]) => deviceSections = list" />
       <!-- Kachel Manager: the device's health and endurance test (kachel/HealthCard.vue, F1/F2). -->
       <KachelHealthCard v-show="showing('health')" />
       <!-- Kachel Manager: which notices this device gets moved to Functions → Notices (layout v2a, 0.3.25): Device holds only the tablet. -->
@@ -238,11 +263,24 @@ const SETTINGS_ICONS: Record<string, string> = { screen: "F00DF", pages: "F056E"
 .kachel-settings-nav { display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .kachel-settings-topic { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 0; border-radius: 12px; background: none;
   color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.kachel-settings-topic.first { margin-top: 13px; }
+.kachel-settings-topic.first::before { content: ""; position: absolute; inset: -7px 6px auto; border-top: 1px solid var(--line); }
+.kachel-settings-topic { position: relative; }
+.kachel-settings-search { display: flex; align-items: center; gap: 8px; margin: 4px 4px 8px; padding: 0 12px; min-height: 42px; border: 1px solid var(--line-strong); border-radius: 12px; }
+.kachel-settings-search:focus-within { border-color: var(--accent); }
+.kachel-settings-search .mdi { color: var(--muted); font-size: 18px; }
+.kachel-settings-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; }
 .kachel-settings-topic:hover { background: var(--surface-2); }
 .kachel-settings-topic.on { background: var(--accent-soft); font-weight: 600; }
 .kachel-settings-topic .mdi { font-size: 18px; color: var(--muted); }
 .kachel-settings-topic.on .mdi { color: var(--accent); }
-@media (max-width: 720px) { .kachel-settings { grid-template-columns: 1fr; } }
+.kachel-settings-topic.back { display: none; }
+@media (max-width: 720px) {
+  .kachel-settings { grid-template-columns: 1fr; }
+  .kachel-settings.own:not(.picked) .kachel-settings-main { display: none; }
+  .kachel-settings.own.picked .kachel-settings-topic { display: none; }
+  .kachel-settings.own.picked .kachel-settings-topic.back { display: flex; }
+}
 .offline .feedback-grid { opacity: 1; }
 .settings.offline .set-grid { opacity: 1; }
 .settings.offline .set-grid > :not(.grid-card) { opacity: 0.6; }

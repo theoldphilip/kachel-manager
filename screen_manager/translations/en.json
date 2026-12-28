@@ -1042,6 +1042,12 @@
         "pin_digits": "A PIN is 4 to 8 digits.",
         "pin_refused": "The device did not take the PIN: {reason}"
       },
+      "kachel_settings": {
+        "no_answer": "The device did not send its settings. Is it online?",
+        "request": "There is no such setting here.",
+        "here": "This is only done at the device itself.",
+        "refused": "The device did not take the change."
+      },
       "kachel_log": {
         "none": "This device can't send its log yet.",
         "no_answer": "The device did not send its log. Is it online?",
@@ -3081,6 +3087,16 @@
           "icons": "Icons",
           "issue": "Report a problem"
         }
+      },
+      "kachel_settings": {
+        "search": "Search settings",
+        "hits": "{n} results",
+        "hit": "1 result",
+        "nothing": "No setting found. Try another word.",
+        "same": "Same as on the device",
+        "offline": "Device can't be reached",
+        "here": "Only at the device",
+        "back": "All settings"
       },
       "kachel_log": {
         "title": "Log",

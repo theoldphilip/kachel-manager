@@ -1042,6 +1042,12 @@
         "pin_digits": "Eine PIN hat 4 bis 8 Ziffern.",
         "pin_refused": "Das Gerät hat die PIN nicht angenommen: {reason}"
       },
+      "kachel_settings": {
+        "no_answer": "Das Gerät hat seine Einstellungen nicht geschickt. Ist es online?",
+        "request": "Diese Einstellung gibt es hier nicht.",
+        "here": "Das geht nur am Gerät selbst.",
+        "refused": "Das Gerät hat die Änderung nicht angenommen."
+      },
       "kachel_log": {
         "none": "Dieses Gerät kann noch kein Protokoll schicken.",
         "no_answer": "Das Gerät hat kein Protokoll geschickt. Ist es online?",
@@ -3532,6 +3538,16 @@
           "icons": "Symbole",
           "issue": "Problem melden"
         }
+      },
+      "kachel_settings": {
+        "search": "Einstellung suchen",
+        "hits": "{n} Treffer",
+        "hit": "1 Treffer",
+        "nothing": "Keine Einstellung gefunden. Versuche ein anderes Wort.",
+        "same": "Gleich wie am Gerät",
+        "offline": "Gerät nicht erreichbar",
+        "here": "Nur am Gerät",
+        "back": "Alle Einstellungen"
       },
       "kachel_log": {
         "title": "Protokoll",

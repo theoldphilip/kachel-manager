@@ -19,6 +19,7 @@ import automations
 import kachel
 import kachel_device
 import kachel_log
+import kachel_settings
 import kachel_integration
 import kachel_keep
 import kachel_bare
@@ -430,6 +431,8 @@ class HomeAssistant:
                     self.kachel_removals.put_nowait(body)
                 elif event.get('event_type') == kachel_sources.EVENT:  # Kachel Manager
                     self.kachel_source_events.put_nowait(body)
+                elif event.get('event_type') == kachel_settings.EVENT:  # Kachel Manager
+                    kachel_settings.changed()
                 elif event.get('event_type') == kachel_ask.EVENT:  # Kachel Manager
                     self.kachel_ask_events.put_nowait(body)
                 elif event.get('event_type') == kachel_notices.EVENT:  # Kachel Manager
@@ -727,6 +730,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=kachel_remove.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=kachel_sources.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=kachel_ask.EVENT)  # Kachel Manager
+                    await self.request('subscribe_events', event_type=kachel_settings.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=kachel_notices.EVENT)  # Kachel Manager
                     await self.request('subscribe_events', event_type=kachel_config.EVENT)  # Kachel Manager 0.3.32
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
@@ -6513,6 +6517,8 @@ def create_app(manager, development=False):
     kachel_device.routes(app, manager, REQUEST_LANGUAGE.get)
     # Kachel Manager: the tablet's log through its <node>_log action (kachel_log.py).
     kachel_log.routes(app, manager)
+    # Kachel Manager: every setting of the device, as its own menu has it (kachel_settings.py).
+    kachel_settings.routes(app, manager)
     # Kachel Manager: the Home Assistant integration `kachel`, written on request (kachel_integration.py).
     kachel_integration.routes(app, manager)
     # Kachel Manager: a device's functions (kachel_functions.py).

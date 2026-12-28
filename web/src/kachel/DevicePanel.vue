@@ -27,7 +27,8 @@ type Section = { section: "updates" | "battery" | "screen" | "pages" | "android"
 
 // `only` (0.3.31): the Settings tab's topic list shows one section at a time, without this card's own menu; left out, the
 // card has its menu as before. It says which sections the tablet has (`sections`), for that list.
-const props = defineProps<{ only?: string }>();
+// `keys` (AllSettings.vue): only these rows of that section, without a heading of its own.
+const props = defineProps<{ only?: string; keys?: string[] }>();
 const emit = defineEmits<{ sections: [string[]] }>();
 const ui = useUiStore();
 const scr = useScreenStore();
@@ -59,7 +60,7 @@ function listen() {
 }
 // Settings that belong to a topic of the Functions tab are set there (FunctionsPanel.vue, Philip 2026-12-15): not twice.
 const IN_FUNCTIONS = ["turn_pages_with", "off_when_the_room_is_empty", "screen_off_when_nobody_is_near"];
-const shown = (list: Section[]) => list.map((s) => ({ ...s, rows: s.rows.filter((row) => !IN_FUNCTIONS.includes(row.key)) })).filter((s) => s.rows.length);
+const shown = (list: Section[]) => list.map((s) => ({ ...s, rows: s.rows.filter((row) => !IN_FUNCTIONS.includes(row.key) && (!props.keys || props.keys.includes(row.key))) })).filter((s) => s.rows.length);
 // Home Assistant pushes every change of the tablet's entities through this stream; a hidden view has none.
 watch(() => [scr.currentScreen?.id, visible.value, editorLanguage()], listen, { immediate: true });
 onBeforeUnmount(() => { events?.close(); events = null; });
@@ -155,7 +156,7 @@ watch(() => menu.value.map((s) => s.section).join(","), () => emit("sections", m
 // updates' details under one group, the battery's readings said in one line above its switches.
 type Block = { group: string; rows: Row[]; open?: boolean };
 function blocks(section: Section): Block[] {
-  if (section.section === "screen") return grouped(section.rows, SCREEN_GROUPS).map((g, i) => ({ ...g, open: i === 0 }));
+  if (section.section === "screen") return grouped(section.rows, SCREEN_GROUPS).map((g, i) => ({ ...g, open: i === 0 || Boolean(props.keys) }));
   if (section.section === "updates") {
     const main = section.rows.filter((row) => UPDATE_MAIN.includes(row.key));
     const rest = section.rows.filter((row) => !UPDATE_MAIN.includes(row.key));
@@ -190,7 +191,7 @@ const reading = (row: Row) => row.value === null || row.value === undefined ? "â
 
 <template>
   <section v-if="sections.length && (props.only === undefined || opened)" class="set-card" id="settings-kachel-device">
-    <h4><span class="mdi">{{ glyph(props.only ? MENU[props.only as Section["section"]]?.icon || "F0493" : "F0493") }}</span>{{ props.only ? titles[props.only as Section["section"]] : t("editor.screen_settings.kachel_device.title") }}</h4>
+    <h4 v-if="!(props.keys && props.only === 'screen')"><span class="mdi">{{ glyph(props.only ? MENU[props.only as Section["section"]]?.icon || "F0493" : "F0493") }}</span>{{ props.only ? titles[props.only as Section["section"]] : t("editor.screen_settings.kachel_device.title") }}</h4>
     <p v-if="props.only === undefined" class="hint">{{ t("editor.screen_settings.kachel_device.note") }}</p>
     <div v-if="!opened && props.only === undefined" class="kachel-menu">
       <button v-for="section in menu" :key="section.section" type="button" class="kachel-menu-card" :data-menu="section.section" @click="open = section.section">

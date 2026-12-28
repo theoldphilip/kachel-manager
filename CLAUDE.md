@@ -308,6 +308,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   - `kachel_football.py` (1.0.7, Philip 23.12.): Ask `football` {} → {match: {state soon|live|over, home, away, kickoff (UTC), score|null, league}|null,
     seconds}; Fehler `no_source` ohne Verein (`functions.football_team` {id, name}, bleibt hier) oder mit ausgeschaltetem Extra `football`. Quelle
     OpenLigaDB ohne Schlüssel, nur die Vereinsnummer geht hinaus. Vereine: `/api/kachel/football/teams`. Tests `tests/test_kachel_football.py`.
+  - `kachel_settings.py` (1.0.25, Wunsch 28.12.): alle Einstellungen des Geräts. Hello-Merkmal `settings`, Aktionen `<knoten>_settings`(`_set`), Ereignis
+    `esphome.screen_settings`. Das Gerät ist die Quelle, hier wird nichts gespeichert. Web: `allSettings.ts`, `AllSettings.vue`, `SettingLine.vue`, Suche in `SettingsTab.vue`.
   - `kachel_moments.py` (1.0.8, Philip 24.12.): „Morgen und Raum“ (`functions.moments`, Einstellungen bleiben hier). Nur an Geräte mit hello-Merkmal
     `moments`: Nachricht `{"op":"moments",…}` bei Änderung und alle 60 s (Gerät vergisst sie nach 150 s; Aufbau im Kopf von `tessera/moments_kachel.go`).
     Der Kachel Manager entscheidet (Anwesenheit, Termine, Feuchte, Musik), das Gerät zeichnet. Asks `moments` {do: music_stop|air_start}. Gemerkt in

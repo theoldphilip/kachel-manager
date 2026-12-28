@@ -129,7 +129,7 @@ const results = computed(() => Object.entries(job.value?.result || {}) as [Part,
         <button type="button" class="switch" role="switch" id="kachel-backup-nightly" :aria-checked="state.nightly" :aria-label="word('nightly')" :disabled="busy" @click="nightly"></button>
       </div>
       <div class="actions">
-        <button type="button" class="btn" id="kachel-backup-now" :disabled="busy" @click="make">{{ word("now") }}</button>
+        <button type="button" class="btn primary" id="kachel-backup-now" :disabled="busy" @click="make">{{ word("now") }}</button>
         <button type="button" class="btn quiet" :disabled="busy" @click="picker?.click()">{{ word("file") }}</button>
         <input ref="picker" id="kachel-backup-file" type="file" accept=".json,application/json" hidden @change="readIn" />
       </div>
@@ -171,7 +171,7 @@ const results = computed(() => Object.entries(job.value?.result || {}) as [Part,
             <p class="kb-muted">{{ word("safe") }}</p>
           </template>
           <div class="actions">
-            <button v-if="plan" type="button" class="btn" id="kachel-backup-go" :disabled="busy || job?.running || !chosen.length" @click="go">{{ word("go") }}</button>
+            <button v-if="plan" type="button" class="btn primary" id="kachel-backup-go" :disabled="busy || job?.running || !chosen.length" @click="go">{{ word("go") }}</button>
             <a class="btn quiet" :href="`api/kachel/backups/${one.id}`" download>{{ word("download") }}</a>
             <button type="button" class="btn quiet" data-backup="delete" :disabled="busy" @click="drop(one.id)">{{ word("delete") }}</button>
           </div>
@@ -186,7 +186,8 @@ const results = computed(() => Object.entries(job.value?.result || {}) as [Part,
 .kb-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; border-top: 1px solid var(--line); }
 .kb-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .kb-label small, .kb-job small { display: block; color: var(--muted); }
-.kb-row .ui-select { max-width: 60%; }
+/* The select stands in its own component, below a root that draws nothing: only :deep reaches it. */
+.kb-row :deep(.ui-select) { width: auto; flex: 0 1 60%; }
 .kb-open { padding: 0 0 10px 18px; }
 .kb-muted { color: var(--muted); }
 .kb-job { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }

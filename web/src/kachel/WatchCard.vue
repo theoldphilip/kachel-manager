@@ -107,7 +107,8 @@ const ROWS: { flag: Flag; number?: { name: "minutes" | "level"; min: number; max
 .kw-row.under { padding-left: 18px; }
 .kw-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .kw-label small { display: block; color: var(--muted); }
-.kw-row .ui-select { max-width: 60%; }
+/* The select stands in its own component, below a root that draws nothing: only :deep reaches it. */
+.kw-row :deep(.ui-select) { width: auto; flex: 0 1 60%; }
 .kw-number { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
 .kw-number input { width: 84px; min-height: 40px; font-size: 16px; text-align: right; }
 #kachel-watch h3 { margin: 18px 0 6px; font-size: 14px; color: var(--muted); }

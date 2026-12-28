@@ -158,6 +158,9 @@ möchtest:
 - **Hinweise, Lüften, Musik am Morgen, Zahnputz-Timer, Nachts Ruhe:** jede mit eigenem Schalter und eigenen Werten.
   Hat die Lüftung einen Sensor für die Restzeit in Minuten, trag ihn bei **Lüften** ein: Dann zeigt das Gerät sie genau
   so lange, wie sie läuft, egal wo sie gestartet wurde.
+- **Lüftung von selbst starten:** Bleibt der Raum fünf Minuten nach einem Lauf feucht, startet sie noch einmal, höchstens dreimal
+  hintereinander (ab 1.0.23). Schaltest du sie vorzeitig aus, startet sie erst beim nächsten Feuchtwerden wieder. Dafür braucht der
+  Kachel Manager den Sensor für die Restzeit.
 - **Auch am Gerät schaltbar** (Echo ab 0.1.1-b2, Einstellungen → Automatik): Lüftung von selbst starten, Morgenübersicht, Begrüßung,
   Abfahrt, Zahnputz-Timer und Musik am Morgen; „Nachts Ruhe“ steht dort bei Bildschirm. Es sind dieselben Einstellungen wie hier.
 

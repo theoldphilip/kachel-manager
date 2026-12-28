@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.23
+
+- **Lüftung von selbst, bis es trocken ist:** Ist der Raum fünf Minuten nach dem Lüften immer noch feucht, startet die Lüftung noch einmal, höchstens dreimal hintereinander. Bisher lief sie nach dem Duschen nur einmal. Wer sie vorzeitig ausschaltet, hat danach Ruhe, bis es das nächste Mal feucht wird. Meldet die Lüftung keine Restzeit, merkt der Kachel Manager das Ausschalten nicht. Nachts startet weiterhin nichts von selbst.
+
 ## Kachel Manager 1.0.22
 
 - **Zwei neue Symbole für die Kopfzeile** (Küchen-Display: ab 4.1.0-b1), jedes mit eigenem Schalter unter Funktionen → Extras:

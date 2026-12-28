@@ -640,14 +640,57 @@ class Damp(Base):
         self.left(0)
         self.assertIn('sensor.restzeit', km.watched(self.choice))
 
-    async def test_by_itself_only_when_asked_for_once_and_not_at_night(self):
+    async def damp(self, start, minutes, value=68):
+        """The room damp and airing by itself, looked at every minute: the minutes a run started, and what was said."""
+        self.humid(value)
+        runs, said = [], []
+        for minute in range(minutes):
+            before = len(self.m.ha.calls)
+            said.append((await self.look(start + minute * 60)).get('air', {}).get('state'))
+            if len(self.m.ha.calls) > before:
+                runs.append(minute)
+        return runs, said
+
+    async def test_by_itself_again_while_it_stays_damp_three_times_at_most(self):
+        self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], 'auto': True}})
+        await self.day()
+        runs, said = await self.damp(at(13), 90)
+        self.assertEqual(runs, [0, 15, 30])            # ten minutes each, five between
+        self.assertEqual((said[5], said[12], said[35], said[45]), ('running', None, 'running', 'wet'))
+        await self.damp(at(14, 30), 1, 54)
+        self.assertEqual((await self.damp(at(14, 40), 1))[0], [0])   # dry in between: the next shower counts anew
+
+    async def test_not_again_once_it_is_dry_or_was_stopped_by_hand(self):
+        self.left(0)
+        self.choice['air']['auto'] = True
+        await self.day()
+        self.assertEqual((await self.damp(at(13), 2))[0], [0])
+        self.left(8)
+        self.choice['air']['auto'] = True
+        await self.look(at(13, 2))
+        self.m.ha.states['sensor.restzeit'] = {'state': '0'}         # stopped after three minutes
+        self.assertEqual((await self.damp(at(13, 3), 40))[0], [])
+        await self.damp(at(13, 45), 1, 54)
+        self.assertEqual((await self.damp(at(13, 50), 1))[0], [0])
+        self.assertEqual((await self.damp(at(13, 51), 40, 54))[0], [])
+
+    async def test_a_ventilation_that_fails_is_not_tried_again_by_itself(self):
+        self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], 'auto': True}})
+        await self.day()
+        self.humid(68)
+        self.m.ha.fails.add(('button', 'press'))
+        with self.assertLogs('screen_manager', 'WARNING'), self.assertRaises(ValueError):
+            await self.look(at(13))
+        self.m.ha.fails.clear()
+        self.assertEqual((await self.damp(at(13, 1), 30))[0], [])
+
+    async def test_by_itself_only_when_asked_for_and_not_at_night(self):
         self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], 'auto': True}})
         await self.day()
         self.humid(68)
         await self.look(at(13), night=True)
         self.assertEqual(self.m.ha.calls, [])
-        for minute in range(30):
-            await self.look(at(13, 1) + minute * 60)
+        await self.look(at(13, 1))
         self.assertEqual(len(self.m.ha.calls), 1)
 
 

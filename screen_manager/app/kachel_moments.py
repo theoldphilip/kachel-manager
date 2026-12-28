@@ -59,6 +59,8 @@ EARLY_HOLD = 90        # seconds what would wake the others stays off after it: 
 TRAVEL_AHEAD = 4 * 3600  # the way is looked up for appointments this near
 AIR_ASKED = 90         # seconds after a start here before what the ventilation says of itself counts
 AIR_DRIFT = 120        # seconds its own time may differ from the one counted here
+AIR_AGAIN = 300        # seconds after a run before the next by itself, when the room is damp still
+AIR_RUNS = 3           # runs of one damp spell after which none starts by itself any more
 HUMID_MIN = 30         # samples (one a minute) before a normal level is known
 HUMID_JUMP = 1800      # seconds within which a rise is a shower's, also from below the normal level
 MAX_PEOPLE, MAX_LIST, MAX_SHIFTS = 4, 8, 6
@@ -559,11 +561,19 @@ class Air:
 
     def __init__(self, normal=None):
         self.samples, self.normal = [], normal
-        self.wet_since, self.until, self.pressed = None, 0, False
+        self.wet_since, self.until, self.ended = None, 0, 0
+        self.runs = 0                                 # of this damp spell, whoever started them
         self.key, self.total, self.asked = '', 0, 0   # of the run: what its card is known by, its length, when started here
 
     def run(self, seconds, now):
         self.key, self.total, self.until = str(int(self.wet_since or now)), int(seconds), now + seconds
+        self.runs += 1
+
+    def due(self, now):
+        """Whether a run may start by itself: the spell's first at once, each further one once the last has had AIR_AGAIN to work."""
+        if self.wet_since is None or self.runs >= AIR_RUNS:
+            return False
+        return now >= self.until if not self.runs else now >= max(self.until, self.ended) + AIR_AGAIN
 
     def follow(self, left, now):
         """`left`: the minutes the ventilation itself says it still runs, None when it does not say. It then counts and not
@@ -571,7 +581,10 @@ class Air:
         if left is None or now - self.asked < AIR_ASKED:   # just started here: what it says is still from before
             return
         if left <= 0:
-            self.until = 0
+            if self.until:
+                if self.until - now > AIR_DRIFT:           # stopped by hand: no more by itself for this spell
+                    self.runs = AIR_RUNS
+                self.until, self.ended = 0, min(self.until, now)
         elif abs(self.until - (now + left * 60)) > AIR_DRIFT:   # whole minutes, read late: only what is far off
             if now < self.until:
                 self.until = now + left * 60
@@ -596,7 +609,7 @@ class Air:
         low = min((v for t, v in self.samples if now - t <= HUMID_JUMP), default=value)
         damp = value >= self.normal + settings['rise'] or (value >= low + settings['rise'] and value >= self.normal + settings['rise'] / 2)
         if self.wet_since is None and damp:
-            self.wet_since, self.pressed = now, False
+            self.wet_since, self.runs = now, 0
         elif self.wet_since is not None and value <= self.normal + max(2, settings['rise'] * 0.3):
             self.wet_since = None
 
@@ -857,10 +870,13 @@ async def look(manager, keeper, inbox, choice, now, night):
     if choice['air']['on'] and choice['air']['humidity']:
         device.air.look(choice['air'], humidity, now)
         device.air.follow(_number(states, choice['air']['remaining']), now)
-        if choice['air']['auto'] and choice['air']['button'] and not asleep and device.air.wet_since and not device.air.pressed and now >= device.air.until:
+        auto = choice['air']['auto'] and choice['air']['button'] and not asleep
+        if auto and device.air.due(now):
             await air_start(manager, keeper, inbox, choice, now)
         air = device.air.view(choice['air'], humidity, now)
-        if air and not night:
+        # Between two runs by itself nothing is asked: the next one comes anyway.
+        between = auto and 0 < device.air.runs < AIR_RUNS and now >= device.air.until
+        if air and not night and not between:
             out['air'] = air
 
     if music_due(device, choice, now, tz, asleep):
@@ -919,12 +935,12 @@ async def air_start(manager, keeper, inbox, choice, now):
         raise ValueError('not_set')
     domain = settings['button'].split('.', 1)[0]
     service = {'button': 'press', 'input_button': 'press'}.get(domain, 'turn_on')
-    device.air.pressed = True
     try:
         await manager.ha.call_service(domain, service, {'entity_id': settings['button']})
     except asyncio.CancelledError:
         raise
     except Exception as error:  # noqa: BLE001 - the device says it did not start
+        device.air.runs = AIR_RUNS                    # not tried again by itself
         LOG.warning('%s: the ventilation did not start (%s)', inbox, error)
         raise ValueError('failed') from None
     device.air.asked = now

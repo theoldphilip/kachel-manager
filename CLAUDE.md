@@ -311,7 +311,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   - `kachel_moments.py` (1.0.8, Philip 24.12.): „Morgen und Raum“ (`functions.moments`, Einstellungen bleiben hier). Nur an Geräte mit hello-Merkmal
     `moments`: Nachricht `{"op":"moments",…}` bei Änderung und alle 60 s (Gerät vergisst sie nach 150 s; Aufbau im Kopf von `tessera/moments_kachel.go`).
     Der Kachel Manager entscheidet (Anwesenheit, Termine, Feuchte, Musik), das Gerät zeichnet. Asks `moments` {do: music_stop|air_start}. Gemerkt in
-    `/data/kachel_moments.json` (heute gezeigt, normale Feuchte). Auch über das Ereignis `kachel_config` (Feld `moments`). Tests `tests/test_kachel_moments.py`.
+    `/data/kachel_moments.json` (heute gezeigt, normale Feuchte). Lüften von selbst (1.0.23, Wunsch 28.12.): je Feuchtephase bis `AIR_RUNS` Läufe,
+    `AIR_AGAIN` Pause, Schluss bei Fehler oder vorzeitigem Aus (`Air.due`). Auch über das Ereignis `kachel_config` (Feld `moments`). Tests `tests/test_kachel_moments.py`.
     Früher Dienst (1.0.9): `early_shift` schickt `"early":true`, das Gerät hebt seine Nacht auf (Töne bleiben aus); Radio und Lüftung bleiben gesperrt.
     Restzeit (1.0.10): `air.remaining` (Sensor, Minuten) bestimmt den Lauf (`Air.follow`); `key`/`until` bleiben je Lauf fest, weil das Gerät die Karte danach wegräumt.
     Nächster Termin (1.0.11): `next` {title,start,end,all_day} geht immer mit, auch wenn niemand da ist (`next_up`, 7 Tage); der Bildschirmschoner des Geräts zeigt ihn.

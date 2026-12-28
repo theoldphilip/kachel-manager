@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.28
+
+- **Nachricht bei einem unbekannten Gesicht:** Eine Automation kann nach dem Klingeln fragen, ob ein Gesicht ohne Namen wartet, und dir dann eine Nachricht aufs Handy schicken. Ein Tippen darauf öffnet „Wer war das?“. Home Assistant erfährt dabei nur die Anzahl, nie einen Namen oder ein Bild. Ein fertiges Beispiel steht in der Anleitung unter „Wer klingelt?“.
+
 ## Kachel Manager 1.0.27
 
 - **Neu: „Wer war das?“** Gesichter vom Klingeln ohne Namen kannst du jetzt auch im Kachel Manager zuordnen, zum Beispiel in der Home-Assistant-App am Handy. Sie bleiben sieben Tage dort, auch wenn die Meldung am Tablet schon weg ist. Die Seite steht links im Menü, sobald der Gesichter-Dienst eingerichtet ist (Einstellungen → Wer klingelt?). In der Übersicht erscheint ein Hinweis, solange ein Gesicht wartet.

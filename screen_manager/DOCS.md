@@ -212,6 +212,47 @@ Namen, gibst einen neuen ein oder tippst auf „Nicht merken“. Am Tablet geht 
 geschlossen hast. Tippe auf einen Namen oder gib einen neuen ein. „Nicht merken“ löscht das Bild nach einem zweiten Tippen. Ein
 Hinweis in der Übersicht zeigt, wie viele noch warten. Zu sehen ist die Seite nur für Administratoren, wie der ganze Kachel Manager.
 
+**Nachricht aufs Handy** (ab 1.0.28): Eine Automation fragt mit dem Ereignis `kachel_faces_check`, ob ein Gesicht wartet. Die
+Antwort ist das Ereignis `kachel_faces_open` mit `new` (Gesichter aus den letzten `seconds` Sekunden), `waiting` (alle, die warten)
+und `ok` (der Dienst hat geantwortet). Namen und Bilder stehen nie darin. Ein Beispiel; Klingel, Handy und die Adresse der Seite
+trägst du selbst ein. Die Adresse siehst du im Browser, wenn der Kachel Manager offen ist:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.klingel
+    from: "off"
+    to: "on"
+    id: klingel
+  - trigger: event
+    event_type: kachel_faces_open
+    event_data:
+      request_id: klingel
+    id: antwort
+actions:
+  - if:
+      - condition: trigger
+        id: klingel
+    then:
+      - delay: "00:00:40"
+      - event: kachel_faces_check
+        event_data:
+          seconds: 60
+          request_id: klingel
+    else:
+      - condition: template
+        value_template: "{{ trigger.event.data.new > 0 }}"
+      - action: notify.mobile_app_mein_handy
+        data:
+          title: Unbekanntes Gesicht
+          message: Wer war das an der Haustür?
+          data:
+            url: /app/<Adresse des Kachel Managers>#/faces
+mode: parallel
+```
+
+Auf Android heißt `url` stattdessen `clickAction`. Schaltest du die Automation aus, kommt keine Nachricht mehr.
+
 Merke nur Personen, die einverstanden sind. Ein Name öffnet nie eine Tür und löst nichts aus. Der Schlüssel wird nie wieder angezeigt.
 
 ## Vor dem Schalten nachfragen

@@ -145,6 +145,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   Name löst nichts aus. Tests `tests/test_kachel_faces.py`, `web/tests/kachel-faces.spec.ts` (Ersatz-Dienst).
   „Wer war das?“ (1.0.27, Wunsch 28.12.): Seite `#/faces` (`FacesView.vue`, `FacesLink.vue`, `faces.ts`) mit allen offenen Gesichtern,
   Routen `/api/kachel/faces/open`(`/{id}`, `/{id}.jpg`); Bilder nur durchgereicht, `no-store`, nichts gespeichert.
+  Handy-Nachricht (1.0.28): Ereignis `kachel_faces_check` {seconds, request_id} → `kachel_faces_open` {ok, new, waiting, request_id};
+  nur Zahlen, nur auf Frage.
 - **Mehr Warmwasser** (23.12., mit `echo-app`): `kachel_hot_water.py`. Kachel auf Register 40698 von `nibe_heatpump`
   bekommt `x.hw` = `{"status","minutes"}` aus 31079 und 40226 derselben Pumpe, erkannt an der Registernummer. Nur lesen;
   `minutes` fehlt, wenn nicht lesbar. Test `tests/test_kachel_hot_water.py`.

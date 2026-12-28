@@ -341,6 +341,39 @@ class TheSetting(Base):
             self.m.kachel_faces.put({'address': ''})
             self.assertEqual((await ask('GET'))[1], {'on': False, 'faces': [], 'names': []})
 
+    async def test_an_automation_hears_numbers_and_nothing_else(self):
+        fired = []
+        async def fire(event, data):
+            fired.append((event, data))
+        self.m.ha = SimpleNamespace(fire=fire, kachel_faces_events=asyncio.Queue())
+        self.assertEqual(await kf.count(self.m, {'seconds': 90, 'request_id': 'ring-1'}),
+                         {'ok': True, 'new': 2, 'waiting': 3, 'request_id': 'ring-1'}, 'the ring just now, and an older one waits')
+        self.assertEqual(fired[-1][0], 'kachel_faces_open')
+        for seconds in (None, True, '90', [], float('nan')):
+            self.assertEqual((await kf.count(self.m, {'seconds': seconds}))['new'], 2, seconds)
+        self.assertEqual(await kf.count(self.m, None), {'ok': True, 'new': 2, 'waiting': 3})
+        del self.service.open[ONE], self.service.open[TWO]
+        self.assertEqual((await kf.count(self.m, {'seconds': 90}))['new'], 0, 'all known, or named meanwhile')
+        self.service.break_with = lambda: web.Response(status=500)
+        self.assertEqual(await kf.count(self.m, {}), {'ok': False, 'new': 0, 'waiting': 0})
+        self.service.break_with = None
+        self.m.kachel_faces.put({'address': ''})
+        self.assertEqual(await kf.count(self.m, {}), {'ok': False, 'new': 0, 'waiting': 0})
+        text = json.dumps(fired)
+        for secret in (KEY, self.address, 'Anna', ONE, TWO, OLD):
+            self.assertNotIn(secret, text)
+        # The loop outlives a question it could not answer.
+        n = len(fired)
+        with mock.patch.object(kf, 'count', side_effect=[RuntimeError('x'), None]) as asked:
+            task = asyncio.create_task(kf.loop(self.m))
+            self.m.ha.kachel_faces_events.put_nowait({})
+            self.m.ha.kachel_faces_events.put_nowait({})
+            for _ in range(20):
+                await asyncio.sleep(0)
+            task.cancel()
+            self.assertEqual(asked.call_count, 2)
+        self.assertEqual(len(fired), n)
+
     async def test_the_log_names_nobody_and_nothing(self):
         with self.assertLogs('screen_manager', logging.DEBUG) as log:
             faces = (await self.ask('faces', {'age': 1}))['data']['faces']

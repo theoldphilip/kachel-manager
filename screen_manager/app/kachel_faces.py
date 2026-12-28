@@ -21,6 +21,10 @@ The editor's page "Wer war das?" (1.0.27, wish of 2026-12-28: from the phone too
 has every face still open, not only the last ring's: the service keeps one nobody named for seven days. Its pictures go
 through this app as well, to nobody but the editor's page, and are never kept.
 
+An automation may ask whether a face waits (1.0.28, wish of 2026-12-28: a message on the phone after the doorbell): the event
+`kachel_faces_check` {seconds, request_id} is answered with `kachel_faces_open` {request_id, ok, new, waiting}: how many
+open faces are at most that many seconds old, and how many wait in all. Numbers only, and only when asked.
+
 A name does nothing else: no event, no service, no state in Home Assistant. Names, ids and pictures are never logged, nor
 are the address and the key. FILE holds both, readable by this app alone; the editor is told whether a key is kept, not
 which.
@@ -57,6 +61,9 @@ MAX_AGE = 900
 MAX_FACES = 6
 OFFERED_SECONDS = 1800  # how long after it was offered a face may still be named
 ANSWER_BYTES = 3400
+CHECK_EVENT = 'kachel_faces_check'
+OPEN_EVENT = 'kachel_faces_open'
+CHECK_SECONDS = 120    # "new" without a time asked for
 MAX_OPEN = 60          # the most the editor's page shows, the newest first
 
 _ID = re.compile(r'[0-9A-Za-z][0-9A-Za-z_-]{0,63}')
@@ -384,6 +391,41 @@ def _kept(raw, name):
 async def face_drop(manager, inbox, screen, args):
     await _decide(manager, inbox, args, 'DELETE')
     return {}
+
+
+# ----- Home Assistant asks -----
+
+async def count(manager, body):
+    """The answer to CHECK_EVENT: numbers, never who, which or a picture."""
+    body = body if isinstance(body, dict) else {}
+    seconds, keeper = body.get('seconds'), getattr(manager, 'kachel_faces', None)
+    seconds = min(max(seconds, 1), MAX_AGE) if _number(seconds) and seconds == seconds else CHECK_SECONDS
+    out = {'ok': False, 'new': 0, 'waiting': 0}
+    if isinstance(body.get('request_id'), (str, int)):
+        out['request_id'] = str(body['request_id'])[:64]
+    if keeper is not None and keeper.on:
+        try:
+            found = await keeper.waiting()
+        except Away:
+            found = None
+        if found is not None:
+            since = time.time() - seconds
+            out.update(ok=True, new=sum(face['at'] >= since for face in found), waiting=len(found))
+    await manager.ha.fire(OPEN_EVENT, out)
+    return out
+
+
+async def loop(manager):
+    """The questions (HA client's kachel_faces_events), one at a time."""
+    queue = manager.ha.kachel_faces_events
+    while True:
+        body = await queue.get()
+        try:
+            await count(manager, body)
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:  # noqa: BLE001 - one failed answer must not stop the next
+            LOG.warning('Who rings: a question could not be answered (%s)', type(error).__name__)
 
 
 # ----- the editor's routes -----

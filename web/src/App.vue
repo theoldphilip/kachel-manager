@@ -9,6 +9,8 @@ import CommandPalette from "./components/CommandPalette.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import ConnectionBar from "./components/ConnectionBar.vue";
 import KachelInstallerView from "./kachel/InstallerView.vue";
+import KachelFacesView from "./kachel/FacesView.vue";
+import { watchFaces } from "./kachel/faces";
 import KachelLightSetupView from "./kachel/LightSetupView.vue";
 import ScreenView from "./components/ScreenView.vue";
 import EmptyState from "./components/EmptyState.vue";
@@ -37,6 +39,7 @@ const scr = useScreenStore();
 const inv = useInventoryStore();
 const dragging = useDragStore();
 const doc = useDocumentStore();
+watchFaces(); // Kachel Manager: the faces at the door nobody has named yet
 const view = computed(() => {
   if (ui.route === "#settings") return AppSettingsView;
   if (ui.route === "#new-screen") return InstallerView;
@@ -48,6 +51,8 @@ const view = computed(() => {
   if (ui.route === "#plugins" && plugins.pluginsEnabled) return PluginsView;
   // Kachel Manager: the first install of Kachel OS from this browser (src/kachel/InstallerView.vue).
   if ((ui.route as string) === "#install") return KachelInstallerView;
+  // Kachel Manager: the faces at the door nobody has named yet (src/kachel/FacesView.vue).
+  if ((ui.route as string) === "#faces") return KachelFacesView;
   // Kachel Manager: Kachel light set up from this browser over adb (src/kachel/LightSetupView.vue).
   if ((ui.route as string) === "#kachel-light") return KachelLightSetupView;
   // Nothing chosen is the overview of every screen (app 0.4.0); a house without screens starts with the first.

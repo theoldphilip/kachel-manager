@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.27
+
+- **Neu: „Wer war das?“** Gesichter vom Klingeln ohne Namen kannst du jetzt auch im Kachel Manager zuordnen, zum Beispiel in der Home-Assistant-App am Handy. Sie bleiben sieben Tage dort, auch wenn die Meldung am Tablet schon weg ist. Die Seite steht links im Menü, sobald der Gesichter-Dienst eingerichtet ist (Einstellungen → Wer klingelt?). In der Übersicht erscheint ein Hinweis, solange ein Gesicht wartet.
+
 ## Kachel Manager 1.0.26
 
 - **Gewicht:** Statt der Prognose steht jetzt da, was sich seit dem letzten Wiegen geändert hat, zum Beispiel „80,4 kg ↘ −0,6“. Rot führt vom Zielgewicht weg, Grün hin. Dafür braucht das Echo die Version 1.0.1-b2; ältere zeigen nur das Gewicht.

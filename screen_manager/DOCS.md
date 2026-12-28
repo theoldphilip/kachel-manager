@@ -205,8 +205,14 @@ Ein eigener kleiner Dienst im Haus kann Gesichter an der Haustür erkennen. Unte
 du seine Adresse und seinen Schlüssel ein; **Verbindung prüfen** sagt, ob beides passt. Leere Adresse = aus.
 
 Kennt der Dienst jemanden nicht sicher, zeigt die Klingelkarte am Tablet die Taste „Wer ist das?“. Dort wählst du einen
-Namen, gibst einen neuen ein oder tippst auf „Nicht merken“. Es geht immer nur um das letzte Klingeln. Merke nur Personen,
-die einverstanden sind. Ein Name öffnet nie eine Tür und löst nichts aus. Der Schlüssel wird nie wieder angezeigt.
+Namen, gibst einen neuen ein oder tippst auf „Nicht merken“. Am Tablet geht es immer nur um das letzte Klingeln.
+
+**Später oder am Handy zuordnen** (ab 1.0.27): Im Kachel Manager steht links **Wer war das?**, auch in der Home-Assistant-App
+(Seitenleiste → Kachel). Dort stehen alle Gesichter ohne Namen aus den letzten sieben Tagen, auch wenn du die Meldung am Tablet
+geschlossen hast. Tippe auf einen Namen oder gib einen neuen ein. „Nicht merken“ löscht das Bild nach einem zweiten Tippen. Ein
+Hinweis in der Übersicht zeigt, wie viele noch warten. Zu sehen ist die Seite nur für Administratoren, wie der ganze Kachel Manager.
+
+Merke nur Personen, die einverstanden sind. Ein Name öffnet nie eine Tür und löst nichts aus. Der Schlüssel wird nie wieder angezeigt.
 
 ## Vor dem Schalten nachfragen
 

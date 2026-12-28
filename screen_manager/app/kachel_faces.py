@@ -17,6 +17,10 @@ The asks:
 - `face_drop` {id} → {}; `gone`, `away`.
 Only a face this app offered that very device may be named or dropped.
 
+The editor's page "Wer war das?" (1.0.27, wish of 2026-12-28: from the phone too, and after the doorbell's card was put away)
+has every face still open, not only the last ring's: the service keeps one nobody named for seven days. Its pictures go
+through this app as well, to nobody but the editor's page, and are never kept.
+
 A name does nothing else: no event, no service, no state in Home Assistant. Names, ids and pictures are never logged, nor
 are the address and the key. FILE holds both, readable by this app alone; the editor is told whether a key is kept, not
 which.
@@ -53,6 +57,7 @@ MAX_AGE = 900
 MAX_FACES = 6
 OFFERED_SECONDS = 1800  # how long after it was offered a face may still be named
 ANSWER_BYTES = 3400
+MAX_OPEN = 60          # the most the editor's page shows, the newest first
 
 _ID = re.compile(r'[0-9A-Za-z][0-9A-Za-z_-]{0,63}')
 _NAME = re.compile(r"[^\W_][\w .'-]{0,39}")
@@ -237,6 +242,19 @@ class Faces:
         found.sort(key=lambda face: face[:2])
         return [(ident, guess) for _, ident, guess in found[:MAX_FACES]]
 
+    async def waiting(self):
+        """Every open face for the editor's page, the newest first: [{id, at (this app's clock), guess?}]."""
+        rows, now = await self.rows('/offen')
+        behind, found = time.time() - now, []
+        for row in rows:
+            ident, at, x = face_id(row.get('id')), row.get('zeit'), row.get('x')
+            if ident is None or not _number(at):
+                continue
+            guess = person(row.get('vorschlag'))
+            found.append((-at, x if _number(x) else 0, {'id': ident, 'at': int(at + behind), **({'guess': guess} if guess else {})}))
+        found.sort(key=lambda face: face[:2])
+        return [face for *_, face in found[:MAX_OPEN]]
+
     # ----- what a device was offered -----
 
     def offer(self, inbox, ident):
@@ -330,6 +348,10 @@ async def _decide(manager, inbox, args, method, body=None):
     keeper, ident = _keeper(manager), face_id(args.get('id'))
     if ident is None or not keeper.was_offered(inbox, ident):
         raise ValueError('gone')
+    return await _tell(manager, keeper, ident, method, body)
+
+
+async def _tell(manager, keeper, ident, method, body=None):
     try:
         status, raw, _ = await keeper.call(method, f'/offen/{quote(ident, safe="")}', body)
     except Away:
@@ -347,13 +369,16 @@ async def face_name(manager, inbox, screen, args):
     name = person(args.get('name'))
     if name is None:
         raise ValueError('name')
-    raw = await _decide(manager, inbox, args, 'POST', {'name': name})
+    return {'name': _kept(await _decide(manager, inbox, args, 'POST', {'name': name}), name)}
+
+
+def _kept(raw, name):
     # The service keeps a known person's own spelling ("anna" goes to "Anna").
     try:
         kept = person(json.loads(raw).get('name'))
     except (ValueError, AttributeError):
         kept = None
-    return {'name': kept or name}
+    return kept or name
 
 
 async def face_drop(manager, inbox, screen, args):
@@ -374,6 +399,58 @@ def routes(app, manager):
     async def check(request):
         return web.json_response({**manager.kachel_faces.view(), 'check': await manager.kachel_faces.check()})
 
+    def said(error):
+        """What went wrong, in the editor's language."""
+        why = str(error)
+        return ValueError(t('addon.errors.kachel_faces.' + (why if why in ('name', 'gone') else 'away')))
+
+    async def waiting(request):
+        """Every face nobody has named, and the people known. `why` instead of them when the service does not answer."""
+        keeper = manager.kachel_faces
+        if not keeper.on:
+            return web.json_response({'on': False, 'faces': [], 'names': []})
+        try:
+            found = await keeper.waiting()
+            names = await keeper.names() if found else []
+        except Away as error:
+            return web.json_response({'on': True, 'faces': [], 'names': [], 'why': error.why})
+        return web.json_response({'on': True, 'faces': found, 'names': names})
+
+    async def picture(request):
+        from kachel_ideas import jpeg
+        ident, body = face_id(request.match_info['id']), None
+        if ident is not None:
+            try:
+                status, raw, _ = await manager.kachel_faces.call('GET', f'/offen/{quote(ident, safe="")}.jpg', limit=MAX_PICTURE)
+                body = await asyncio.to_thread(jpeg, raw, (SIDE, SIDE)) if status == 200 else None
+            except Away:
+                pass
+            except Exception as error:  # noqa: BLE001 - not a picture
+                LOG.info('Who rings: a cut-out could not be read (%s)', type(error).__name__)
+        if not body:
+            raise web.HTTPNotFound()
+        return web.Response(body=body, content_type='image/jpeg', headers={'Cache-Control': 'no-store'})
+
+    async def decide(request):
+        """A name for the face (POST {name}), or it is not remembered (DELETE)."""
+        ident, name = face_id(request.match_info['id']), None
+        try:
+            if ident is None:
+                raise ValueError('gone')
+            if request.method == 'POST':
+                body = await request.json()
+                name = person(body.get('name') if isinstance(body, dict) else None)
+                if name is None:
+                    raise ValueError('name')
+            raw = await _tell(manager, _keeper(manager), ident, request.method, {'name': name} if name else None)
+        except ValueError as error:
+            raise said(error) from None
+        return web.json_response({'name': _kept(raw, name)} if name else {})
+
+    app.router.add_get('/api/kachel/faces/open', waiting)
+    app.router.add_get('/api/kachel/faces/open/{id}.jpg', picture)
+    app.router.add_post('/api/kachel/faces/open/{id}', decide)
+    app.router.add_delete('/api/kachel/faces/open/{id}', decide)
     app.router.add_get('/api/kachel/faces', get)
     app.router.add_put('/api/kachel/faces', put)
     app.router.add_post('/api/kachel/faces/check', check)

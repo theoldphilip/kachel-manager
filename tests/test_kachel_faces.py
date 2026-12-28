@@ -299,6 +299,48 @@ class TheSetting(Base):
             self.assertNotIn(KEY, ''.join(texts))
             self.assertNotIn('wrong-key-here', ''.join(texts))
 
+    async def test_the_editors_page_has_every_face_still_open(self):
+        app = web.Application()
+        kf.routes(app, self.m)
+        from aiohttp.test_utils import TestClient, TestServer
+        async with TestClient(TestServer(app)) as client:
+            async def ask(method, path='', body=None):
+                response = await client.request(method, '/api/kachel/faces/open' + path, json=body)
+                return response.status, (await response.json() if response.content_type == 'application/json' else None)
+            found = (await ask('GET'))[1]
+            self.assertEqual([f['id'] for f in found['faces']], [ONE, TWO, OLD], 'the newest first, a ring from the left, and older rings too')
+            self.assertEqual([f.get('guess') for f in found['faces']], [None, 'Anna', None])
+            self.assertAlmostEqual(found['faces'][0]['at'], time.time(), delta=5)
+            self.assertEqual((found['on'], found['names']), (True, ['Anna', 'Ben']))
+            picture = await client.get(f'/api/kachel/faces/open/{OLD}.jpg')
+            self.assertEqual((picture.status, picture.content_type, picture.headers['Cache-Control']), (200, 'image/jpeg', 'no-store'))
+            for bad in ('nothing-there', '%2e%2e%2fpersonen', 'a%20b'):
+                self.assertEqual((await client.get(f'/api/kachel/faces/open/{bad}.jpg')).status, 404)
+            # What a tablet was offered is over as well once it is named here.
+            await self.ask('faces', {'age': 4})
+            self.assertEqual(await ask('POST', f'/{ONE}', {'name': ' ben '}), (200, {'name': 'Ben'}))
+            self.assertEqual((await self.ask('face_name', {'id': ONE, 'name': 'Anna'}))['error'], 'gone')
+            self.assertEqual(await ask('DELETE', f'/{OLD}'), (200, {}))
+            self.assertEqual(list(self.service.open), [TWO])
+            calls = len(self.service.calls)
+            with mock.patch.object(kf, 't', lambda key, **_: key):
+                routes = {r.method + ' ' + r.resource.canonical: r.handler for r in app.router.routes()}
+                async def wrong(ident, body):
+                    request = SimpleNamespace(method='POST', match_info={'id': ident}, json=mock.AsyncMock(return_value=body))
+                    with self.assertRaises(ValueError) as error:
+                        await routes['POST /api/kachel/faces/open/{id}'](request)
+                    return str(error.exception).rsplit('.', 1)[1]
+                for ident, body, why in ((TWO, {'name': '<b>'}, 'name'), (TWO, [], 'name'), ('../x', {'name': 'Anna'}, 'gone')):
+                    self.assertEqual(await wrong(ident, body), why)
+                self.assertEqual(len(self.service.calls), calls, 'checked here first')
+                self.assertEqual(await wrong(OLD, {'name': 'Anna'}), 'gone')
+                self.service.break_with = lambda: web.Response(status=500)
+                self.assertEqual(await wrong(TWO, {'name': 'Anna'}), 'away')
+            self.assertEqual((await ask('GET'))[1], {'on': True, 'faces': [], 'names': [], 'why': 'away'})
+            self.assertEqual((await client.get(f'/api/kachel/faces/open/{TWO}.jpg')).status, 404)
+            self.m.kachel_faces.put({'address': ''})
+            self.assertEqual((await ask('GET'))[1], {'on': False, 'faces': [], 'names': []})
+
     async def test_the_log_names_nobody_and_nothing(self):
         with self.assertLogs('screen_manager', logging.DEBUG) as log:
             faces = (await self.ask('faces', {'age': 1}))['data']['faces']

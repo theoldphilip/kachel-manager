@@ -143,6 +143,8 @@ Was dieser Fork anders macht, steht an einer Stelle: `screen_manager/app/kachel.
   `faces` {age}, `face_name` {id, name}, `face_drop` {id}; nur Gesichter des letzten Klingelns, nur solche, die genau
   diesem Gerät angeboten wurden. Dienst weg = leere Antwort. Nie Namen, IDs, Bilder, Adresse oder Schlüssel ins Log; ein
   Name löst nichts aus. Tests `tests/test_kachel_faces.py`, `web/tests/kachel-faces.spec.ts` (Ersatz-Dienst).
+  „Wer war das?“ (1.0.27, Wunsch 28.12.): Seite `#/faces` (`FacesView.vue`, `FacesLink.vue`, `faces.ts`) mit allen offenen Gesichtern,
+  Routen `/api/kachel/faces/open`(`/{id}`, `/{id}.jpg`); Bilder nur durchgereicht, `no-store`, nichts gespeichert.
 - **Mehr Warmwasser** (23.12., mit `echo-app`): `kachel_hot_water.py`. Kachel auf Register 40698 von `nibe_heatpump`
   bekommt `x.hw` = `{"status","minutes"}` aus 31079 und 40226 derselben Pumpe, erkannt an der Registernummer. Nur lesen;
   `minutes` fehlt, wenn nicht lesbar. Test `tests/test_kachel_hot_water.py`.

@@ -24,6 +24,7 @@ import { router } from "../router";
 import { JOIN } from "../kachel/links";
 import { useUiStore } from "../stores/ui";
 import { useBuildsStore } from "../stores/builds";
+import KachelFacesLink from "../kachel/FacesLink.vue";
 import { useBrokenStore } from "../stores/broken";
 import { useEntitiesStore } from "../stores/entities";
 import { drawsPictures, useScreenStore } from "../stores/screen";
@@ -81,6 +82,7 @@ onMounted(entities.loadOverview);
       <p>{{ t("editor.home.summary", { online, count: inv.inventory.screens.length }) }}</p>
     </header>
     <BrokenNotice />
+    <KachelFacesLink notice />
     <div class="home-grid">
       <div v-for="{ screen, view, live, layout } in views" :key="screen.id" role="button" tabindex="0" class="home-card" :class="{ away: !screen.online }"
         :aria-label="t('editor.home.open', { name: screen.name })" @click="session.select(screen.id)" @keydown.enter.prevent="session.select(screen.id)" @keydown.space.prevent="session.select(screen.id)">

@@ -5365,7 +5365,8 @@
           "calendar": "Kalender fehlt",
           "humidity": "Feuchte-Sensor fehlt",
           "station": "Sender oder Lautsprecher fehlt",
-          "radio": "Für niemanden an"
+          "radio": "Für niemanden an",
+          "weight": "Gewichts-Sensor fehlt"
         },
         "who": {
           "title": "Wer ist im Raum",
@@ -5425,6 +5426,12 @@
           "windows": "Fenster und Türen",
           "window_minutes": "Offen seit mindestens",
           "window_below": "Nur wenn es draußen kälter ist als"
+        },
+        "weight": {
+          "title": "Gewicht",
+          "about": "Zeigt oben das Gewicht der erkannten Person und wohin es in zwei Wochen geht. Alle im Raum können es lesen",
+          "weight": "Gewicht von {name}",
+          "goal": "Zielgewicht von {name} (freiwillig)"
         },
         "air": {
           "title": "Lüften nach dem Duschen",

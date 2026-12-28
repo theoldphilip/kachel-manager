@@ -5365,7 +5365,8 @@
           "calendar": "Calendar missing",
           "humidity": "Humidity sensor missing",
           "station": "Station or speaker missing",
-          "radio": "On for nobody"
+          "radio": "On for nobody",
+          "weight": "No weight sensor"
         },
         "who": {
           "title": "Who is in the room",
@@ -5425,6 +5426,12 @@
           "windows": "Windows and doors",
           "window_minutes": "Open for at least",
           "window_below": "Only when colder outside than"
+        },
+        "weight": {
+          "title": "Weight",
+          "about": "Shows the weight of the person recognized at the top, and where it is heading in two weeks. Everybody in the room can read it",
+          "weight": "Weight of {name}",
+          "goal": "Goal of {name} (optional)"
         },
         "air": {
           "title": "Airing after a shower",

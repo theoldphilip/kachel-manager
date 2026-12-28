@@ -44,9 +44,9 @@ describe("Morning and room", () => {
     expect(wrapper.findAll("[data-moment]")).toHaveLength(0);
   });
 
-  it("has seven functions, each with its own switch", async () => {
+  it("has eight functions, each with its own switch", async () => {
     const wrapper = mount(MomentsPanel, { props: { modelValue: { on: true } } });
-    expect(wrapper.findAll("[data-moment]").map((b) => b.attributes("data-moment"))).toEqual(["morning", "leave", "hints", "air", "music", "brush", "quiet"]);
+    expect(wrapper.findAll("[data-moment]").map((b) => b.attributes("data-moment"))).toEqual(["morning", "leave", "hints", "weight", "air", "music", "brush", "quiet"]);
     await wrapper.find('[data-moment="leave"]').trigger("click");
     expect(last(wrapper)).toEqual({ on: true, leave: { on: false } });
   });
@@ -65,6 +65,15 @@ describe("Morning and room", () => {
     expect(wrapper.findAll("[data-by]").map((b) => b.attributes("aria-pressed"))).toEqual(["true", "false", "false"]);
     await wrapper.find('[data-by="motion"]').trigger("click");
     expect(last(wrapper).by).toEqual(["watch", "motion"]);
+  });
+
+  it("takes a weight and a goal for each person", async () => {
+    const { useInventoryStore } = await import("../src/stores/inventory");
+    useInventoryStore().inventory.entities = [{ id: "sensor.waage_gewicht", name: "Gewicht" }, { id: "sensor.licht", name: "Licht" }] as any;
+    const wrapper = mount(MomentsPanel, { props: { modelValue: { on: true, people: [{ name: "Anna" }] } } });
+    expect(wrapper.findAll("[data-weight]").map((r) => r.attributes("data-weight"))).toEqual(["Anna.weight", "Anna.goal"]);
+    (wrapper.findComponent('[data-weight="Anna.weight"] > :last-child') as any).vm.$emit("update:modelValue", "sensor.waage_gewicht");
+    expect(last(wrapper).people).toEqual([{ name: "Anna", weight: "sensor.waage_gewicht" }]);
   });
 
   it("keeps a number only within its range", async () => {

@@ -684,6 +684,43 @@ class Damp(Base):
         self.m.ha.fails.clear()
         self.assertEqual((await self.damp(at(13, 1), 30))[0], [])
 
+    async def weighs(self, readings, goal='78', **states):
+        """What is said of Anna's weight, whose last days read `readings` (the newest last)."""
+        people = [{**SETUP['people'][0], 'weight': 'sensor.gewicht', 'goal': 'sensor.ziel'}, SETUP['people'][1]]
+        self.choice = km.clean({**SETUP, 'people': people, 'weight': {'on': states.get('on', True)}})
+        self.m.ha.states['sensor.gewicht'] = {'state': str(readings[-1]), 'attributes': {'unit_of_measurement': 'kg'}}
+        self.m.ha.states['sensor.ziel'] = {'state': goal}
+        rows = [{'start': (at(0) - (len(readings) - 1 - i) * 86400) * 1000, 'mean': v} for i, v in enumerate(readings)]
+        self.m.ha.request = mock.AsyncMock(return_value={'sensor.gewicht': rows})
+        self.m.kachel_moments.feeds.clear()
+        self.goes('anna', 'Bad', at(7))
+        return (await self.look(at(7, 2), night=states.get('night', False))).get('weight')
+
+    async def test_the_weight_of_who_is_recognised_and_where_it_is_heading(self):
+        down = [82 - i * 0.05 for i in range(15)]
+        self.assertEqual(await self.weighs(down), {'name': 'Anna', 'value': 81.3, 'unit': 'kg', 'soon': 80.6, 'way': 'down', 'good': True})
+        self.assertFalse((await self.weighs(down, goal='85'))['good'])
+        self.assertNotIn('good', await self.weighs(down, goal='unknown'))
+        self.assertEqual((await self.weighs(down[::-1]))['way'], 'up')
+        self.assertEqual((await self.weighs([82, 82.1] * 7))['way'], 'flat')
+        self.assertEqual((await self.weighs([90 - i for i in range(15)]))['soon'], 74.5)     # not 62: two in a hundred at most
+
+    async def test_a_weight_without_new_readings_has_no_forecast(self):
+        for readings in ([82] * 14, [82, 81, 80], [82, 81.9, 81.8, 81.7, 81.6]):
+            self.assertEqual(await self.weighs(readings), {'name': 'Anna', 'value': readings[-1], 'unit': 'kg'})
+
+    async def test_no_weight_off_at_night_or_with_nobody_known(self):
+        down = [82 - i * 0.05 for i in range(15)]
+        self.assertIsNone(await self.weighs(down, on=False))
+        self.assertIsNone(await self.weighs(down, night=True))
+        self.goes('anna', 'Flur', at(7, 3))
+        self.assertNotIn('weight', await self.look(at(7, 10)))
+        self.assertIn(('weight', 'on'), km.offered(self.choice))
+        self.assertNotIn(('weight', 'on'), km.offered(km.clean(SETUP)))
+        self.assertIn('sensor.gewicht', km.watched(self.choice))
+        with self.assertRaises(ValueError):
+            km.clean({'people': [{'name': 'Anna', 'weight': 'light.a'}]})
+
     async def test_by_itself_only_when_asked_for_and_not_at_night(self):
         self.choice = km.clean({**SETUP, 'air': {**SETUP['air'], 'auto': True}})
         await self.day()

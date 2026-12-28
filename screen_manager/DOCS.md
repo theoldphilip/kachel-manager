@@ -161,6 +161,11 @@ möchtest:
 - **Lüftung von selbst starten:** Bleibt der Raum fünf Minuten nach einem Lauf feucht, startet sie noch einmal, höchstens dreimal
   hintereinander (ab 1.0.23). Schaltest du sie vorzeitig aus, startet sie erst beim nächsten Feuchtwerden wieder. Dafür braucht der
   Kachel Manager den Sensor für die Restzeit.
+- **Gewicht** (ab 1.0.24, Echo ab 0.1.1-b9): Wähle je Person den Sensor für das Gewicht und, wenn du magst, den für das Ziel. Solange
+  die Uhr der Person im Raum erkannt ist, steht oben „80,4 ↘ 79,9 kg“: heute und erwartet in zwei Wochen. Grün führt zum Ziel, Orange
+  davon weg, Grau heißt gleich oder ohne Ziel. Die Prognose ist eine Gerade durch die Tageswerte der letzten zwei Wochen, also nur eine
+  grobe Richtung. Gibt es zu wenige oder keine neuen Messungen, steht nur das Gewicht da. Sind mehrere Personen mit Gewicht da, zählt die
+  erste in der Liste. Alle im Raum können es lesen.
 - **Auch am Gerät schaltbar** (Echo ab 0.1.1-b2, Einstellungen → Automatik): Lüftung von selbst starten, Morgenübersicht, Begrüßung,
   Abfahrt, Zahnputz-Timer und Musik am Morgen; „Nachts Ruhe“ steht dort bei Bildschirm. Es sind dieselben Einstellungen wie hier.
 

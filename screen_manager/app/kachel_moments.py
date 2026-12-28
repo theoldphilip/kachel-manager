@@ -1,9 +1,10 @@
 """Kachel Manager: what a small screen in a room says by itself while somebody is there („Morgen und Raum“ under
-Functions). Seven functions, each on or off by itself:
+Functions). Eight functions, each on or off by itself:
 
 - `morning`  the day's overview, once a day for each person, when they come in;
 - `leave`    „leave in 10 minutes“ before an appointment;
 - `hints`    rain, bins, birthdays, a window left open, warnings, the car's charge;
+- `weight`   the weight of whoever is recognised, with where it is heading (only with a sensor of theirs);
 - `air`      the room is damp after a shower: air it;
 - `music`    a radio station starts by itself in the morning, for the people it is on for;
 - `brush`    the tooth-brushing timer (runs on the device, set up here);
@@ -15,7 +16,7 @@ the room is like; the device draws, plays its gong and says what was tapped. Onl
 `moments` gets it, and only once it is set up here (`functions.moments`, `clean`):
 
     {"op":"moments","on":true,"here":true,"who":["…"],"since":…,"morning":{…},"leave":{…},"notes":[…],"air":{…},
-     "music":{…},"brush":{…},"quiet":{…},"next":{…}}
+     "music":{…},"brush":{…},"quiet":{…},"next":{…},"weight":{"name":"…","value":80.4,"soon":79.9,"way":"down","good":true,"unit":"kg"}}
 
 at every change and at least every KEEPALIVE seconds. `"early":true` is with it while somebody recognised is up for an early
 shift: the device then lifts its night, without a sound (`early_shift`). `next` {title, start, end, all_day} is the next
@@ -61,6 +62,11 @@ AIR_ASKED = 90         # seconds after a start here before what the ventilation 
 AIR_DRIFT = 120        # seconds its own time may differ from the one counted here
 AIR_AGAIN = 300        # seconds after a run before the next by itself, when the room is damp still
 AIR_RUNS = 3           # runs of one damp spell after which none starts by itself any more
+WEIGHT_DAYS = 14       # the days a weight's trend is taken from, and as far ahead it is said
+WEIGHT_MIN = 5         # days with a value among them, a week apart at least, before it is said
+WEIGHT_FLAT = 0.2      # a change less than this is none
+WEIGHT_MOST = 0.02     # and more than this part of the weight is not said: a few readings promise too much
+WEIGHT_SECONDS = 1800
 HUMID_MIN = 30         # samples (one a minute) before a normal level is known
 HUMID_JUMP = 1800      # seconds within which a rise is a shower's, also from below the normal level
 MAX_PEOPLE, MAX_LIST, MAX_SHIFTS = 4, 8, 6
@@ -84,6 +90,7 @@ SETTINGS = {
               'waste': ('entity', '', ('calendar',)), 'birthdays': ('entity', '', ('calendar',)),
               'windows': ('entities', [], ('binary_sensor',), MAX_LIST), 'window_minutes': ('int', 30, 5, 240),
               'window_below': ('number', 12, -20, 30), 'warnings': ('warnings', []), 'car_soc': ('entity', '', ('sensor',))},
+    'weight': {'on': ('bool', True)},
     'air': {'on': ('bool', True), 'humidity': ('entity', '', ('sensor',)), 'rise': ('int', 8, 3, 40),
             'button': ('entity', '', ('button', 'input_button', 'script', 'switch', 'fan')), 'minutes': ('int', 10, 1, 120),
             'remaining': ('entity', '', ('sensor',)), 'auto': ('bool', False)},
@@ -158,6 +165,9 @@ def _person(value):
         _refuse('people.watch')
     if home and not _entity(home, ('person', 'device_tracker')):
         _refuse('people.person')
+    for name in ('weight', 'goal'):
+        if value.get(name) and not _entity(value[name], ('sensor', 'input_number')):
+            _refuse(f'people.{name}')
     if not isinstance(value.get('radio', False), bool):
         _refuse('people.radio')
     shifts = []
@@ -172,7 +182,7 @@ def _person(value):
             _refuse('people.shifts')
         shifts.append({'word': shift['word'].strip(), 'leave': shift['leave'], 'start': shift.get('start') or ''})
     return {'name': value['name'].strip(), 'watch': watch, 'person': home, 'words': _words(value.get('words'), 'people.words'),
-            'radio': value.get('radio', False), 'shifts': shifts}
+            'radio': value.get('radio', False), 'shifts': shifts, 'weight': value.get('weight') or '', 'goal': value.get('goal') or ''}
 
 
 def clean(value):
@@ -223,7 +233,7 @@ def watched(choice):
     """The entities that say something at once: the sync loop and the loop here wake when one changes."""
     if not choice:
         return set()
-    out = {p[k] for p in choice['people'] for k in ('watch', 'person')} | {choice['motion'], choice['light'], choice['weather']}
+    out = {p[k] for p in choice['people'] for k in ('watch', 'person', 'weight', 'goal')} | {choice['motion'], choice['light'], choice['weather']}
     out |= {choice['air']['humidity'], choice['air']['remaining'], choice['hints']['car_soc'], choice['music']['player']}
     out |= set(choice['hints']['windows']) | set(choice['hints']['warnings'])
     out |= {s[k] for p in choice['people'] for s in p['shifts'] for k in ('leave', 'start')}
@@ -714,6 +724,45 @@ async def read(manager, keeper, inbox, choice, now, tz):
     return out
 
 
+def trend(points):
+    """What a weight changes by in a day, from [(stamp, kg)]: the line through them. None from too few or without a new reading."""
+    if len(points) < WEIGHT_MIN or points[-1][0] - points[0][0] < 7 * 86400 or max(v for _, v in points) - min(v for _, v in points) < 0.01:
+        return None
+    mid_t, mid_v = (sum(p[i] for p in points) / len(points) for i in (0, 1))
+    return sum((t - mid_t) * (v - mid_v) for t, v in points) / sum((t - mid_t) ** 2 for t, _ in points) * 86400
+
+
+async def weight_view(manager, keeper, choice, who, states, now, tz):
+    """The weight of the first of those there who has a sensor for it, and what it may be in WEIGHT_DAYS; None without one."""
+    person = next((p for p in choice['people'] if p['name'] in who and p['weight'] and _number(states, p['weight'])), None)
+    if not choice['weight']['on'] or person is None:
+        return None
+    entity, value, goal = person['weight'], _number(states, person['weight']), _number(states, person['goal'])
+    start = datetime.fromtimestamp(now, tz).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=WEIGHT_DAYS)
+
+    async def days():
+        found = await manager.ha.request('recorder/statistics_during_period', start_time=start.isoformat(), statistic_ids=[entity],
+                                         period='day', types=['mean'])
+        out = []
+        for row in (found or {}).get(entity) or ():
+            at, mean = row.get('start'), row.get('mean')
+            if isinstance(at, (int, float)) and isinstance(mean, (int, float)):
+                out.append((at / 1000 if at > 1e11 else at, mean))
+        return sorted(out)
+
+    unit = str(((states.get(entity) or {}).get('attributes') or {}).get('unit_of_measurement') or 'kg')[:4]
+    out = {'name': person['name'], 'value': round(value, 1), 'unit': unit}
+    slope = trend(await keeper.feed(('weight', entity, start.date().isoformat()), WEIGHT_SECONDS, days) or [])
+    if slope is None:
+        return out
+    change = max(-value * WEIGHT_MOST, min(value * WEIGHT_MOST, slope * WEIGHT_DAYS))
+    out['soon'] = round(value + change, 1)
+    out['way'] = 'flat' if abs(change) < WEIGHT_FLAT else 'up' if change > 0 else 'down'
+    if goal and out['way'] != 'flat':
+        out['good'] = abs(value + change - goal) < abs(value - goal)
+    return out
+
+
 async def with_ways(manager, keeper, inbox, choice, found, now):
     """The appointments with their time to leave, the way looked up for those near (kachel_check.travel, kept there)."""
     import kachel_check
@@ -889,6 +938,10 @@ async def look(manager, keeper, inbox, choice, now, night):
         music_watch(manager, device, inbox, choice, states, now, night)
     if device.music:
         out['music'] = {'on': True, 'name': choice['music']['station'][:40]}
+    if out['who'] and not night:
+        weight = await weight_view(manager, keeper, choice, out['who'], states, now, tz)
+        if weight:
+            out['weight'] = weight
     out['set'] = {f'{part}.{name}': choice[part][name] for part, name in offered(choice)}
     keeper.save()
     return out
@@ -905,6 +958,8 @@ def offered(choice):
     out.append(('morning', 'on'))
     if any(p['watch'] for p in choice['people']):
         out.append(('morning', 'greet'))
+    if any(p['weight'] for p in choice['people']):
+        out.append(('weight', 'on'))
     if choice['calendars']:
         out.append(('leave', 'on'))
     if choice['brush']['on']:

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Kachel Manager 1.0.8: „Morgen und Raum“ – what a small screen says by itself while somebody is in its room
-// (kachel_moments.py, Philip 2026-12-24): seven functions, each on or off by itself, and who counts as there. FIELDS names
+// (kachel_moments.py, 2026-12-24): eight functions, each on or off by itself, and who counts as there. FIELDS names
 // the settings of each function as kachel_moments.SETTINGS has them; what is not set shows its default.
 import { computed, ref } from "vue";
 import { t } from "../i18n";
@@ -10,7 +10,7 @@ import EntitySelect from "./EntitySelect.vue";
 import KachelGroup from "./KachelGroup.vue";
 
 export type Shift = { word: string; leave: string; start?: string };
-export type Person = { name: string; watch?: string; person?: string; words?: string[]; radio?: boolean; shifts?: Shift[] };
+export type Person = { name: string; watch?: string; person?: string; words?: string[]; radio?: boolean; shifts?: Shift[]; weight?: string; goal?: string };
 export type Moments = { on?: boolean; people?: Person[]; rooms?: string[]; dwell?: number; by?: string[]; motion?: string; light?: string;
   calendars?: string[]; weather?: string } & Record<string, any>;
 type Pick = [string, string];
@@ -22,7 +22,7 @@ const word = (key: string) => t(`editor.kachel_functions.moments.${key}`);
 
 type Field = { name: string; kind: "bool" | "int" | "number" | "time" | "text" | "choice" | "entity" | "entities"; def?: any; min?: number; max?: number;
   unit?: string; options?: (string | number)[]; domains?: string[]; words?: RegExp; most?: number; needs?: string; unless?: [string, string] };
-const FUNCTIONS = ["morning", "leave", "hints", "air", "music", "brush", "quiet"] as const;
+const FUNCTIONS = ["morning", "leave", "hints", "weight", "air", "music", "brush", "quiet"] as const;
 type Fn = (typeof FUNCTIONS)[number];
 const WARNING = /^(binary_sensor\.warning_[a-z0-9_]+_\d+|sensor\.[a-z0-9_]+_(current|advance)_warning_level)$/;
 const FIELDS: Record<Fn, Field[]> = {
@@ -39,6 +39,7 @@ const FIELDS: Record<Fn, Field[]> = {
     { name: "windows", kind: "entities", domains: ["binary_sensor"], words: /window|door|opening|fenster|tür|tur|tfk/i, most: 8, needs: "window" },
     { name: "window_minutes", kind: "int", def: 30, min: 5, max: 240, unit: "min", needs: "window" },
     { name: "window_below", kind: "number", def: 12, min: -20, max: 30, unit: "°C", needs: "window" }],
+  weight: [],
   air: [{ name: "humidity", kind: "entity", domains: ["sensor"], words: /humid|feucht/i }, { name: "rise", kind: "int", def: 8, min: 3, max: 40, unit: "%" },
     { name: "button", kind: "entity", domains: ["button", "input_button", "script", "switch", "fan"] },
     { name: "minutes", kind: "int", def: 10, min: 1, max: 120, unit: "min" },
@@ -84,6 +85,7 @@ const calendars = computed(() => offered(["calendar"]));
 const weathers = computed(() => offered(["weather"]));
 const motions = computed(() => offered(["binary_sensor"], /motion|occupancy|presence|bewegung|anwesen|präsenz|belegung/i));
 const lights = computed(() => offered(["light", "switch"]));
+const weights = computed(() => offered(["sensor", "input_number"], /weight|gewicht/i));
 const helpers = computed(() => offered(["input_datetime"]));
 const none = (list: Pick[], id?: string): Pick[] => [["", word("none")], ...(id && !list.some(([k]) => k === id) ? [[id, id] as Pick] : []), ...list];
 const nameOf = (id: string) => inv.inventory.entities.find((e) => e.id === id)?.name || id;
@@ -115,6 +117,7 @@ function missing(fn: Fn | "who"): string {
   if (!fnOn(fn)) return "";
   if (fn === "leave" && !(mine.value.calendars || []).length) return word("need.calendar");
   if (fn === "air" && !get("air", { name: "humidity", kind: "entity" })) return word("need.humidity");
+  if (fn === "weight" && !people.value.some((p) => p.weight)) return word("need.weight");
   if (fn === "music" && !(get("music", { name: "station", kind: "text" }) && get("music", { name: "player", kind: "entity" }))) return word("need.station");
   if (fn === "music" && !people.value.some((p) => p.radio)) return word("need.radio");
   return "";
@@ -187,6 +190,14 @@ function missing(fn: Fn | "who"): string {
             <span class="mo-label">{{ t("editor.kachel_functions.moments.music.person", { name: person.name }) }}</span>
             <button type="button" class="switch" role="switch" :disabled="!fnOn(fn)" :aria-checked="person.radio ? 'true' : 'false'" :aria-label="person.name"
               @click="setPerson(index, { radio: !person.radio })"></button></div>
+        </template>
+        <template v-if="fn === 'weight'">
+          <template v-for="(person, index) in people" :key="person.name">
+            <div v-for="kind in ['weight', 'goal'] as const" :key="kind" class="mo-row" :class="{ 'mo-off': !fnOn(fn), 'mo-in': kind === 'goal' }" :data-weight="`${person.name}.${kind}`">
+              <span class="mo-label">{{ t(`editor.kachel_functions.moments.weight.${kind}`, { name: person.name }) }}</span>
+              <EntitySelect :model-value="person[kind] || ''" :options="none(weights, person[kind])" :disabled="!fnOn(fn)"
+                @update:model-value="(id: string) => setPerson(index, { [kind]: id })" /></div>
+          </template>
         </template>
         <div v-for="field in FIELDS[fn]" :key="field.name" class="mo-row" :class="{ 'mo-off': !active(fn, field), 'mo-in': field.needs }" :data-field="`${fn}.${field.name}`">
           <label class="mo-label" :for="`mo-${fn}-${field.name}`">{{ word(`${fn}.${field.name}`) }}</label>

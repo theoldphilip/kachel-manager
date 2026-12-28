@@ -1,3 +1,7 @@
+## Kachel Manager 1.0.24
+
+- **Gewicht mit Prognose** (Echo ab 0.1.1-b9): Wer an der Uhr erkannt wird, sieht oben ein kleines Schild mit dem Gewicht von heute, einem Pfeil und dem erwarteten Gewicht in zwei Wochen. Grün heißt auf dem Weg zum Zielgewicht, Orange davon weg. Du richtest es unter Funktionen → Morgen und Raum → Gewicht je Person ein. Ohne Sensor erscheint nichts, und ein eigener Schalter stellt es ab.
+
 ## Kachel Manager 1.0.23
 
 - **Lüftung von selbst, bis es trocken ist:** Ist der Raum fünf Minuten nach dem Lüften immer noch feucht, startet die Lüftung noch einmal, höchstens dreimal hintereinander. Bisher lief sie nach dem Duschen nur einmal. Wer sie vorzeitig ausschaltet, hat danach Ruhe, bis es das nächste Mal feucht wird. Meldet die Lüftung keine Restzeit, merkt der Kachel Manager das Ausschalten nicht. Nachts startet weiterhin nichts von selbst.
